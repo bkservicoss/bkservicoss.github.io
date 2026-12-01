@@ -1,12 +1,13 @@
-<p align="center"><img src="assets/logo_bk_completo.png" alt="BK Serviços, Produção &amp; Comunicação" width="360"></p>
+<p align="center"><img src="assets/logo_bk_completo.png" alt="BK Serviços &amp; Sistemas" width="360"></p>
 
-<p align="center"><b>Site oficial da BK Serviços, Produção &amp; Comunicação: audiovisual, eventos, jornalismo e tecnologia desde 2009.</b><br>
-Página única em HTML, CSS e JavaScript puros, publicada no GitHub Pages.</p>
+<p align="center"><b>Site oficial da BK Serviços &amp; Sistemas: Serviços, Sistemas e Soluções Tecnológicas desde 2009.</b><br>
+HTML, CSS e JavaScript puros no GitHub Pages, com Área da Equipe (Supabase) para editar o site e gerir o trabalho.</p>
 
 <p align="center">
   <img src="https://img.shields.io/badge/status-no%20ar-E47800" alt="Status: no ar">
   <img src="https://img.shields.io/badge/plataforma-GitHub%20Pages-1A1A1A" alt="Plataforma: GitHub Pages">
   <img src="https://img.shields.io/badge/linguagem-HTML%20%7C%20CSS%20%7C%20JS-A85400" alt="Linguagem: HTML, CSS e JS">
+  <img src="https://img.shields.io/badge/banco-Supabase-B09060" alt="Banco: Supabase">
   <img src="https://img.shields.io/badge/uso-privado-F0A83C" alt="Uso privado">
 </p>
 
@@ -17,46 +18,76 @@ Página única em HTML, CSS e JavaScript puros, publicada no GitHub Pages.</p>
 1. [Visão geral](#visão-geral)
 2. [Estado do projeto](#estado-do-projeto)
 3. [Seções do site](#seções-do-site)
-4. [Identidade visual](#identidade-visual)
-5. [Como atualizar o conteúdo](#como-atualizar-o-conteúdo)
-6. [Publicação](#publicação)
-7. [Estrutura do repositório](#estrutura-do-repositório)
-8. [Segurança](#segurança)
-9. [Pendências](#pendências)
+4. [Área da Equipe](#área-da-equipe)
+5. [Identidade visual](#identidade-visual)
+6. [Como atualizar o conteúdo](#como-atualizar-o-conteúdo)
+7. [Publicação e domínio](#publicação-e-domínio)
+8. [Ligar o banco da Área da Equipe](#ligar-o-banco-da-área-da-equipe)
+9. [Estrutura do repositório](#estrutura-do-repositório)
+10. [Segurança](#segurança)
+11. [Pendências](#pendências)
 
 ## Visão geral
 
 | Item | Definição |
 |---|---|
-| Endereço | https://bkservicoss.github.io |
-| Objetivo | Apresentar a BK, seus serviços, aplicativos, e eventos, e levar o visitante ao WhatsApp |
+| Endereço | https://bkservicoss.com.br (antes https://bkservicoss.github.io, que passa a redirecionar) |
+| Nome | **BK Serviços &amp; Sistemas** (antes BK Serviços, Produção &amp; Comunicação) |
+| Slogan | Serviços, Sistemas e Soluções Tecnológicas |
+| Objetivo | Apresentar a BK, seus serviços, sistemas e eventos, e levar o visitante ao WhatsApp ou ao pedido de orçamento |
 | Inspiração | Site do Moenda Café: montagem na rolagem, faixa em loop, contadores e chamadas constantes |
-| Tecnologia | Um único `index.html`, sem dependências nem etapa de compilação |
+| Tecnologia | `index.html` + `landing.css` + `landing.js`, sem etapa de compilação |
 | Contato principal | WhatsApp (27) 99807-5772, com mensagem pronta |
 
 ## Estado do projeto
 
 | Parte | Estado |
 |---|---|
-| Página completa (hero até rodapé) | Pronta |
-| Versão para celular | Pronta |
-| Publicação no GitHub Pages | Automática a cada envio na `main` |
-| Domínio próprio `.com.br` | Não configurado |
+| Página completa (hero até rodapé) e versão para celular | Pronta |
+| Serviços sob orçamento e formulário de pedido | Prontos (sem banco, o pedido segue pelo WhatsApp) |
+| Área da Equipe (`/equipe/`) | Pronta no código; mostra "em preparação" até o banco ser ligado |
+| Domínio `bkservicoss.com.br` | Arquivo `CNAME` pronto; falta apontar o DNS no Registro.br |
+| Banco Supabase da Área da Equipe | A definir |
 
 ## Seções do site
 
 | Seção | Conteúdo |
 |---|---|
-| Hero | "Sua história, bem contada." e um vídeo que se monta com a rolagem: roteiro, captação, edição e ao vivo |
+| Hero | "Serviços, sistemas e soluções tecnológicas." e um vídeo que se monta com a rolagem |
 | Faixa | Veículos e marcos em loop: Record News ES, BandNews FM ES, RedeTV ES, TV Faesa, Prêmio 2014 |
-| Sobre a BK | Apresentação institucional e os cinco diferenciais do manual |
-| Quatro frentes | Audiovisual, eventos e ao vivo, comunicação e jornalismo, tecnologia e ensino |
+| Sobre a BK | Apresentação institucional e os cinco diferenciais |
+| Quatro frentes | Audiovisual, eventos e ao vivo, comunicação e jornalismo, sistemas e tecnologia |
 | Como funciona | Processo em quatro passos |
-| Tecnologia | iLerta, dFAST, BK Storyworks e o app premiado da Semana de C&T |
+| Sistemas | iLerta, BK WebBuilder, BK Storyworks, dFAST e o app premiado da Semana de C&T |
 | Números | Contadores animados |
 | Eventos | Headscon XP 2026, Pokémon Arena 2026, Anime Dark e Semanas de C&T |
-| Como contratar | Por etapa, projeto completo, aulas e treinamentos (sem preços) |
-| Contato e rodapé | WhatsApp, e-mail, Instagram e portfólio de vídeos |
+| Serviços sob orçamento (`#pacotes`) | Abas por frente e cartões de serviço, **sem preços** (editáveis no Construtor) |
+| Pedido de orçamento (`#orcamento`) | Formulário que vai para a Área da Equipe e por e-mail |
+| Contato e rodapé | WhatsApp, e-mail, Instagram, portfólio e link da Área da Equipe |
+
+## Área da Equipe
+
+Cópia da **Mesa de Escrita da BK Storyworks**, com as mesmas telas e funções, no visual da BK (laranja e grafite) e com nomes comuns.
+
+| Tela | O que faz |
+|---|---|
+| Login | Usuário e senha; primeiro acesso cria o administrador |
+| Início | Atalhos para as áreas, conforme o nível de quem entrou |
+| Redator | Gera rascunhos de texto com IA (provedor e chave guardados no banco) |
+| Referências | Textos de referência, só com pseudônimos |
+| Financeiro | Receitas, despesas e exportação |
+| Administrativo | Usuários, clientes, orçamentos recebidos, chaves de IA e domínio do site |
+| Designer | Botões do Início, textos do app e o **Construtor de Sites** (GrapesJS) |
+
+| Nível | Acesso |
+|---|---|
+| Administrador | Tudo |
+| Escritor | Redator e Referências |
+| Treinador | Referências |
+| Financeiro | Financeiro |
+
+- O Construtor edita o conteúdo de `#pagina` do `index.html` (o cabeçalho e o rodapé ficam no código) e os serviços sob orçamento. Rascunho em `site_rascunho`, no ar em `site_publicado`, histórico em `site_versoes`. Todo HTML/CSS passa por `sanitizar.js`.
+- Ações sensíveis pedem o autenticador (2FA). No aplicativo, a entrada aparece como `BK Serviços & Sistemas · Equipe`.
 
 ## Identidade visual
 
@@ -67,44 +98,82 @@ Segue o **Manual e Análise de Marca da BK**.
 | Laranja BK | `#E47800`, destaques, botões e títulos grandes |
 | Laranja Profundo | `#A85400`, títulos sobre fundo claro e hover |
 | Âmbar | `#F0A83C`, realces sobre fundo escuro |
-| Dourado BK | `#B09060`, detalhes finos |
+| Dourado BK | `#B09060`, detalhes finos e a linha "SERVIÇOS &amp; SISTEMAS" da logo |
 | Grafite | `#1A1A1A`, textos e fundos escuros |
 | Areia | `#F5F1EB`, fundo claro |
 | Títulos | Montserrat ExtraBold Itálico (Google Fonts) |
 | Textos | Inter (Google Fonts) |
-| Logotipo | Símbolo no cabeçalho; logo completo no rodapé, com 300 px ou mais |
+| Logotipo | Símbolo no cabeçalho; logo completo com "SERVIÇOS &amp; SISTEMAS" no rodapé, com 300 px ou mais |
 
 ## Como atualizar o conteúdo
 
-Tudo é editado pelo navegador, sem instalar nada:
+Pelo navegador, sem instalar nada:
 
-1. Abra o repositório no GitHub e clique em `index.html`.
-2. Clique no lápis (**Edit this file**).
-3. Faça a mudança e clique em **Commit changes**. O site atualiza em 1 ou 2 minutos.
+1. Abra o repositório no GitHub e clique no arquivo.
+2. Clique no lápis (**Edit this file**), faça a mudança e clique em **Commit changes**. O site atualiza em 1 ou 2 minutos.
 
-| O que mudar | Onde fica no `index.html` |
+| O que mudar | Onde fica |
 |---|---|
-| Aplicativos | Lista `const apps = [...]` no fim do arquivo |
-| Eventos | Lista `const eventos = [...]` |
-| Número e mensagem do WhatsApp | Linha `const zap = ...` |
-| Textos das seções | No HTML de cada seção (`id="sobre"`, `id="servicos"`, etc.) |
+| Sistemas | `APPS` em `landing.js` |
+| Eventos | `EVENTOS` em `landing.js` |
+| Número e mensagem do WhatsApp | `ZAP_NUMERO` e `ZAP_MENSAGEM` em `landing.js` |
+| Serviços sob orçamento (padrão) | `pacotes-padrao.js`, ou pelo Construtor, aba *Pacotes* |
+| Textos das seções | HTML dentro de `#pagina` no `index.html`, ou pelo Construtor |
 
-## Publicação
+> O que for publicado pelo Construtor tem prioridade sobre o `index.html`. Para voltar ao arquivo: *Construtor → Versões → Voltar o site para a versão original*.
 
-- O GitHub Pages publica a branch `main`, pasta raiz.
-- Para conferir: **Settings → Pages**. Em *Build and deployment*, a origem deve ser **Deploy from a branch**, com `main` e `/ (root)`.
-- O arquivo `.nojekyll` faz o GitHub publicar os arquivos como estão.
+## Publicação e domínio
+
+- O GitHub Pages publica a branch `main`, pasta raiz (**Settings → Pages**, *Deploy from a branch*, `main` e `/ (root)`). O `.nojekyll` publica os arquivos como estão.
+- O arquivo `CNAME` contém `bkservicoss.com.br`.
+
+Para ligar o domínio no **Registro.br** (*registro.br → Entrar → Domínios → bkservicoss.com.br → DNS → Editar zona*):
+
+| Tipo | Nome | Valor |
+|---|---|---|
+| A | (vazio) | `185.199.108.153` |
+| A | (vazio) | `185.199.109.153` |
+| A | (vazio) | `185.199.110.153` |
+| A | (vazio) | `185.199.111.153` |
+| CNAME | `www` | `bkservicoss.github.io.` |
+
+Depois, em **Settings → Pages → Custom domain**, confirme `bkservicoss.com.br`, espere a verificação e marque **Enforce HTTPS**.
+
+## Ligar o banco da Área da Equipe
+
+1. Escolher o projeto Supabase (o plano grátis permite 2 projetos ativos).
+2. Rodar as migrações de `supabase/migrations/` no *SQL Editor*, na ordem.
+3. Publicar as funções `admin`, `ia` e `orcamento` (*Edge Functions*, com *Verify JWT* desligado).
+4. Colocar o endereço e a chave **publishable** em `equipe/config.js`.
+5. Abrir `/equipe/` e fazer o primeiro acesso.
 
 ## Estrutura do repositório
 
 ```
 bkservicoss.github.io/
-├── index.html                  Site completo (HTML, CSS e JS)
+├── index.html                  Site (cabeçalho, #pagina e rodapé)
+├── landing.css                 Estilos do site
+├── landing.js                  WhatsApp, sistemas, eventos, efeitos, serviços e pedido de orçamento
+├── pacotes-padrao.js           Serviços sob orçamento padrão (sem preços)
+├── sanitizar.js                Limpa o HTML/CSS do Construtor
+├── CNAME                       Domínio bkservicoss.com.br
 ├── assets/
-│   ├── logo_bk_completo.webp   Logo completo usado no rodapé
-│   ├── logo_bk_completo.png    Logo usado neste README
-│   └── simbolo_bk.webp         Símbolo BK do cabeçalho e ícone da aba
-├── .nojekyll                   Publica sem processamento do Jekyll
+│   ├── logo_bk_completo.webp   Logo completo (SERVIÇOS & SISTEMAS) do rodapé
+│   ├── logo_bk_completo.png    Logo usado neste README e na prévia de compartilhamento
+│   ├── logo_bk_servicos_sistemas_fundo_branco.png  Logo em fundo branco (2000 px)
+│   └── simbolo_bk.webp         Símbolo do cabeçalho e ícone da aba
+├── equipe/                     Área da Equipe (JS puro)
+│   ├── index.html, app.js      Página e rotas
+│   ├── nucleo.js, config.js    Supabase (só chave pública) e níveis de acesso
+│   ├── doisfatores.js          Autenticador (2FA)
+│   ├── estilo.css, icones.js   Visual da BK
+│   ├── img/                    Logo, símbolo e favicon
+│   ├── telas/                  login, inicio, redator, referencias, financeiro, administrativo, designer, construtor
+│   └── vendor/grapesjs/        Editor visual (GrapesJS 0.23.9, BSD-3)
+├── supabase/
+│   ├── migrations/             Tabelas, regras de acesso e textos iniciais
+│   └── functions/              admin, ia e orcamento (comum.ts copiado de _compartilhado/)
+├── .nojekyll
 ├── .gitignore
 ├── CLAUDE.md                   Regras do projeto para o Claude
 └── README.md
@@ -114,18 +183,21 @@ bkservicoss.github.io/
 
 | Regra | Como é aplicada |
 |---|---|
-| Sem segredos no repositório | O site não usa chaves, tokens nem senhas |
-| Dados pessoais | Tom institucional: sem história pessoal, trajetória individual ou endereço; só canais profissionais |
+| Sem segredos no repositório | O site só terá a chave **publishable** do Supabase; chaves de IA e de e-mail ficam na tabela `segredos` (só funções do servidor leem) |
+| Repositório público | A pasta `supabase/` fica visível no site publicado: só código e estrutura, nunca chaves |
+| Conteúdo do Construtor | Passa por `sanitizar.js`: sem `<script>`, sem `on*=""`, sem `javascript:` |
+| Dados pessoais | Tom institucional: sem história pessoal ou endereço; pedidos de orçamento ficam no banco, fora do repositório |
 | Links externos | Abrem em nova aba com `rel="noopener"` |
 
 ## Pendências
 
+- [ ] Apontar o DNS de `bkservicoss.com.br` no Registro.br e ativar o HTTPS
+- [ ] Definir o projeto Supabase e ligar a Área da Equipe
 - [ ] Fichas dos trabalhos em vídeo (título, cliente, ano, link) para uma seção de vídeos
 - [ ] Depoimentos reais de clientes
-- [ ] Domínio próprio `.com.br` e e-mail com domínio
-- [ ] Logotipo vetorial para a versão chapada do símbolo
-- [ ] Incluir a BK nos cartazes dos próximos eventos com a Prisma Arena
+- [ ] E-mail com o domínio próprio
+- [ ] Logotipo vetorial da versão SERVIÇOS &amp; SISTEMAS
 
 ---
 
-<p align="center"><sub>Projeto privado · BK Serviços, Produção &amp; Comunicação</sub></p>
+<p align="center"><sub>Projeto privado · BK Serviços &amp; Sistemas</sub></p>

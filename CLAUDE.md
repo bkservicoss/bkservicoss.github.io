@@ -1,6 +1,6 @@
-# CLAUDE.md: site da BK Serviços
+# CLAUDE.md: site da BK Serviços & Sistemas
 
-Site oficial da BK Serviços, Produção & Comunicação, publicado em https://bkservicoss.github.io pelo GitHub Pages (branch `main`, pasta raiz).
+Site oficial da **BK Serviços & Sistemas** (antes BK Serviços, Produção & Comunicação), publicado pelo GitHub Pages (branch `main`, pasta raiz) em **https://bkservicoss.com.br** (`CNAME`; DNS no Registro.br). O endereço antigo https://bkservicoss.github.io redireciona.
 
 ## Como o dono trabalha
 - **Não instala nada no computador.** Edições pelo navegador no GitHub ou por aqui; o Pages publica sozinho.
@@ -8,33 +8,42 @@ Site oficial da BK Serviços, Produção & Comunicação, publicado em https://b
 - Dono: Paulo Victor Leite, jornalista e analista de sistemas.
 
 ## Mapa
-- `index.html`: o site inteiro (HTML, CSS e JS num arquivo só, sem dependências nem build).
-- `assets/simbolo_bk.webp`: símbolo do cabeçalho e ícone da aba.
-- `assets/logo_bk_completo.webp`: logo completo do rodapé; `.png` só para o README.
-- `.nojekyll`: publica os arquivos como estão.
+- `index.html`: cabeçalho, `#pagina` (conteúdo editável pelo Construtor) e rodapé. Carrega `landing.css` e `landing.js` (módulo).
+- `landing.css`: estilos do site. `landing.js`: WhatsApp, sistemas, eventos, montagem na rolagem, contadores, serviços sob orçamento e pedido de orçamento; lê `site_publicado` (slugs `inicio` e `pacotes`) quando o banco está configurado.
+- `pacotes-padrao.js`: serviços sob orçamento padrão (sem preços). `sanitizar.js`: limpa HTML/CSS do Construtor.
+- `assets/`: `simbolo_bk.webp` (cabeçalho e ícone), `logo_bk_completo.webp`/`.png` (logo com "SERVIÇOS & SISTEMAS"), `logo_bk_servicos_sistemas_fundo_branco.png`.
+- `equipe/`: **Área da Equipe**, cópia da Mesa de Escrita da BK Storyworks com visual da BK e nomes comuns (Início no lugar de Salão). `app.js` (rotas), `nucleo.js` (Supabase, níveis `ACESSO`), `config.js` (só URL e chave **pública**; vazio = tela "em preparação"), `doisfatores.js` (2FA, emissor `BK Serviços & Sistemas · Equipe`), `estilo.css`, `icones.js`, `img/`, `telas/` (login, inicio, redator, referencias, financeiro, administrativo, designer, construtor), `vendor/grapesjs/` (GrapesJS 0.23.9, BSD-3).
+- `supabase/migrations/` (002, 003, 004, 006) e `supabase/functions/` (`admin`, `ia`, `orcamento`, com `comum.ts` copiado igual de `_compartilhado/`).
+- `CNAME`: `bkservicoss.com.br`. `.nojekyll`: publica os arquivos como estão.
 
-## Conteúdo editável (no fim do `index.html`)
-- `const apps`: aplicativos da seção Tecnologia.
-- `const eventos`: eventos organizados (o item com `prox:true` fica em destaque).
-- `const zap`: número e mensagem pronta do WhatsApp (27) 99807-5772.
+Contexto que vive fora daqui:
+- Projeto Supabase da Área da Equipe: **a definir** (plano grátis com 2 projetos ativos: BK Storyworks e BK WebBuilder). Até lá, `equipe/config.js` fica vazio e o formulário de orçamento abre o WhatsApp.
+
+## Conteúdo editável (em `landing.js`)
+- `APPS`: sistemas da seção Sistemas.
+- `EVENTOS`: eventos organizados (o item com `prox:true` fica em destaque).
+- `ZAP_NUMERO` e `ZAP_MENSAGEM`: WhatsApp (27) 99807-5772.
 
 ## Marca (Manual e Análise de Marca da BK)
+- Nome sempre **"BK Serviços & Sistemas"**. Slogan: **"Serviços, Sistemas e Soluções Tecnológicas"**.
 - Cores: Laranja BK `#E47800`, Laranja Profundo `#A85400`, Âmbar `#F0A83C`, Dourado `#B09060`, Grafite `#1A1A1A`, Areia `#F5F1EB`, Branco. Proporção aproximada 60% claros, 25% grafite, 15% laranja.
 - Laranja BK como texto só em títulos grandes (24 px ou mais); sobre fundo claro use Laranja Profundo. Dourado nunca em texto pequeno.
 - Fontes: Montserrat ExtraBold Itálico nos títulos, Inter no texto.
-- Logotipo: não esticar, não recolorir, não colocar o nome escrito em outra fonte ao lado do símbolo. Logo completo com 300 px ou mais.
-- Nome sempre na ordem "BK Serviços, Produção & Comunicação".
-- Tom de voz: de bom repórter, direto e próximo, "a gente" e "você", sem excesso de exclamação ou emoji. Mensagens-chave: "Sua história, bem contada.", "Do roteiro à edição, um só responsável.", "Padrão de TV, velocidade de rede social."
+- Logotipo: não esticar, não recolorir, não colocar o nome escrito em outra fonte ao lado do símbolo. Logo completo com 300 px ou mais. A linha sob o BK diz "SERVIÇOS & SISTEMAS".
+- Tom de voz: de bom repórter, direto e próximo, "a gente" e "você", sem excesso de exclamação ou emoji. Mensagens de apoio: "Do roteiro à edição, um só responsável.", "Padrão de TV, velocidade de rede social."
 
 ## Regras
 - Inspiração de layout: site do Moenda Café (montagem na rolagem, faixa em loop, contadores, chamadas constantes para o WhatsApp).
 - Tom institucional e profissional: sem história pessoal, trajetória individual, LinkedIn pessoal ou endereço. Atendimento: "Grande Vitória/ES, presencial e remoto".
 - Não inventar depoimentos, clientes ou números. Fatos vêm do manual, do currículo e do portfólio do dono.
-- Nunca guardar segredos, tokens ou senhas no repositório.
+- **Nunca mostrar preços**: serviços são sob orçamento. Manter `#pagina`, `#abas`, `#cartas`, `#sel-servico`, `#form-orcamento`, `#orcamento` e `#pacotes`.
+- Área da Equipe: níveis Administrador, Escritor, Treinador e Financeiro; permissões iguais em `nucleo.js` (`ACESSO`) e nas políticas RLS. Visual e nomes normais (sem termos medievais da Storyworks).
+- Construtor: rascunho em `site_rascunho`, no ar em `site_publicado`, histórico em `site_versoes`. Todo HTML/CSS passa por `sanitizar.js` ao salvar e ao mostrar.
+- O repositório é público (Pages): nunca guardar segredos, tokens ou senhas. Só a chave **publishable** do Supabase vai em `equipe/config.js`.
 - Respeitar `prefers-reduced-motion` e testar em 390 px de largura.
 
 ## README
-- Manter o padrão BK (logo, selos, Sumário, tabelas, estrutura, pendências, rodapé) e atualizar a cada mudança no site.
+- Manter o padrão BK (logo, selos, Sumário, tabelas, estrutura, pendências, rodapé `Projeto privado · BK Serviços & Sistemas`) e atualizar a cada mudança no site.
 
 ## Repositórios novos
 - Sempre que o dono criar um repositório novo, perguntar se ele quer criar o `CLAUDE.md` e se os sites do projeto entram no BK Serviços HUB.
