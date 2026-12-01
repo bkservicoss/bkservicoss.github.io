@@ -46,7 +46,7 @@ HTML, CSS e JavaScript puros no GitHub Pages, com Área da Equipe (Supabase) par
 | Página completa (hero até rodapé) e versão para celular | Pronta |
 | Serviços sob orçamento e formulário de pedido | Prontos (sem banco, o pedido segue pelo WhatsApp) |
 | Área da Equipe (`/equipe/`) | Pronta no código; mostra "em preparação" até o banco ser ligado |
-| Domínio `bkservicoss.com.br` | Arquivo `CNAME` pronto; falta apontar o DNS no Registro.br |
+| Domínio `bkservicoss.com.br` | Falta apontar o DNS no Registro.br e ligar em *Settings → Pages* |
 | Banco Supabase da Área da Equipe | A definir |
 
 ## Seções do site
@@ -125,7 +125,7 @@ Pelo navegador, sem instalar nada:
 ## Publicação e domínio
 
 - O GitHub Pages publica a branch `main`, pasta raiz (**Settings → Pages**, *Deploy from a branch*, `main` e `/ (root)`). O `.nojekyll` publica os arquivos como estão.
-- O arquivo `CNAME` contém `bkservicoss.com.br`.
+- O domínio só entra no Pages **depois** do DNS apontado; antes disso o site sairia do ar. Ao confirmar em *Custom domain*, o GitHub cria o arquivo `CNAME`.
 
 Para ligar o domínio no **Registro.br** (*registro.br → Entrar → Domínios → bkservicoss.com.br → DNS → Editar zona*):
 
@@ -156,7 +156,6 @@ bkservicoss.github.io/
 ├── landing.js                  WhatsApp, sistemas, eventos, efeitos, serviços e pedido de orçamento
 ├── pacotes-padrao.js           Serviços sob orçamento padrão (sem preços)
 ├── sanitizar.js                Limpa o HTML/CSS do Construtor
-├── CNAME                       Domínio bkservicoss.com.br
 ├── assets/
 │   ├── logo_bk_completo.webp   Logo completo (SERVIÇOS & SISTEMAS) do rodapé
 │   ├── logo_bk_completo.png    Logo usado neste README e na prévia de compartilhamento

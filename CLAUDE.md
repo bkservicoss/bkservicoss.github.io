@@ -1,6 +1,6 @@
 # CLAUDE.md: site da BK Serviços & Sistemas
 
-Site oficial da **BK Serviços & Sistemas** (antes BK Serviços, Produção & Comunicação), publicado pelo GitHub Pages (branch `main`, pasta raiz) em **https://bkservicoss.com.br** (`CNAME`; DNS no Registro.br). O endereço antigo https://bkservicoss.github.io redireciona.
+Site oficial da **BK Serviços & Sistemas** (antes BK Serviços, Produção & Comunicação), publicado pelo GitHub Pages (branch `main`, pasta raiz) hoje em https://bkservicoss.github.io. Domínio contratado: **bkservicoss.com.br** (Registro.br); o `CNAME` só entra depois do DNS apontado, senão o site sai do ar.
 
 ## Como o dono trabalha
 - **Não instala nada no computador.** Edições pelo navegador no GitHub ou por aqui; o Pages publica sozinho.
@@ -14,7 +14,7 @@ Site oficial da **BK Serviços & Sistemas** (antes BK Serviços, Produção & Co
 - `assets/`: `simbolo_bk.webp` (cabeçalho e ícone), `logo_bk_completo.webp`/`.png` (logo com "SERVIÇOS & SISTEMAS"), `logo_bk_servicos_sistemas_fundo_branco.png`.
 - `equipe/`: **Área da Equipe**, cópia da Mesa de Escrita da BK Storyworks com visual da BK e nomes comuns (Início no lugar de Salão). `app.js` (rotas), `nucleo.js` (Supabase, níveis `ACESSO`), `config.js` (só URL e chave **pública**; vazio = tela "em preparação"), `doisfatores.js` (2FA, emissor `BK Serviços & Sistemas · Equipe`), `estilo.css`, `icones.js`, `img/`, `telas/` (login, inicio, redator, referencias, financeiro, administrativo, designer, construtor), `vendor/grapesjs/` (GrapesJS 0.23.9, BSD-3).
 - `supabase/migrations/` (002, 003, 004, 006) e `supabase/functions/` (`admin`, `ia`, `orcamento`, com `comum.ts` copiado igual de `_compartilhado/`).
-- `CNAME`: `bkservicoss.com.br`. `.nojekyll`: publica os arquivos como estão.
+- `.nojekyll`: publica os arquivos como estão.
 
 Contexto que vive fora daqui:
 - Projeto Supabase da Área da Equipe: **a definir** (plano grátis com 2 projetos ativos: BK Storyworks e BK WebBuilder). Até lá, `equipe/config.js` fica vazio e o formulário de orçamento abre o WhatsApp.
