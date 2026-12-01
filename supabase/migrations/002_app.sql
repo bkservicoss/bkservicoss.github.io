@@ -170,9 +170,6 @@ create policy lancamentos_fin on public.lancamentos for all to authenticated
 create policy fechamentos_fin on public.fechamentos for all to authenticated
   using (public.tem_nivel('administrador', 'financeiro')) with check (public.tem_nivel('administrador', 'financeiro'));
 
--- vendas do bot da loja (tabela pedidos, da migração 001)
-create policy pedidos_fin on public.pedidos for select to authenticated
-  using (public.tem_nivel('administrador', 'financeiro'));
 
 create policy caminhos_ler on public.caminhos for select to authenticated using (true);
 create policy caminhos_admin on public.caminhos for all to authenticated

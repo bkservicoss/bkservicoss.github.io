@@ -17,7 +17,7 @@ Site oficial da **BK Serviços & Sistemas** (antes BK Serviços, Produção & Co
 - `.nojekyll`: publica os arquivos como estão.
 
 Contexto que vive fora daqui:
-- Projeto Supabase da Área da Equipe: **a definir** (plano grátis com 2 projetos ativos: BK Storyworks e BK WebBuilder). Até lá, `equipe/config.js` fica vazio e o formulário de orçamento abre o WhatsApp.
+- **Banco integrado** da BK Serviços & Sistemas: projeto Supabase `nmrxdymgxqlgrgeizgso` (São Paulo). Cada sistema numa área (schema): `equipe` (este site), `storyworks`, `webbuilder` e `ilerta`. Nenhum sistema vê a área do outro; só a Área da Equipe lista todos os clientes (`equipe.todos_clientes()`, só leitura, com o módulo). Login separado por sistema. Funções com prefixo da área (`equipe-admin`, `equipe-ia`, `equipe-orcamento`), publicadas pelo `.github/workflows/funcoes.yml`. SQL aplicado em `supabase/banco_integrado/`. O CFT não entra neste banco.
 
 ## Conteúdo editável (em `landing.js`)
 - `APPS`: sistemas da seção Sistemas.

@@ -3,7 +3,7 @@ import { sb, esc, dataBR, aviso, falhou, aoEnviar, chamar, estado, NIVEIS, COR_N
 import { confirmarDoisFatores, EMISSOR } from '../doisfatores.js';
 
 let aba = 'orcamentos';
-const ABAS = { orcamentos: 'ORÇAMENTOS', usuarios: 'USUÁRIOS', clientes: 'CLIENTES', permissoes: 'PERMISSÕES', ia: 'INTELIGÊNCIA ARTIFICIAL', dominio: 'DOMÍNIO DO SITE' };
+const ABAS = { orcamentos: 'ORÇAMENTOS', usuarios: 'USUÁRIOS', clientes: 'CLIENTES', todos: 'TODOS OS CLIENTES', permissoes: 'PERMISSÕES', ia: 'INTELIGÊNCIA ARTIFICIAL', dominio: 'DOMÍNIO DO SITE' };
 
 export async function mostrar(alvo) {
   alvo.innerHTML = `
@@ -12,7 +12,7 @@ export async function mostrar(alvo) {
   <div id="aba"></div>`;
   alvo.querySelectorAll('[data-aba]').forEach((b) => (b.onclick = () => { aba = b.dataset.aba; mostrar(alvo); }));
   const box = alvo.querySelector('#aba');
-  await ({ orcamentos, usuarios, clientes, permissoes, ia, dominio })[aba](box, () => mostrar(alvo));
+  await ({ orcamentos, usuarios, clientes, todos, permissoes, ia, dominio })[aba](box, () => mostrar(alvo));
 }
 
 const opcoesNivel = (atual) => Object.entries(NIVEIS).map(([k, n]) => `<option value="${k}" ${k === atual ? 'selected' : ''}>${n}</option>`).join('');
@@ -147,6 +147,35 @@ async function clientes(box, recarregar, editando = null) {
 }
 
 // ---------------- Permissões ----------------
+// ---------------- Todos os clientes (banco integrado: cada módulo na sua área, aqui só leitura) ----------------
+const COR_MODULO = { 'BK Serviços & Sistemas': '#E47800', 'BK Storyworks': '#8A5A00', 'BK WebBuilder': '#A85400', 'iLerta': '#E83B16' };
+async function todos(box) {
+  box.innerHTML = '<p class="vazio">Carregando os clientes de todos os módulos…</p>';
+  const { data, error } = await sb.rpc('todos_clientes');
+  if (error) { box.innerHTML = `<p class="aviso">Não foi possível listar: ${esc(error.message)}</p>`; return; }
+  const lista = data || [];
+  const modulos = [...new Set(lista.map((x) => x.modulo))].sort();
+  box.innerHTML = `
+  <section class="perg moldura"><div class="faixa">TODOS OS CLIENTES (${lista.length})</div><div class="corpo">
+    <p class="aviso">Clientes de todos os módulos da BK Serviços &amp; Sistemas. Cada sistema só enxerga os próprios; aqui é só leitura. Para editar, use o painel do módulo.</p>
+    <div class="linha" style="gap:10px;flex-wrap:wrap;margin:10px 0">
+      <input id="busca-todos" placeholder="Buscar por nome ou contato…" style="max-width:320px" aria-label="Buscar cliente">
+      <select id="filtro-modulo" aria-label="Filtrar por módulo" style="max-width:260px"><option value="">Todos os módulos</option>${modulos.map((m) => `<option>${esc(m)}</option>`).join('')}</select>
+    </div>
+    <div class="tabela-caixa"><table><thead><tr><th>MÓDULO</th><th>NOME</th><th>CONTATO</th><th>DETALHES</th><th>ORIGEM</th><th>DESDE</th></tr></thead><tbody>
+    ${lista.map((x) => `<tr data-modulo="${esc(x.modulo)}" data-busca="${esc(`${x.nome} ${x.contato || ''} ${x.detalhe || ''}`.toLowerCase())}">
+      <td><span class="selo" style="background:${COR_MODULO[x.modulo] || '#5E5850'}">${esc(x.modulo)}</span></td>
+      <td>${esc(x.nome)}</td><td>${esc(x.contato || '—')}</td><td>${esc(x.detalhe || '—')}</td><td>${esc(x.origem)}</td><td>${dataBR(x.criado_em)}</td></tr>`).join('') || '<tr><td colspan="6" class="vazio">Nenhum cliente em nenhum módulo ainda.</td></tr>'}
+    </tbody></table></div>
+  </div></section>`;
+  const filtrar = () => {
+    const q = box.querySelector('#busca-todos').value.trim().toLowerCase(), m = box.querySelector('#filtro-modulo').value;
+    box.querySelectorAll('tbody tr[data-modulo]').forEach((tr) => { tr.hidden = (m && tr.dataset.modulo !== m) || (q && !tr.dataset.busca.includes(q)); });
+  };
+  box.querySelector('#busca-todos').oninput = filtrar;
+  box.querySelector('#filtro-modulo').onchange = filtrar;
+}
+
 function permissoes(box) {
   const desc = {
     administrador: 'Tudo: áreas, usuários, clientes, IA e Designer.',

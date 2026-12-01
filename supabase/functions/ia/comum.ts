@@ -17,8 +17,12 @@ export function resposta(dados: unknown, status = 200) {
   return new Response(JSON.stringify(dados), { status, headers: { ...CORS, "Content-Type": "application/json" } });
 }
 
+// Área (schema) deste sistema no banco integrado da BK Serviços & Sistemas.
+export const AREA = "equipe";
+
 export function servico(): SupabaseClient {
   return createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, {
+    db: { schema: AREA },
     auth: { persistSession: false, autoRefreshToken: false },
   });
 }
@@ -34,6 +38,12 @@ export async function usuarioAtual(req: Request, db: SupabaseClient): Promise<Pe
   const { data: perfil } = await db.from("perfis").select("*").eq("user_id", data.user.id).maybeSingle();
   if (!perfil || !perfil.ativo) throw new Erro(403, "Seu acesso não está liberado.");
   return perfil as Perfil;
+}
+
+/** No banco integrado, o login (auth) é um só para todos os sistemas: só mexe em usuário que tem perfil nesta área. */
+export async function exigirDoSistema(db: SupabaseClient, userId: string) {
+  const { data } = await db.from("perfis").select("user_id").eq("user_id", String(userId || "")).maybeSingle();
+  if (!data) throw new Erro(404, "Usuário não encontrado neste sistema.");
 }
 
 export function exigir(perfil: Perfil, ...niveis: string[]) {

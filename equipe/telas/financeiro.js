@@ -15,7 +15,7 @@ const diaLocal = (ts) => (ts ? new Date(new Date(ts).getTime() - new Date().getT
 async function carregar(de, ate) {
   const ini = new Date(de + 'T00:00:00').toISOString(), fim = new Date(ate + 'T23:59:59').toISOString();
   const [p, l, f, c] = await Promise.all([
-    sb.from('pedidos').select('id, codigo, item_nome, categoria, total, status, pago_em').in('status', ['pago', 'entregue']).gte('pago_em', ini).lte('pago_em', fim).order('pago_em', { ascending: false }),
+    Promise.resolve({ data: [], error: null }), // a Área da Equipe não tem loja no Discord (os pedidos ficam na área da Storyworks)
     sb.from('lancamentos').select('*').gte('data', de).lte('data', ate).order('data', { ascending: false }),
     sb.from('fechamentos').select('*').gte('data', de).lte('data', ate).order('data', { ascending: false }),
     sb.from('cad_clientes').select('id, nome').order('nome'),

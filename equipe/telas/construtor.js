@@ -5,6 +5,7 @@ import { sb, esc, aviso, falhou } from '../nucleo.js';
 import pt from '../vendor/grapesjs/pt.mjs';
 import { limparHTML, limparCSS } from '../../sanitizar.js';
 import { PACOTES as PACOTES_PADRAO, ADICIONAIS as ADICIONAIS_PADRAO } from '../../pacotes-padrao.js';
+import { BUCKET } from '../config.js';
 
 const RAIZ = new URL('../', location.href).href.split('#')[0]; // endereço da landing (pasta acima de /equipe/)
 const FONTES = 'https://fonts.googleapis.com/css2?family=Montserrat:ital,wght@0,600;0,700;1,800&family=Inter:wght@400;500;600&family=Courier+Prime&display=swap';
@@ -240,19 +241,19 @@ async function enviarImagens(ev) {
     if (!/^image\/(png|jpeg|webp|gif)$/.test(arq.type)) { aviso(`${arq.name}: use PNG, JPG, WebP ou GIF.`, true); continue; }
     if (arq.size > TAM_MAX_IMAGEM) { aviso(`${arq.name}: a imagem passa de 3 MB.`, true); continue; }
     const nome = `img/${Date.now()}-${arq.name.toLowerCase().replace(/[^a-z0-9.]+/g, '-')}`;
-    const { error } = await sb.storage.from('site').upload(nome, arq, { contentType: arq.type, upsert: false });
+    const { error } = await sb.storage.from(BUCKET).upload(nome, arq, { contentType: arq.type, upsert: false });
     if (error) { aviso(`Não foi possível enviar ${arq.name}: ${error.message}`, true); continue; }
-    const { data } = sb.storage.from('site').getPublicUrl(nome);
+    const { data } = sb.storage.from(BUCKET).getPublicUrl(nome);
     editor?.AssetManager.add({ src: data.publicUrl, name: arq.name });
     aviso('Imagem enviada.');
   }
 }
 
 async function listarImagens() {
-  const { data } = await sb.storage.from('site').list('img', { limit: 200, sortBy: { column: 'created_at', order: 'desc' } });
+  const { data } = await sb.storage.from(BUCKET).list('img', { limit: 200, sortBy: { column: 'created_at', order: 'desc' } });
   for (const f of data || []) {
     if (!f.name || f.name.startsWith('.')) continue;
-    editor?.AssetManager.add({ src: sb.storage.from('site').getPublicUrl(`img/${f.name}`).data.publicUrl, name: f.name });
+    editor?.AssetManager.add({ src: sb.storage.from(BUCKET).getPublicUrl(`img/${f.name}`).data.publicUrl, name: f.name });
   }
 }
 

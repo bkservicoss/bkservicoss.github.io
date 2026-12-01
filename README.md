@@ -24,8 +24,9 @@ HTML, CSS e JavaScript puros no GitHub Pages, com Área da Equipe (Supabase) par
 7. [Publicação e domínio](#publicação-e-domínio)
 8. [Ligar o banco da Área da Equipe](#ligar-o-banco-da-área-da-equipe)
 9. [Estrutura do repositório](#estrutura-do-repositório)
-10. [Segurança](#segurança)
-11. [Pendências](#pendências)
+10. [Banco integrado da BK Serviços & Sistemas](#banco-integrado-da-bk-serviços--sistemas)
+11. [Segurança](#segurança)
+12. [Pendências](#pendências)
 
 ## Visão geral
 
@@ -44,10 +45,10 @@ HTML, CSS e JavaScript puros no GitHub Pages, com Área da Equipe (Supabase) par
 | Parte | Estado |
 |---|---|
 | Página completa (hero até rodapé) e versão para celular | Pronta |
-| Serviços sob orçamento e formulário de pedido | Prontos (sem banco, o pedido segue pelo WhatsApp) |
-| Área da Equipe (`/equipe/`) | Pronta no código; mostra "em preparação" até o banco ser ligado |
+| Serviços sob orçamento e formulário de pedido | Prontos, gravando na área `equipe` do banco integrado (função `equipe-orcamento`) |
+| Área da Equipe (`/equipe/`) | Ligada ao banco integrado; falta expor a área `equipe` na Data API e criar o primeiro administrador |
 | Domínio `bkservicoss.com.br` | Falta apontar o DNS no Registro.br e ligar em *Settings → Pages* |
-| Banco Supabase da Área da Equipe | A definir |
+| Banco Supabase | Banco integrado *BK Serviços & Sistemas* (`nmrxdymgxqlgrgeizgso`), área `equipe` |
 
 ## Seções do site
 
@@ -141,11 +142,11 @@ Depois, em **Settings → Pages → Custom domain**, confirme `bkservicoss.com.b
 
 ## Ligar o banco da Área da Equipe
 
-1. Escolher o projeto Supabase (o plano grátis permite 2 projetos ativos).
-2. Rodar as migrações de `supabase/migrations/` no *SQL Editor*, na ordem.
-3. Publicar as funções `admin`, `ia` e `orcamento` (*Edge Functions*, com *Verify JWT* desligado).
-4. Colocar o endereço e a chave **publishable** em `equipe/config.js`.
-5. Abrir `/equipe/` e fazer o primeiro acesso.
+Feito em 01/12/2026: área `equipe` criada no banco integrado (veja a seção seguinte), `equipe/config.js` preenchido e funções `equipe-admin` e `equipe-orcamento` no ar.
+
+1. Supabase → projeto *BK Serviços & Sistemas* → *Project Settings → Data API → Exposed schemas* → acrescentar `equipe`, `storyworks` e `webbuilder` → *Save*.
+2. Publicar a função `equipe-ia` pelo workflow `funcoes.yml` (precisa do Secret `SUPABASE_ACCESS_TOKEN`).
+3. Abrir `/equipe/`, escolher *Primeiro acesso* e usar o código de instalação recebido.
 
 ## Estrutura do repositório
 
@@ -178,6 +179,23 @@ bkservicoss.github.io/
 └── README.md
 ```
 
+## Banco integrado da BK Serviços & Sistemas
+
+Desde 01/12/2026, a Área da Equipe usa o banco único da BK: projeto Supabase **BK Serviços & Sistemas** (`nmrxdymgxqlgrgeizgso`, São Paulo).
+
+| Item | Como fica |
+|---|---|
+| Área (schema) | `equipe`: só este sistema lê e grava nela. Storyworks, WebBuilder, iLerta e a Área da Equipe ficam cada um na sua |
+| Login | Separado por sistema: só entra quem tem perfil em `equipe.perfis` |
+| Edge Functions | Prefixo `equipe-` (ex.: `equipe-admin`, `equipe-orcamento`), publicadas pelo workflow `funcoes.yml` |
+| Imagens | Bucket `equipe-site` |
+| Código no site | `config.js` define `AREA = 'equipe'`; o `nucleo.js` usa `db: { schema: AREA }` e as chamadas REST enviam `Accept-Profile` |
+| SQL aplicado | `supabase/banco_integrado/equipe.sql`, gerado por `esquematizar.py` a partir de `supabase/migrations/` |
+| Visão geral | Só a Área da Equipe da BK vê a lista de todos os clientes, com o módulo de cada um (só leitura) |
+| Todos os clientes | Aba *Administrativo → Todos os clientes*, pela função `equipe.todos_clientes()` (migração `007_todos_clientes.sql`) |
+
+Para publicar as funções: crie um token em *supabase.com → Account → Access Tokens* e salve como Secret `SUPABASE_ACCESS_TOKEN` em *Settings → Secrets and variables → Actions*; depois *Actions → Publicar Edge Functions → Run workflow*.
+
 ## Segurança
 
 | Regra | Como é aplicada |
@@ -191,7 +209,8 @@ bkservicoss.github.io/
 ## Pendências
 
 - [ ] Apontar o DNS de `bkservicoss.com.br` no Registro.br e ativar o HTTPS
-- [ ] Definir o projeto Supabase e ligar a Área da Equipe
+- [x] Banco integrado criado e Área da Equipe ligada (área `equipe`)
+- [ ] Expor as áreas na Data API e criar o primeiro administrador
 - [ ] Fichas dos trabalhos em vídeo (título, cliente, ano, link) para uma seção de vídeos
 - [ ] Depoimentos reais de clientes
 - [ ] E-mail com o domínio próprio

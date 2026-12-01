@@ -1,5 +1,5 @@
 // Edge Function "admin": primeiro acesso, usuários, configuração da IA e domínio do site (com 2FA).
-import { Erro, exigir, gravarSegredo, lerSegredos, servir, usuarioAtual } from "./comum.ts";
+import { Erro, exigir, exigirDoSistema, gravarSegredo, lerSegredos, servir, usuarioAtual } from "./comum.ts";
 
 const NIVEIS = ["administrador", "escritor", "treinador", "financeiro"];
 const email = (login: string) => `${login}@usuarios.bkservicoss.app`;
@@ -128,6 +128,7 @@ servir({
     if (c.user_id === eu.user_id && (mudancas.nivel && mudancas.nivel !== "administrador" || mudancas.ativo === false)) {
       throw new Erro(400, "Você não pode tirar seu próprio acesso de administrador.");
     }
+    await exigirDoSistema(db, c.user_id);
     const { error } = await db.from("perfis").update(mudancas).eq("user_id", c.user_id);
     if (error) throw new Erro(400, error.message);
     if (c.ativo !== undefined) {
@@ -138,6 +139,7 @@ servir({
 
   async redefinir_senha(req, c, db) {
     exigir(await usuarioAtual(req, db), "administrador");
+    await exigirDoSistema(db, c.user_id);
     const { error } = await db.auth.admin.updateUserById(c.user_id, { password: validarSenha(c.senha) });
     if (error) throw new Erro(400, error.message);
     return { ok: true };
@@ -147,6 +149,7 @@ servir({
     const eu = await usuarioAtual(req, db);
     exigir(eu, "administrador");
     if (c.user_id === eu.user_id) throw new Erro(400, "Você não pode excluir o próprio usuário.");
+    await exigirDoSistema(db, c.user_id);
     const { error } = await db.auth.admin.deleteUser(c.user_id);
     if (error) throw new Erro(400, error.message);
     return { ok: true };
