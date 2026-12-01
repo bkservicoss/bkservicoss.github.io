@@ -1,7 +1,6 @@
-// Edge Function "admin": primeiro acesso, usuários, configuração da IA e domínio do site (com 2FA).
-import { Erro, exigir, exigirDoSistema, gravarSegredo, lerSegredos, servir, usuarioAtual } from "./comum.ts";
+// Edge Function "equipe-admin" (cadastro central dos membros de todas as equipes): primeiro acesso, usuários, configuração da IA e domínio do site (com 2FA).
+import { Erro, exigir, gravarSegredo, lerSegredos, servir, usuarioAtual } from "./comum.ts";
 
-const NIVEIS = ["administrador", "escritor", "treinador", "financeiro"];
 const email = (login: string) => `${login}@usuarios.bkservicoss.app`;
 
 function validarLogin(login: string) {
@@ -17,14 +16,6 @@ function validarEmail(valor: string) {
   const e = String(valor || "").trim().toLowerCase();
   if (!/^[a-z0-9._%+-]+@(gmail|googlemail)\.com$/.test(e)) throw new Erro(400, "Informe um e-mail válido do Gmail (ex.: nome@gmail.com).");
   return e;
-}
-async function emailLivre(db: any, email: string, exceto?: string) {
-  const { data } = await db.from("perfis").select("user_id").eq("email", email);
-  if ((data || []).some((p: { user_id: string }) => p.user_id !== exceto)) throw new Erro(400, "Esse e-mail já está em outro usuário.");
-}
-function validarNivel(nivel: string) {
-  if (!NIVEIS.includes(nivel)) throw new Erro(400, "Nível inválido.");
-  return nivel;
 }
 const final = (chave?: string) => (chave ? `••••${chave.slice(-4)}` : "");
 
@@ -71,8 +62,52 @@ function resumoPages(p: Record<string, any>) {
   };
 }
 
+// ----- equipes do banco integrado: um login por pessoa, um nível por equipe -----
+const EQUIPES: Record<string, { area: string; niveis: string[]; temEmail: boolean }> = {
+  bk: { area: "equipe", niveis: ["administrador", "escritor", "treinador", "financeiro", "vendedor"], temEmail: true },
+  storyworks: { area: "storyworks", niveis: ["administrador", "escritor", "treinador", "financeiro", "vendedor"], temEmail: true },
+  webbuilder: { area: "webbuilder", niveis: ["administrador", "desenvolvedor", "modelista", "financeiro", "vendedor"], temEmail: false },
+};
+
+function lerNiveis(bruto: unknown, parcial = false): Record<string, string | null> {
+  const n = (bruto && typeof bruto === "object" ? bruto : {}) as Record<string, unknown>;
+  const saida: Record<string, string | null> = {};
+  for (const [k, eq] of Object.entries(EQUIPES)) {
+    if (parcial && !(k in n)) continue;
+    const v = n[k] ? String(n[k]) : null;
+    if (v && !eq.niveis.includes(v)) throw new Erro(400, `Nível inválido na equipe ${k}.`);
+    saida[k] = v;
+  }
+  return saida;
+}
+
+/** Grava (ou tira) a pessoa de cada equipe, no perfis da área correspondente. */
+async function aplicarEquipes(db: any, pessoa: { user_id: string; nome: string; login: string; email: string | null }, niveis: Record<string, string | null>, clienteId?: number | null) {
+  for (const [k, nivel] of Object.entries(niveis)) {
+    const eq = EQUIPES[k];
+    const tabela = db.schema(eq.area).from("perfis");
+    if (!nivel) {
+      const { error } = await tabela.delete().eq("user_id", pessoa.user_id);
+      if (error) throw new Erro(400, error.message);
+      continue;
+    }
+    const linha: Record<string, unknown> = { user_id: pessoa.user_id, nome: pessoa.nome, login: pessoa.login, nivel, ativo: true };
+    if (eq.temEmail) linha.email = pessoa.email;
+    if (k === "bk" && clienteId !== undefined) linha.cliente_id = clienteId || null;
+    const { error } = await tabela.upsert(linha, { onConflict: "user_id" });
+    if (error) throw new Erro(400, error.message);
+  }
+}
+
+async function pessoaDaBK(db: any, userId: string) {
+  const { data } = await db.from("pessoas").select("*").eq("user_id", String(userId || "")).maybeSingle();
+  if (!data) throw new Erro(404, "Membro não encontrado.");
+  return data;
+}
+
 servir({
   // Cria o primeiro administrador com o código de instalação (só funciona uma vez).
+  // Ele entra como administrador em todas as equipes (BK, Storyworks e WebBuilder).
   async primeiro_admin(_req, c, db) {
     const { count } = await db.from("perfis").select("user_id", { count: "exact", head: true }).eq("nivel", "administrador");
     if (count) throw new Erro(403, "O administrador já foi criado.");
@@ -81,7 +116,9 @@ servir({
     const login = validarLogin(c.login);
     const { data, error } = await db.auth.admin.createUser({ email: email(login), password: validarSenha(c.senha), email_confirm: true });
     if (error) throw new Erro(400, error.message);
-    await db.from("perfis").insert({ user_id: data.user.id, nome: String(c.nome || login).slice(0, 80), login, nivel: "administrador" });
+    const pessoa = { user_id: data.user.id, nome: String(c.nome || login).slice(0, 80), login, email: null };
+    await db.from("pessoas").insert(pessoa);
+    await aplicarEquipes(db, pessoa, { bk: "administrador", storyworks: "administrador", webbuilder: "administrador" });
     await db.from("segredos").delete().eq("chave", "codigo_instalacao");
     return { ok: true };
   },
@@ -92,45 +129,77 @@ servir({
     return { ok: true };
   },
 
+  // Membros de todas as equipes, com o nível em cada uma.
   async listar_usuarios(req, _c, db) {
     exigir(await usuarioAtual(req, db), "administrador");
-    const { data } = await db.from("perfis").select("*").order("nome");
-    return { usuarios: data };
+    const { data: pessoas, error } = await db.from("pessoas").select("*").order("nome");
+    if (error) throw new Erro(400, error.message);
+    const por: Record<string, Record<string, any>> = {};
+    for (const [k, eq] of Object.entries(EQUIPES)) {
+      const { data } = await db.schema(eq.area).from("perfis").select("*");
+      por[k] = Object.fromEntries((data || []).map((p: any) => [p.user_id, p]));
+    }
+    const usuarios = (pessoas || []).map((p: any) => {
+      const niveis = Object.fromEntries(Object.keys(EQUIPES).map((k) => [k, por[k][p.user_id]?.nivel || null]));
+      const acessos = Object.keys(EQUIPES).map((k) => por[k][p.user_id]?.ultimo_acesso).filter(Boolean).sort();
+      return { ...p, niveis, cliente_id: por.bk[p.user_id]?.cliente_id || null, ultimo_acesso: acessos.at(-1) || null };
+    });
+    return { usuarios };
   },
 
   async criar_usuario(req, c, db) {
     exigir(await usuarioAtual(req, db), "administrador");
     const login = validarLogin(c.login);
     const contato = validarEmail(c.email);
-    await emailLivre(db, contato);
+    const niveis = lerNiveis(c.niveis);
+    if (!Object.values(niveis).some(Boolean)) throw new Erro(400, "Marque pelo menos uma equipe para o membro.");
+    const { data: igual } = await db.from("pessoas").select("user_id").eq("email", contato);
+    if ((igual || []).length) throw new Erro(400, "Esse e-mail já está em outro membro.");
     const { data, error } = await db.auth.admin.createUser({ email: email(login), password: validarSenha(c.senha), email_confirm: true });
     if (error) throw new Erro(400, error.message.includes("already") ? "Esse login já existe." : error.message);
-    const { error: e2 } = await db.from("perfis").insert({
-      user_id: data.user.id, nome: String(c.nome || login).slice(0, 80), login, nivel: validarNivel(c.nivel),
-      cliente_id: c.cliente_id || null, email: contato,
-    });
-    if (e2) { await db.auth.admin.deleteUser(data.user.id); throw new Erro(400, e2.message); }
+    const pessoa = { user_id: data.user.id, nome: String(c.nome || login).slice(0, 80), login, email: contato };
+    try {
+      const { error: e2 } = await db.from("pessoas").insert(pessoa);
+      if (e2) throw new Erro(400, e2.message);
+      await aplicarEquipes(db, pessoa, niveis, c.cliente_id || null);
+    } catch (e) {
+      await db.auth.admin.deleteUser(data.user.id);
+      throw e;
+    }
     return { ok: true };
   },
 
   async atualizar_usuario(req, c, db) {
     const eu = await usuarioAtual(req, db);
     exigir(eu, "administrador");
+    const atual = await pessoaDaBK(db, c.user_id);
     const mudancas: Record<string, unknown> = {};
     if (c.nome !== undefined) mudancas.nome = String(c.nome).slice(0, 80);
-    if (c.nivel !== undefined) mudancas.nivel = validarNivel(c.nivel);
-    if (c.ativo !== undefined) mudancas.ativo = !!c.ativo;
-    if (c.cliente_id !== undefined) mudancas.cliente_id = c.cliente_id || null;
     if (c.email !== undefined) {
       mudancas.email = validarEmail(c.email);
-      await emailLivre(db, mudancas.email as string, c.user_id);
+      const { data: igual } = await db.from("pessoas").select("user_id").eq("email", mudancas.email);
+      if ((igual || []).some((p: { user_id: string }) => p.user_id !== c.user_id)) throw new Erro(400, "Esse e-mail já está em outro membro.");
     }
-    if (c.user_id === eu.user_id && (mudancas.nivel && mudancas.nivel !== "administrador" || mudancas.ativo === false)) {
-      throw new Erro(400, "Você não pode tirar seu próprio acesso de administrador.");
+    if (c.ativo !== undefined) mudancas.ativo = !!c.ativo;
+    const niveis = c.niveis !== undefined ? lerNiveis(c.niveis, true) : {};
+    if (c.user_id === eu.user_id && (mudancas.ativo === false || ("bk" in niveis && niveis.bk !== "administrador"))) {
+      throw new Erro(400, "Você não pode tirar seu próprio acesso de administrador da BK.");
     }
-    await exigirDoSistema(db, c.user_id);
-    const { error } = await db.from("perfis").update(mudancas).eq("user_id", c.user_id);
-    if (error) throw new Erro(400, error.message);
+    if (Object.keys(mudancas).length) {
+      const { error } = await db.from("pessoas").update(mudancas).eq("user_id", c.user_id);
+      if (error) throw new Erro(400, error.message);
+    }
+    const pessoa = { ...atual, ...mudancas };
+    // nome, e-mail e situação acompanham a pessoa em todas as equipes de que ela já participa
+    for (const [k, eq] of Object.entries(EQUIPES)) {
+      const campos: Record<string, unknown> = {};
+      if (mudancas.nome !== undefined) campos.nome = mudancas.nome;
+      if (mudancas.email !== undefined && eq.temEmail) campos.email = mudancas.email;
+      if (mudancas.ativo !== undefined) campos.ativo = mudancas.ativo;
+      if (k === "bk" && c.cliente_id !== undefined) campos.cliente_id = c.cliente_id || null;
+      if (Object.keys(campos).length) await db.schema(eq.area).from("perfis").update(campos).eq("user_id", c.user_id);
+    }
+    if (Object.keys(niveis).length) await aplicarEquipes(db, pessoa, niveis, c.cliente_id);
     if (c.ativo !== undefined) {
       await db.auth.admin.updateUserById(c.user_id, { ban_duration: c.ativo ? "none" : "876000h" });
     }
@@ -139,7 +208,7 @@ servir({
 
   async redefinir_senha(req, c, db) {
     exigir(await usuarioAtual(req, db), "administrador");
-    await exigirDoSistema(db, c.user_id);
+    await pessoaDaBK(db, c.user_id);
     const { error } = await db.auth.admin.updateUserById(c.user_id, { password: validarSenha(c.senha) });
     if (error) throw new Erro(400, error.message);
     return { ok: true };
@@ -149,8 +218,8 @@ servir({
     const eu = await usuarioAtual(req, db);
     exigir(eu, "administrador");
     if (c.user_id === eu.user_id) throw new Erro(400, "Você não pode excluir o próprio usuário.");
-    await exigirDoSistema(db, c.user_id);
-    const { error } = await db.auth.admin.deleteUser(c.user_id);
+    await pessoaDaBK(db, c.user_id);
+    const { error } = await db.auth.admin.deleteUser(c.user_id); // apaga a pessoa e os perfis de todas as equipes
     if (error) throw new Erro(400, error.message);
     return { ok: true };
   },

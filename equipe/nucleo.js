@@ -14,15 +14,16 @@ export const ACESSO = {
   redator: ['administrador', 'escritor', 'treinador'],
   referencias: ['administrador', 'treinador'],
   financeiro: ['administrador', 'financeiro'],
-  administrativo: ['administrador'],
+  administrativo: ['administrador', 'vendedor'],
   designer: ['administrador'],
 };
 export const AREAS = { redator: 'Redator', referencias: 'Referências', financeiro: 'Financeiro', administrativo: 'Administrativo', designer: 'Designer' };
-export const NIVEIS = { administrador: 'Administrador', escritor: 'Escritor', treinador: 'Treinador', financeiro: 'Financeiro' };
-export const COR_NIVEL = { administrador: '#E47800', escritor: '#23415E', treinador: '#2F6B45', financeiro: '#A85400' };
+export const NIVEIS = { administrador: 'Administrador', escritor: 'Escritor', treinador: 'Treinador', financeiro: 'Financeiro', vendedor: 'Vendedor' };
+export const COR_NIVEL = { administrador: '#E47800', escritor: '#23415E', treinador: '#2F6B45', financeiro: '#A85400', vendedor: '#5E5850' };
 
 export const pode = (area) => !!estado.perfil && (ACESSO[area] || []).includes(estado.perfil.nivel);
 
+// Login único da BK Serviços & Sistemas: o mesmo usuário e senha em todas as equipes de que a pessoa participa.
 export const loginParaEmail = (login) => `${String(login).trim().toLowerCase()}@usuarios.bkservicoss.app`;
 
 export function esc(v) {

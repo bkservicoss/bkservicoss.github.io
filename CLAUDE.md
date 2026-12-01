@@ -17,7 +17,7 @@ Site oficial da **BK Serviços & Sistemas** (antes BK Serviços, Produção & Co
 - `.nojekyll`: publica os arquivos como estão.
 
 Contexto que vive fora daqui:
-- **Banco integrado** da BK Serviços & Sistemas: projeto Supabase `nmrxdymgxqlgrgeizgso` (São Paulo). Cada sistema numa área (schema): `equipe` (este site), `storyworks`, `webbuilder` e `ilerta`. Nenhum sistema vê a área do outro; só a Área da Equipe lista todos os clientes (`equipe.todos_clientes()`, só leitura, com o módulo). Login separado por sistema. Funções com prefixo da área (`equipe-admin`, `equipe-ia`, `equipe-orcamento`), publicadas pelo `.github/workflows/funcoes.yml`. SQL aplicado em `supabase/banco_integrado/`. O CFT não entra neste banco.
+- **Banco integrado** da BK Serviços & Sistemas: projeto Supabase `nmrxdymgxqlgrgeizgso` (São Paulo). Cada sistema numa área (schema): `equipe` (este site), `storyworks`, `webbuilder` e `ilerta`. Nenhum sistema vê a área do outro; só a Área da Equipe lista todos os clientes (`equipe.todos_clientes()`, só leitura, com o módulo). Membros: um login por pessoa (`login@usuarios.bkservicoss.app`), cadastrado só na Área da Equipe da BK (função `equipe-admin`, tabela `equipe.pessoas`), com um nível em cada equipe de que participa (gravado no `perfis` de cada área). Nível **Vendedor** em todas as equipes (clientes e orçamentos da própria equipe). Funções com prefixo da área (`equipe-admin`, `equipe-ia`, `equipe-orcamento`), publicadas pelo `.github/workflows/funcoes.yml`. SQL aplicado em `supabase/banco_integrado/`. O CFT não entra neste banco.
 
 ## Conteúdo editável (em `landing.js`)
 - `APPS`: sistemas da seção Sistemas.
@@ -37,7 +37,7 @@ Contexto que vive fora daqui:
 - Tom institucional e profissional: sem história pessoal, trajetória individual, LinkedIn pessoal ou endereço. Atendimento: "Grande Vitória/ES, presencial e remoto".
 - Não inventar depoimentos, clientes ou números. Fatos vêm do manual, do currículo e do portfólio do dono.
 - **Nunca mostrar preços**: serviços são sob orçamento. Manter `#pagina`, `#abas`, `#cartas`, `#sel-servico`, `#form-orcamento`, `#orcamento` e `#pacotes`.
-- Área da Equipe: níveis Administrador, Escritor, Treinador e Financeiro; permissões iguais em `nucleo.js` (`ACESSO`) e nas políticas RLS. Visual e nomes normais (sem termos medievais da Storyworks).
+- Área da Equipe: níveis Administrador, Escritor, Treinador, Financeiro e Vendedor; permissões iguais em `nucleo.js` (`ACESSO`) e nas políticas RLS. Visual e nomes normais (sem termos medievais da Storyworks).
 - Construtor: rascunho em `site_rascunho`, no ar em `site_publicado`, histórico em `site_versoes`. Todo HTML/CSS passa por `sanitizar.js` ao salvar e ao mostrar.
 - O repositório é público (Pages): nunca guardar segredos, tokens ou senhas. Só a chave **publishable** do Supabase vai em `equipe/config.js`.
 - Respeitar `prefers-reduced-motion` e testar em 390 px de largura.

@@ -186,11 +186,13 @@ Desde 01/12/2026, a Área da Equipe usa o banco único da BK: projeto Supabase *
 | Item | Como fica |
 |---|---|
 | Área (schema) | `equipe`: só este sistema lê e grava nela. Storyworks, WebBuilder, iLerta e a Área da Equipe ficam cada um na sua |
-| Login | Separado por sistema: só entra quem tem perfil em `equipe.perfis` |
+| Login | Único da BK (`login@usuarios.bkservicoss.app`); só entra quem tem perfil em `equipe.perfis` |
 | Edge Functions | Prefixo `equipe-` (ex.: `equipe-admin`, `equipe-orcamento`), publicadas pelo workflow `funcoes.yml` |
 | Imagens | Bucket `equipe-site` |
 | Código no site | `config.js` define `AREA = 'equipe'`; o `nucleo.js` usa `db: { schema: AREA }` e as chamadas REST enviam `Accept-Profile` |
 | SQL aplicado | `supabase/banco_integrado/equipe.sql`, gerado por `esquematizar.py` a partir de `supabase/migrations/` |
+| Membros e equipes | Cadastro central em *Administrativo → Usuários*: um login por pessoa (`login@usuarios.bkservicoss.app`) e um nível em cada equipe (BK, Storyworks, WebBuilder; iLerta depois). Tabela `equipe.pessoas` + `perfis` de cada área (migração `008_membros_equipes.sql`) |
+| Nível Vendedor | Em todas as equipes: vê e cadastra clientes e cuida dos orçamentos da própria equipe; no Administrativo vê só *Orçamentos* e *Clientes* |
 | Visão geral | Só a Área da Equipe da BK vê a lista de todos os clientes, com o módulo de cada um (só leitura) |
 | Todos os clientes | Aba *Administrativo → Todos os clientes*, pela função `equipe.todos_clientes()` (migração `007_todos_clientes.sql`) |
 

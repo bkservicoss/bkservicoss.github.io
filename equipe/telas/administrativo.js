@@ -6,9 +6,11 @@ let aba = 'orcamentos';
 const ABAS = { orcamentos: 'ORÇAMENTOS', usuarios: 'USUÁRIOS', clientes: 'CLIENTES', todos: 'TODOS OS CLIENTES', permissoes: 'PERMISSÕES', ia: 'INTELIGÊNCIA ARTIFICIAL', dominio: 'DOMÍNIO DO SITE' };
 
 export async function mostrar(alvo) {
+  const ABAS_VISIVEIS = estado.perfil?.nivel === 'vendedor' ? Object.fromEntries(Object.entries(ABAS).filter(([k]) => ['orcamentos', 'clientes'].includes(k))) : ABAS;
+  if (!ABAS_VISIVEIS[aba]) aba = 'orcamentos';
   alvo.innerHTML = `
   <h1 style="font-size:26px;color:#A85400;margin:0">CHANCELARIA</h1>
-  <div class="abas" role="tablist">${Object.entries(ABAS).map(([k, n]) => `<button role="tab" data-aba="${k}" class="${k === aba ? 'ativo' : ''}" aria-selected="${k === aba}">${n}</button>`).join('')}</div>
+  <div class="abas" role="tablist">${Object.entries(ABAS_VISIVEIS).map(([k, n]) => `<button role="tab" data-aba="${k}" class="${k === aba ? 'ativo' : ''}" aria-selected="${k === aba}">${n}</button>`).join('')}</div>
   <div id="aba"></div>`;
   alvo.querySelectorAll('[data-aba]').forEach((b) => (b.onclick = () => { aba = b.dataset.aba; mostrar(alvo); }));
   const box = alvo.querySelector('#aba');
@@ -18,6 +20,16 @@ export async function mostrar(alvo) {
 const opcoesNivel = (atual) => Object.entries(NIVEIS).map(([k, n]) => `<option value="${k}" ${k === atual ? 'selected' : ''}>${n}</option>`).join('');
 
 // ---------------- Usuários ----------------
+// Equipes do banco integrado: cada membro tem um login só e um nível em cada equipe de que participa.
+export const EQUIPES = {
+  bk: { nome: 'BK Serviços & Sistemas', cor: '#E47800', niveis: { administrador: 'Administrador', escritor: 'Escritor', treinador: 'Treinador', financeiro: 'Financeiro', vendedor: 'Vendedor' } },
+  storyworks: { nome: 'BK Storyworks', cor: '#8A5A00', niveis: { administrador: 'Administrador', escritor: 'Escritor', treinador: 'Treinador', financeiro: 'Financeiro', vendedor: 'Vendedor' } },
+  webbuilder: { nome: 'BK WebBuilder', cor: '#A85400', niveis: { administrador: 'Administrador', desenvolvedor: 'Desenvolvedor', modelista: 'Modelista', financeiro: 'Financeiro', vendedor: 'Vendedor' } },
+};
+const opcoesEquipe = (eq, atual) => `<option value="">Não participa</option>` + Object.entries(EQUIPES[eq].niveis).map(([k, n]) => `<option value="${k}" ${k === atual ? 'selected' : ''}>${n}</option>`).join('');
+const chipsEquipes = (u) => Object.entries(EQUIPES).filter(([k]) => u.niveis?.[k]).map(([k, e]) =>
+  `<span class="selo" style="background:${e.cor}" title="${esc(e.nome)}">${esc(e.nome.replace('BK ', ''))} · ${esc(e.niveis[u.niveis[k]] || u.niveis[k])}</span>`).join(' ') || '<span class="alerta">nenhuma equipe</span>';
+
 async function usuarios(box, recarregar) {
   let lista, clis;
   try {
@@ -25,44 +37,51 @@ async function usuarios(box, recarregar) {
   } catch (e) { return aviso(e.message, true); }
   const opcoesCli = (atual) => `<option value="">—</option>` + (clis || []).map((c) => `<option value="${c.id}" ${c.id === atual ? 'selected' : ''}>${esc(c.nome)}</option>`).join('');
   box.innerHTML = `
-  <section class="perg moldura"><div class="faixa">LIBERAR ACESSO</div><div class="corpo">
-    <form id="novo" class="linha" style="align-items:flex-end" autocomplete="off">
-      <label class="campo" style="flex:2 1 200px">NOME<input name="nome" required maxlength="80"></label>
-      <label class="campo">LOGIN<input name="login" required pattern="[a-z0-9._\\-]{3,32}" title="3 a 32 letras minúsculas, números, ponto, hífen ou sublinhado" autocapitalize="none"></label>
-      <label class="campo" style="flex:2 1 220px">E-MAIL (GMAIL)<input name="email" type="email" required maxlength="200" placeholder="nome@gmail.com" autocomplete="off" pattern="[^@\\s]+@(gmail|googlemail)\\.com" title="Use um e-mail do Gmail"></label>
-      <label class="campo">SENHA<input name="senha" type="password" required minlength="8" autocomplete="new-password"></label>
-      <label class="campo">NÍVEL<select name="nivel">${opcoesNivel('escritor')}</select></label>
-      <label class="campo">CLIENTE VINCULADO<select name="cliente_id">${opcoesCli(null)}</select></label>
-      <button class="btn principal">CRIAR ACESSO</button>
+  <section class="perg moldura"><div class="faixa">NOVO MEMBRO DA EQUIPE</div><div class="corpo">
+    <form id="novo" autocomplete="off" style="display:flex;flex-direction:column;gap:12px">
+      <div class="linha" style="align-items:flex-end">
+        <label class="campo" style="flex:2 1 200px">NOME<input name="nome" required maxlength="80"></label>
+        <label class="campo">LOGIN<input name="login" required pattern="[a-z0-9._\\-]{3,32}" title="3 a 32 letras minúsculas, números, ponto, hífen ou sublinhado" autocapitalize="none"></label>
+        <label class="campo" style="flex:2 1 220px">E-MAIL (GMAIL)<input name="email" type="email" required maxlength="200" placeholder="nome@gmail.com" autocomplete="off" pattern="[^@\\s]+@(gmail|googlemail)\\.com" title="Use um e-mail do Gmail"></label>
+        <label class="campo">SENHA<input name="senha" type="password" required minlength="8" autocomplete="new-password"></label>
+      </div>
+      <fieldset style="border:1px solid #E2DBD0;border-radius:10px;padding:12px"><legend style="padding:0 6px;font-weight:700">EQUIPES E NÍVEL EM CADA UMA</legend>
+        <div class="linha" style="align-items:flex-end">
+          ${Object.entries(EQUIPES).map(([k, e]) => `<label class="campo" style="border-left:4px solid ${e.cor};padding-left:8px">${esc(e.nome.toUpperCase())}<select name="nivel_${k}">${opcoesEquipe(k, '')}</select></label>`).join('')}
+          <label class="campo">CLIENTE VINCULADO (BK)<select name="cliente_id">${opcoesCli(null)}</select></label>
+        </div>
+      </fieldset>
+      <div style="display:flex;justify-content:flex-end"><button class="btn principal">CRIAR MEMBRO</button></div>
     </form>
-    <p class="aviso">A pessoa entra só com login e senha. Combine a senha por um canal privado e peça para ela não reutilizar senhas.</p>
+    <p class="aviso">A pessoa usa o mesmo login e senha em todos os painéis das equipes marcadas (Área da Equipe, Mesa da Storyworks, Painel do WebBuilder). Combine a senha por um canal privado.</p>
   </div></section>
-  <section class="perg moldura"><div class="faixa">USUÁRIOS (${lista.length})</div><div class="corpo"><div class="tabela-caixa"><table>
-    <thead><tr><th>NOME</th><th>LOGIN</th><th>E-MAIL</th><th>NÍVEL</th><th>CLIENTE</th><th>SITUAÇÃO</th><th>ÚLTIMO ACESSO</th><th><span class="so-leitor">Ações</span></th></tr></thead><tbody>
+  <section class="perg moldura"><div class="faixa">MEMBROS (${lista.length})</div><div class="corpo"><div class="tabela-caixa"><table>
+    <thead><tr><th>NOME</th><th>LOGIN</th><th>E-MAIL</th><th>EQUIPES</th><th>SITUAÇÃO</th><th>ÚLTIMO ACESSO</th><th><span class="so-leitor">Ações</span></th></tr></thead><tbody>
     ${lista.map((u) => {
       const eu = u.user_id === estado.perfil.user_id;
       return `<tr data-id="${u.user_id}">
         <td>${esc(u.nome)}${eu ? ' <small>(você)</small>' : ''}</td><td>${esc(u.login)}</td>
         <td>${u.email ? esc(u.email) : '<span class="alerta">sem e-mail</span>'}</td>
-        <td><select data-campo="nivel" ${eu ? 'disabled title="Você não pode mudar o próprio nível"' : ''} style="border-left:4px solid ${COR_NIVEL[u.nivel]}">${opcoesNivel(u.nivel)}</select></td>
-        <td><select data-campo="cliente_id">${opcoesCli(u.cliente_id)}</select></td>
-        <td><span class="selo" style="background:${u.ativo ? '#2F5134' : '#7A1F1F'}">${u.ativo ? 'Ativo' : 'Bloqueado'}</span></td>
+        <td>${chipsEquipes(u)}</td>
+        <td><span class="selo" style="background:${u.ativo ? '#2F6B45' : '#7A1F1F'}">${u.ativo ? 'Ativo' : 'Bloqueado'}</span></td>
         <td>${u.ultimo_acesso ? new Date(u.ultimo_acesso).toLocaleString('pt-BR') : 'Nunca'}</td>
         <td style="white-space:nowrap">
-          <button class="btn" data-acao="editar" style="min-height:30px">Editar cadastro</button>
+          <button class="btn" data-acao="editar" style="min-height:30px">Editar</button>
           <button class="btn" data-acao="senha" style="min-height:30px">Nova senha</button>
           ${eu ? '' : `<button class="btn" data-acao="ativo" style="min-height:30px">${u.ativo ? 'Bloquear' : 'Liberar'}</button>
           <button class="btn perigo" data-acao="excluir" style="min-height:30px">Excluir</button>`}
         </td></tr>`;
-    }).join('')}
+    }).join('') || '<tr><td colspan="7" class="vazio">Nenhum membro cadastrado.</td></tr>'}
   </tbody></table></div></div></section>`;
 
   aoEnviar(box.querySelector('#novo'), async (fd) => {
     try {
       const emailNovo = String(fd.get('email') || '').trim().toLowerCase();
       if (!/^[^@\s]+@(gmail|googlemail)\.com$/.test(emailNovo)) return aviso('Informe um e-mail válido do Gmail (ex.: nome@gmail.com).', true);
-      await chamar('admin', { acao: 'criar_usuario', email: emailNovo, nome: fd.get('nome').trim(), login: fd.get('login').trim().toLowerCase(), senha: fd.get('senha'), nivel: fd.get('nivel'), cliente_id: fd.get('cliente_id') ? Number(fd.get('cliente_id')) : null });
-      aviso('Acesso criado.');
+      const niveis = Object.fromEntries(Object.keys(EQUIPES).map((k) => [k, fd.get(`nivel_${k}`) || null]));
+      if (!Object.values(niveis).some(Boolean)) return aviso('Marque pelo menos uma equipe para o membro.', true);
+      await chamar('admin', { acao: 'criar_usuario', email: emailNovo, nome: fd.get('nome').trim(), login: fd.get('login').trim().toLowerCase(), senha: fd.get('senha'), niveis, cliente_id: fd.get('cliente_id') ? Number(fd.get('cliente_id')) : null });
+      aviso('Membro criado.');
       recarregar();
     } catch (e) { aviso(e.message, true); }
   });
@@ -73,10 +92,8 @@ async function usuarios(box, recarregar) {
     const atualizar = async (campos, ok) => {
       try { await chamar('admin', { acao: 'atualizar_usuario', user_id: id, ...campos }); aviso(ok); recarregar(); } catch (e) { aviso(e.message, true); recarregar(); }
     };
-    tr.querySelector('[data-campo="nivel"]').onchange = (e) => atualizar({ nivel: e.target.value }, 'Nível alterado.');
-    tr.querySelector('[data-campo="cliente_id"]').onchange = (e) => atualizar({ cliente_id: e.target.value ? Number(e.target.value) : null }, 'Cliente vinculado.');
     tr.querySelector('[data-acao="ativo"]')?.addEventListener('click', () => atualizar({ ativo: !u.ativo }, u.ativo ? 'Acesso bloqueado.' : 'Acesso liberado.'));
-    tr.querySelector('[data-acao="editar"]').onclick = () => editarCadastro(u, recarregar);
+    tr.querySelector('[data-acao="editar"]').onclick = () => editarCadastro(u, recarregar, opcoesCli);
     tr.querySelector('[data-acao="senha"]').onclick = async () => {
       const senha = prompt(`Nova senha para ${u.login} (mínimo 8 caracteres):`);
       if (!senha) return;
@@ -84,8 +101,8 @@ async function usuarios(box, recarregar) {
       try { await chamar('admin', { acao: 'redefinir_senha', user_id: id, senha }); aviso('Senha redefinida.'); } catch (e) { aviso(e.message, true); }
     };
     tr.querySelector('[data-acao="excluir"]')?.addEventListener('click', async () => {
-      if (!confirm(`Excluir o acesso de ${u.nome}? Os textos dele continuam no histórico.`)) return;
-      try { await chamar('admin', { acao: 'excluir_usuario', user_id: id }); aviso('Acesso excluído.'); recarregar(); } catch (e) { aviso(e.message, true); }
+      if (!confirm(`Excluir ${u.nome} de todas as equipes? Os textos dele continuam no histórico.`)) return;
+      try { await chamar('admin', { acao: 'excluir_usuario', user_id: id }); aviso('Membro excluído.'); recarregar(); } catch (e) { aviso(e.message, true); }
     });
   });
 }
@@ -278,7 +295,7 @@ async function orcamentos(box, recarregar) {
   let consulta = sb.from('orcamentos').select('*').order('criado_em', { ascending: false }).limit(200);
   if (filtroOrc === 'abertos') consulta = consulta.in('status', ['novo', 'respondido']);
   else if (filtroOrc !== 'todos') consulta = consulta.eq('status', filtroOrc);
-  const [{ data: lista, error }, c] = await Promise.all([consulta, chamar('orcamento', { acao: 'config_ler' }).catch((e) => ({ erro: e.message }))]);
+  const [{ data: lista, error }, c] = await Promise.all([consulta, (estado.perfil?.nivel === 'vendedor' ? Promise.resolve({ erro: 'Só o administrador configura o aviso por e-mail.' }) : chamar('orcamento', { acao: 'config_ler' }).catch((e) => ({ erro: e.message })))]);
   if (error) return falhou(error, 'carregar os orçamentos');
   cfg = c;
   const novos = lista.filter((o) => o.status === 'novo').length;
@@ -373,11 +390,13 @@ async function orcamentos(box, recarregar) {
     for (const p of ['brevo', 'resend']) { const v = box.querySelector(`#orc-chave-${p}`).value.trim(); if (v) corpo[`chave_${p}`] = v; }
     await chamar('orcamento', corpo);
   };
-  box.querySelector('#orc-salvar').onclick = async (ev) => {
+  const btSalvarOrc = box.querySelector('#orc-salvar');
+  if (btSalvarOrc) btSalvarOrc.onclick = async (ev) => {
     ev.target.disabled = true;
     try { await salvar(); aviso('Configuração salva.'); orcamentos(box, recarregar); } catch (e) { aviso(e.message, true); ev.target.disabled = false; }
   };
-  box.querySelector('#orc-testar').onclick = async (ev) => {
+  const btTestarOrc = box.querySelector('#orc-testar');
+  if (btTestarOrc) btTestarOrc.onclick = async (ev) => {
     ev.target.disabled = true;
     try { await salvar(); const r = await chamar('orcamento', { acao: 'testar' }); aviso(`E-mail de teste enviado para ${r.para}. Confira a caixa de entrada e o spam.`); }
     catch (e) { aviso(e.message, true); }
@@ -479,15 +498,19 @@ async function dominio(box) {
 }
 
 // janela para editar nome e e-mail de um usuário já cadastrado
-function editarCadastro(u, recarregar) {
+function editarCadastro(u, recarregar, opcoesCli) {
+  const eu = u.user_id === estado.perfil.user_id;
   const fundo = document.createElement('div');
   fundo.className = 'modal-fundo';
   fundo.innerHTML = `<div class="modal perg" role="dialog" aria-modal="true" aria-labelledby="ed-titulo">
-    <div class="faixa" id="ed-titulo">EDITAR CADASTRO · ${esc(u.login)}</div>
+    <div class="faixa" id="ed-titulo">EDITAR MEMBRO · ${esc(u.login)}</div>
     <form class="corpo" id="ed-form" autocomplete="off">
       <label class="campo">NOME<input name="nome" required maxlength="80" value="${esc(u.nome)}"></label>
       <label class="campo">E-MAIL (GMAIL)<input name="email" type="email" required maxlength="200" placeholder="nome@gmail.com" value="${esc(u.email || '')}"></label>
-      <p class="aviso" style="margin:0">O login (<strong>${esc(u.login)}</strong>) continua o mesmo. O e-mail é o contato da pessoa e precisa ser do Gmail.</p>
+      ${Object.entries(EQUIPES).map(([k, e]) => `<label class="campo" style="border-left:4px solid ${e.cor};padding-left:8px">${esc(e.nome.toUpperCase())}
+        <select name="nivel_${k}" ${eu && k === 'bk' ? 'disabled title="Você não pode tirar o próprio acesso de administrador da BK"' : ''}>${opcoesEquipe(k, u.niveis?.[k] || '')}</select></label>`).join('')}
+      <label class="campo">CLIENTE VINCULADO (BK)<select name="cliente_id">${opcoesCli(u.cliente_id)}</select></label>
+      <p class="aviso" style="margin:0">O login (<strong>${esc(u.login)}</strong>) continua o mesmo em todas as equipes. "Não participa" tira a pessoa daquela equipe.</p>
       <div style="display:flex;gap:10px;justify-content:flex-end">
         <button type="button" class="btn" id="ed-cancelar">CANCELAR</button>
         <button class="btn principal">SALVAR</button>
@@ -496,7 +519,7 @@ function editarCadastro(u, recarregar) {
   document.body.appendChild(fundo);
   const form = fundo.querySelector('#ed-form');
   const fechar = () => fundo.remove();
-  form.elements.email.focus();
+  form.elements.nome.focus();
   fundo.querySelector('#ed-cancelar').onclick = fechar;
   fundo.addEventListener('keydown', (e) => { if (e.key === 'Escape') fechar(); });
   form.addEventListener('submit', async (e) => {
@@ -505,10 +528,13 @@ function editarCadastro(u, recarregar) {
     const email = form.elements.email.value.trim().toLowerCase();
     if (!nome) return aviso('Informe o nome.', true);
     if (!/^[^@\s]+@(gmail|googlemail)\.com$/.test(email)) return aviso('Informe um e-mail válido do Gmail (ex.: nome@gmail.com).', true);
+    const niveis = Object.fromEntries(Object.keys(EQUIPES).filter((k) => !(eu && k === 'bk')).map((k) => [k, form.elements[`nivel_${k}`].value || null]));
+    if (!eu && !Object.values(niveis).some(Boolean)) return aviso('O membro precisa estar em pelo menos uma equipe. Para tirar o acesso, use Bloquear ou Excluir.', true);
+    const cli = form.elements.cliente_id.value;
     const bt = form.querySelector('.principal'); bt.disabled = true;
     try {
-      await chamar('admin', { acao: 'atualizar_usuario', user_id: u.user_id, nome, email });
-      aviso('Cadastro atualizado.');
+      await chamar('admin', { acao: 'atualizar_usuario', user_id: u.user_id, nome, email, niveis, cliente_id: cli ? Number(cli) : null });
+      aviso('Membro atualizado.');
       fechar();
       recarregar();
     } catch (err) { aviso(err.message, true); bt.disabled = false; }
