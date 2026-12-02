@@ -116,6 +116,8 @@ p{margin:0}
 .app .vis{height:200px;position:relative;overflow:hidden;background:var(--cor)}
 .app .vis.logo{display:flex;align-items:center;justify-content:center;padding:28px 36px}
 .app .vis.logo img{display:block;max-width:min(78%,360px);max-height:130px;width:auto;height:auto;object-fit:contain}
+.app{position:relative}.app .app-link{display:inline-flex;align-items:center;gap:6px;margin-top:16px;color:var(--ambar);font:700 13px var(--tit);letter-spacing:.06em;text-transform:uppercase;text-decoration:none}.app .app-link::after{content:"";position:absolute;inset:0;border-radius:inherit}.app:has(.app-link){cursor:pointer;transition:transform .25s,box-shadow .25s,border-color .25s}.app:has(.app-link):hover{transform:translateY(-4px);border-color:var(--laranja);box-shadow:0 14px 34px rgba(0,0,0,.35)}.app .app-link:focus-visible{outline:2px solid var(--ambar);outline-offset:4px}
+@media(prefers-reduced-motion:reduce){.app:has(.app-link):hover{transform:none}}
 .app .corpo{padding:22px 24px 26px;display:flex;flex-direction:column;gap:10px;flex:1}
 .app .meta{display:flex;justify-content:space-between;gap:12px;font-size:14px;color:var(--ambar);font-weight:500}
 .app p{color:var(--mutd);font-size:16px}

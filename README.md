@@ -59,7 +59,7 @@ HTML, CSS e JavaScript puros no GitHub Pages, com Área da Equipe (Supabase) par
 | Sobre a BK | Apresentação institucional e os cinco diferenciais |
 | Quatro frentes | Audiovisual, eventos e ao vivo, comunicação e jornalismo, sistemas e tecnologia |
 | Como funciona | Processo em quatro passos |
-| Sistemas | iLerta, BK WebBuilder, BK Storyworks, dFAST e o app premiado da Semana de C&T |
+| Sistemas | iLerta, BK WebBuilder, BK Storyworks, dFAST e BK Eventos (premiado na Semana de C&T). Os cartões com site (Storyworks e WebBuilder) são clicáveis e abrem o site em nova aba |
 | Números | Contadores animados |
 | Eventos | Headscon XP 2026, Pokémon Arena 2026, Anime Dark e Semanas de C&T |
 | Serviços sob orçamento (`#pacotes`) | Abas por frente e cartões de serviço, **sem preços** (editáveis no Construtor) |
@@ -123,7 +123,7 @@ Pelo navegador, sem instalar nada:
 
 | O que mudar | Onde fica |
 |---|---|
-| Sistemas | Cartões no próprio HTML de `#apps` (editáveis no Construtor: troque nome, texto, logo e cor, duplique ou apague cartões; bloco *Cartão de sistema*). `APPS` em `landing.js` só entra se a lista estiver vazia |
+| Sistemas | Cartões no próprio HTML de `#apps` (editáveis no Construtor: troque nome, texto, logo e cor, duplique ou apague cartões; bloco *Cartão de sistema*). Para o cartão inteiro virar link, ponha dentro dele um link com a classe `app-link` (ex.: "Conhecer o site →"). `APPS` em `landing.js` só entra se a lista estiver vazia |
 | Eventos | Linhas no próprio HTML de `#lista-eventos` (editáveis no Construtor; bloco *Evento (linha)*). `EVENTOS` em `landing.js` só entra se a lista estiver vazia |
 | Número e mensagem do WhatsApp | `ZAP_NUMERO` e `ZAP_MENSAGEM` em `landing.js` |
 | Serviços sob orçamento (padrão) | `pacotes-padrao.js`, ou pelo Construtor, aba *Pacotes* |
