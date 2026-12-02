@@ -192,6 +192,55 @@ function tiposBK(ed) {
   };
   ed.Commands.add('bk:subir', { run: mover(-1) });
   ed.Commands.add('bk:descer', { run: mover(1) });
+  // janela para pôr os cartões da grade na ordem desejada (arrastar ou ▲ ▼)
+  ed.Commands.add('bk:ordenar', { run(e) {
+    const g = e.getSelected(); if (!g) return;
+    const filhos = g.components().models.slice();
+    if (filhos.length < 2) return aviso('Esta grade tem só um cartão.', true);
+    const rotulo = (c) => {
+      const el = c.getEl();
+      const t = el?.querySelector('h3, h2, strong, b, summary')?.textContent || el?.querySelector('img')?.alt || el?.textContent || '';
+      return t.replace(/\s+/g, ' ').trim().slice(0, 70) || 'Cartão sem título';
+    };
+    let ordem = filhos.map((c, i) => ({ c, i, nome: rotulo(c) }));
+    const box = document.createElement('div');
+    box.className = 'bk-ordenar';
+    const desenhar = () => {
+      box.innerHTML = `<p class="bk-ordenar-dica">Arraste os cartões ou use ▲ ▼. A primeira linha fica no começo da grade.</p>
+        <ol>${ordem.map((o, k) => `<li draggable="true" data-k="${k}"><span class="pega">⠿</span><span class="n">${k + 1}</span><span class="t">${esc(o.nome)}</span>
+          <button type="button" data-sobe="${k}" ${k === 0 ? 'disabled' : ''} title="Subir">▲</button><button type="button" data-desce="${k}" ${k === ordem.length - 1 ? 'disabled' : ''} title="Descer">▼</button></li>`).join('')}</ol>
+        <div class="bk-ordenar-acoes"><button type="button" class="btn" data-cancelar>Cancelar</button><button type="button" class="btn primario" data-aplicar>Aplicar a ordem</button></div>`;
+    };
+    const trocar = (a, b) => { if (b < 0 || b >= ordem.length) return; [ordem[a], ordem[b]] = [ordem[b], ordem[a]]; desenhar(); };
+    let arrastando = null;
+    box.addEventListener('click', (ev) => {
+      const t = ev.target;
+      if (t.dataset.sobe) trocar(+t.dataset.sobe, +t.dataset.sobe - 1);
+      else if (t.dataset.desce) trocar(+t.dataset.desce, +t.dataset.desce + 1);
+      else if ('cancelar' in t.dataset) e.Modal.close();
+      else if ('aplicar' in t.dataset) {
+        const col = g.components();
+        e.UndoManager.stop?.();
+        ordem.forEach((o, j) => { col.remove(o.c, { temporary: true }); col.add(o.c, { at: j }); });
+        e.UndoManager.start?.();
+        e.Modal.close();
+        e.select(g);
+        marcarSujo(true);
+        aviso('Ordem dos cartões atualizada. Salve o rascunho ou publique.');
+      }
+    });
+    box.addEventListener('dragstart', (ev) => { const li = ev.target.closest('li'); if (li) { arrastando = +li.dataset.k; li.classList.add('arrastando'); } });
+    box.addEventListener('dragover', (ev) => { if (arrastando !== null && ev.target.closest('li')) ev.preventDefault(); });
+    box.addEventListener('drop', (ev) => {
+      const li = ev.target.closest('li'); if (!li || arrastando === null) return;
+      ev.preventDefault();
+      const destino = +li.dataset.k; const [item] = ordem.splice(arrastando, 1); ordem.splice(destino, 0, item);
+      arrastando = null; desenhar();
+    });
+    box.addEventListener('dragend', () => { arrastando = null; box.querySelectorAll('.arrastando').forEach((x) => x.classList.remove('arrastando')); });
+    desenhar();
+    e.Modal.open({ title: `Ordenar · ${g.getName()}`, content: box });
+  } });
   ed.Commands.add('bk:adicionar', { run(e) {
     const g = e.getSelected(); if (!g) return;
     const filhos = g.components();
@@ -212,7 +261,7 @@ function tiposBK(ed) {
     isComponent: (el) => { const g = grade(el); return g ? { type: 'bk-grade', name: g.nome } : false; },
     model: {
       init() {
-        this.set('toolbar', [{ label: `${ICO.mais} Cartão`, command: 'bk:adicionar', attributes: { title: 'Adicionar mais um cartão igual ao último', class: 'bk-tlb-texto' } }, ...BARRA_BASE]);
+        this.set('toolbar', [{ label: `${ICO.mais} Cartão`, command: 'bk:adicionar', attributes: { title: 'Adicionar mais um cartão igual ao último', class: 'bk-tlb-texto' } }, { label: '⇅ Ordenar', command: 'bk:ordenar', attributes: { title: 'Mudar a ordem dos cartões desta grade', class: 'bk-tlb-texto bk-tlb-ordenar' } }, ...BARRA_BASE]);
       },
     },
   });
@@ -225,12 +274,22 @@ function tiposBK(ed) {
     model: { init() { this.set('toolbar', [{ label: ICO.cima, command: 'bk:subir', attributes: { title: 'Subir a seção' } }, { label: ICO.baixo, command: 'bk:descer', attributes: { title: 'Descer a seção' } }, ...BARRA_BASE]); } },
   });
   // cartões (filhos diretos de uma grade): ganham nome e os botões de mover, sem perder o tipo (texto, imagem…)
+  // o cartão funciona como um grupo: o 1º clique seleciona o cartão inteiro (para arrastar, mover ou ordenar);
+  // o 2º clique, já dentro dele, seleciona a parte (texto, imagem); clique duplo edita o texto
+  const cartaoDe = (c) => { let x = c; while (x && x.parent()) { const p = x.parent(); if (grade(p.getEl()) && !grade(x.getEl())) return x; x = p; } return null; };
+  let anterior = null;
   ed.on('component:selected', (c) => {
+    const card = cartaoDe(c);
+    const dentro = (a, b) => { let x = a; while (x) { if (x === b) return true; x = x.parent(); } return false; };
+    if (card && card !== c && !(anterior && dentro(anterior, card))) { anterior = card; ed.select(card); return; }
+    anterior = c;
     const pai = c.parent(); const g = pai && grade(pai.getEl());
     if (!g) return;
     if (!c.get('name')) c.set('name', g.filho);
-    c.set('toolbar', [{ label: ICO.cima, command: 'bk:subir', attributes: { title: 'Mover para antes' } }, { label: ICO.baixo, command: 'bk:descer', attributes: { title: 'Mover para depois' } }, ...BARRA_BASE]);
+    c.set('toolbar', [{ label: ICO.cima, command: 'bk:subir', attributes: { title: 'Mover para antes' } }, { label: ICO.baixo, command: 'bk:descer', attributes: { title: 'Mover para depois' } }, { label: '⇅', command: (e) => { e.select(pai); e.runCommand('bk:ordenar'); }, attributes: { title: 'Ordenar todos os cartões da grade' } }, ...BARRA_BASE]);
   });
+  ed.on('canvas:drop', () => { anterior = null; });
+
 }
 
 // prévia dos pacotes dentro do editor (os pacotes se editam na aba PACOTES)
@@ -252,6 +311,7 @@ const CSS_EDITOR = `
   #abas:empty::before { content: 'Abas das categorias de pacotes (automáticas)'; }
   #lista-adicionais:empty::before, #chk-adicionais:empty::before { content: 'Adicionais (vêm da aba PACOTES)'; }
   .revelar { opacity: 1 !important; transform: none !important; }
+  .app .app-link::after { display: none !important; } .app:hover { transform: none !important; }
   .bk-dica-pacotes { grid-column: 1 / -1; margin: 6px 0 0; padding: 10px 14px; border: 2px dashed #A85400; border-radius: 10px; color: #A85400; font: 600 13px Inter, sans-serif; text-align: center; background: rgba(255,255,255,.5); }
   .camada { opacity: 1 !important; transform: none !important; }
 `;

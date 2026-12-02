@@ -90,6 +90,8 @@ O **ERP central** da BK Serviços & Sistemas, no visual da BK (laranja e grafite
   | Editar textos e imagens | Clique duas vezes no texto ou na imagem (a galeria já traz os logos dos apps e as imagens enviadas) |
   | Adicionar cartão | Selecione a grade (Sistemas, Serviços, Eventos, Passos, Selos, Etiquetas, Colunas, Perguntas, Galeria, Números) e clique em **+ Cartão** na barra laranja: entra uma cópia do último cartão |
   | Remover, duplicar, mover | Barra da caixa selecionada: ▲ ▼ (mudar a ordem), seta (caixa de fora), ⠿ (arrastar), copiar e lixeira. Seções também sobem e descem |
+  | Cartão como grupo | O 1º clique em qualquer parte de um cartão seleciona o **cartão inteiro** (para arrastar com ⠿, mover com ▲ ▼ ou duplicar); o 2º clique seleciona a parte (texto, imagem); clique duplo edita |
+  | Ordenar | Com a grade selecionada, **⇅ Ordenar** abre a lista dos cartões: arraste ou use ▲ ▼ e clique em *Aplicar a ordem* |
   | Camadas | Aba *Camadas* lista tudo com nomes em português (Seção · Sobre a BK, Grade de sistemas, Cartão de sistema…) |
   | Pacotes | Aparecem na prévia do editor; clique duas vezes neles para abrir a aba PACOTES (criar, remover e ordenar categorias e pacotes) |
   | Salvar | **Ctrl+S** salva o rascunho; o editor também salva sozinho a cada 2 minutos quando há mudança. O site só muda ao **Publicar** |
