@@ -18,13 +18,13 @@ const ZAP_MENSAGEM = 'Olá, BK! Vim pelo site e quero um orçamento.';
 
 // Sistemas: para incluir um novo, adicione um item nesta lista
 const APPS = [
-  { nome: 'iLerta', tipo: 'App mobile', ano: '2026', cor: '#2A2420', vis: '<div class="m-fone"><i></i><i style="width:60%"></i></div><div class="m-pulso"></div>',
+  { nome: 'iLerta', tipo: 'App mobile', ano: '2026', cor: '#FFFFFF', logo: 'assets/apps/ilerta.webp',
     txt: 'Alerta inteligente: a loja programa anúncios e o cliente recebe quando está dentro do raio escolhido, de 1 a 10 km.', tags: ['Flutter', 'Supabase', 'Android'] },
-  { nome: 'BK WebBuilder', tipo: 'Construtor de sites', ano: '2026', cor: '#A85400', vis: '<div class="m-perg">Sites para empresas e pequenos comércios, montados por modelos.<small>o construtor da BK</small></div>',
+  { nome: 'BK WebBuilder', tipo: 'Construtor de sites', ano: '2026', cor: '#F5F1EB', logo: 'assets/apps/bkwebbuilder.webp',
     txt: 'Plataforma da BK para criar, publicar e manter sites de empresas e pequenos comércios, com modelos prontos e painel de gestão.', tags: ['Sites', 'Supabase', 'Sob orçamento'] },
-  { nome: 'BK Storyworks', tipo: 'Roteiros e textos', ano: '2026', cor: '#20170F', vis: '<div class="m-perg">Roteiros audiovisuais e textos sob encomenda.<small>histórias que movem pessoas</small></div>',
+  { nome: 'BK Storyworks', tipo: 'Roteiros e textos', ano: '2026', cor: '#20170F', logo: 'assets/apps/bkstoryworks.webp',
     txt: 'Roteiros para vídeos institucionais, áudio e textos sob encomenda para entidades, empresas e criadores. Também escreve lore de Roleplay.', tags: ['Roteiros', 'Textos', 'Lore de RP'] },
-  { nome: 'dFAST', tipo: 'Bot de Discord', ano: '2026', cor: '#5865F2', vis: '<div class="m-disc"><div class="srv"><b></b><b></b><b></b></div><div class="can"><i></i><i></i><i></i><i></i><i></i><i></i></div></div>',
+  { nome: 'dFAST', tipo: 'Bot de Discord', ano: '2026', cor: '#5865F2', logo: 'assets/apps/dfast.webp',
     txt: 'Monta um servidor completo por modelo, com cargos, canais, permissões e atendimento por tickets, com um único comando.', tags: ['Python', 'Discord'] },
   { nome: 'App de gestão da Semana de C&T', tipo: 'Gestão de eventos', ano: '2013 e 2014', cor: '#A85400', premio: true,
     vis: '<div class="m-feira"><b></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b></div><div class="m-trofeu"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#F0A83C" stroke-width="2"><path d="M8 4h8v5a4 4 0 0 1-8 0zM8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4M12 13v4M8 20h8"/></svg></div>',
@@ -76,7 +76,9 @@ function iniciarListas() {
   const apps = $('#apps');
   if (apps) apps.innerHTML = APPS.map((a) => `
     <article class="app${a.premio ? ' premio' : ''}">
-      <div class="vis" style="--cor:${a.cor}" aria-hidden="true">${a.vis}</div>
+      ${a.logo
+        ? `<div class="vis logo" style="--cor:${a.cor}"><img src="${a.logo}" alt="Logo ${esc(a.nome)}" loading="lazy" decoding="async"></div>`
+        : `<div class="vis" style="--cor:${a.cor}" aria-hidden="true">${a.vis}</div>`}
       <div class="corpo">
         <div class="meta"><span>${esc(a.tipo)}</span><span>${esc(a.ano)}</span></div>
         ${a.premio ? '<span class="selo">Prêmio Inovação Tecnológica</span>' : ''}

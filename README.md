@@ -113,7 +113,7 @@ Pelo navegador, sem instalar nada:
 
 | O que mudar | Onde fica |
 |---|---|
-| Sistemas | `APPS` em `landing.js` |
+| Sistemas | `APPS` em `landing.js` (com `logo`, o cartão mostra o logo do app de `assets/apps/` sobre a cor `cor`; sem `logo`, usa a ilustração `vis`) |
 | Eventos | `EVENTOS` em `landing.js` |
 | Número e mensagem do WhatsApp | `ZAP_NUMERO` e `ZAP_MENSAGEM` em `landing.js` |
 | Serviços sob orçamento (padrão) | `pacotes-padrao.js`, ou pelo Construtor, aba *Pacotes* |
@@ -160,6 +160,7 @@ bkservicoss.github.io/
 │   ├── logo_bk_completo.webp   Logo completo (SERVIÇOS & SISTEMAS) do rodapé
 │   ├── logo_bk_completo.png    Logo usado neste README e na imagem de prévia
 │   ├── logo_bk_servicos_sistemas_fundo_branco.png  Logo em fundo branco (2000 px)
+│   ├── apps/                   Logos do iLerta, WebBuilder, Storyworks e dFAST (seção Sistemas)
 │   ├── og-bkservicoss.jpg      Prévia do link (1200 × 630) no WhatsApp e nas redes
 │   └── simbolo_bk.webp         Símbolo do cabeçalho e ícone da aba
 ├── equipe/                     Área da Equipe (JS puro)

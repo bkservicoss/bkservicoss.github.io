@@ -114,6 +114,8 @@ p{margin:0}
 .apps{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}
 .app{background:var(--grafite2);border:1px solid var(--linhad);border-radius:24px;overflow:hidden;display:flex;flex-direction:column}
 .app .vis{height:200px;position:relative;overflow:hidden;background:var(--cor)}
+.app .vis.logo{display:flex;align-items:center;justify-content:center;padding:28px 36px}
+.app .vis.logo img{display:block;max-width:min(78%,360px);max-height:130px;width:auto;height:auto;object-fit:contain}
 .app .corpo{padding:22px 24px 26px;display:flex;flex-direction:column;gap:10px;flex:1}
 .app .meta{display:flex;justify-content:space-between;gap:12px;font-size:14px;color:var(--ambar);font-weight:500}
 .app p{color:var(--mutd);font-size:16px}
