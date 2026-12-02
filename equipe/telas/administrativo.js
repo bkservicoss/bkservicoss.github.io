@@ -257,7 +257,7 @@ async function dominio(box) {
   <section class="perg moldura"><div class="faixa">ENDEREÇO ATUAL DO SITE · ${esc(MODS_CONFIG[moduloDominio].toUpperCase())}</div><div class="corpo">
     <p style="margin:0;font-size:18px"><a href="${esc(enderecoAtual)}" target="_blank" rel="noopener" style="color:var(--tinta)">${esc(enderecoAtual)}</a></p>
     ${atual ? `<div class="linha" style="align-items:center">
-        <span class="selo" style="background:#23415E">Domínio próprio</span>
+        <span class="selo" style="background:#23415E;flex:0 0 auto">Domínio próprio</span>
         ${cert ? `<span class="${cert[1]}">${esc(cert[0])}</span>` : ''}
         <span class="${p.https_obrigatorio ? 'ok' : 'alerta'}">${p.https_obrigatorio ? 'HTTPS ativo' : 'HTTPS ainda não ativado'}</span>
       </div>` : '<p class="aviso" style="margin:0">Usando o endereço padrão do GitHub Pages.</p>'}
