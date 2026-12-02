@@ -22,7 +22,7 @@ const final = (chave?: string) => (chave ? `••••${chave.slice(-4)}` : ""
 // ----- configuração por módulo: e-mail, chaves de API e domínio ficam na área (schema) de cada um -----
 const SITES: Record<string, { area: string; repo: string; padrao: string }> = {
   bk: { area: "equipe", repo: "bkservicoss/bkservicoss.github.io", padrao: "bkservicoss.github.io" },
-  storyworks: { area: "storyworks", repo: "bkservicoss/bkstoryworks-site", padrao: "bkservicoss.github.io/bkstoryworks-site" },
+  storyworks: { area: "storyworks", repo: "bkservicoss/bkstoryworks", padrao: "bkservicoss.github.io/bkstoryworks" },
   webbuilder: { area: "webbuilder", repo: "bkservicoss/bkwebbuilder", padrao: "bkservicoss.com.br/bkwebbuilder" },
 };
 function site(modulo: unknown) {

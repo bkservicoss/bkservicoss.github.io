@@ -75,7 +75,7 @@ O **ERP central** da BK Serviços & Sistemas, no visual da BK (laranja e grafite
 | Vendas | Funil em kanban (arrastar entre etapas, probabilidade, previsão ponderada, motivo de perda), propostas comerciais com itens e impressão em PDF, pedidos de orçamento dos sites (viram oportunidade), catálogo interno de serviços com preço de referência, metas por vendedor com comissão | Administrador e Vendedor |
 | Clientes | CRM com cadastro PF/PJ (CPF/CNPJ, contato, cidade, segmento, origem, etiquetas, responsável), ficha com histórico de contatos, tarefas e follow-ups com prazo, exportação em CSV e a lista de **todos os módulos** (só o administrador da BK) | Administrador, Vendedor e Financeiro |
 | Financeiro | Painel com previsão de 7, 30 e 90 dias, contas a receber e a pagar (parcelas, recorrência mensal, baixa, cancelamento, estorno), fluxo de caixa de 12 meses, DRE gerencial por mês e plano de contas. Soma as vendas da loja da Storyworks e as cobranças pagas do WebBuilder | Administrador e Financeiro |
-| Comunicação | Calendário editorial por canal e situação, banco de ideias, campanhas com período, orçamento e resultado, modelos de mensagem para WhatsApp e e-mail, mural de avisos | Administrador, Vendedor, Escritor, Treinador, Desenvolvedor e Modelista |
+| Comunicação | Calendário editorial por canal e situação, banco de ideias, campanhas com período, orçamento e resultado, modelos de mensagem para WhatsApp e e-mail, **link de divulgação** de cada site (prévia do WhatsApp), mural de avisos | Administrador, Vendedor, Escritor, Treinador, Desenvolvedor e Modelista |
 | Módulos | Um cartão por módulo (Storyworks, WebBuilder, iLerta, BK) com indicadores e atalhos para o painel e o site de cada um | Todos os membros |
 | Administrativo | Membros e equipes, permissões por área, **e-mail, chaves de API e domínio de cada módulo**, dados da empresa (usados nas propostas) e auditoria das mudanças | Só o administrador da BK |
 | Designer | Botões do Início, textos do painel e das propostas, e o **Construtor de Sites** (GrapesJS) | Só o administrador da BK |
@@ -97,7 +97,17 @@ O **ERP central** da BK Serviços & Sistemas, no visual da BK (laranja e grafite
   | Salvar | **Ctrl+S** salva o rascunho; o editor também salva sozinho a cada 2 minutos quando há mudança. O site só muda ao **Publicar** |
   | Blocos | *Básicos*, *Estrutura*, *Seções prontas* (Chamada em faixa laranja, Imagem + texto, Perguntas frequentes, Galeria) e *Peças da BK* (Cartão de sistema, Grade de sistemas, Evento, Cartões de serviço, Passo a passo, Selos, Faixa em loop, Números) |
 - O cabeçalho tem o botão **Área da equipe** (cadeado âmbar, ao lado de *Pedir orçamento*), como na BK Storyworks; no celular aparece só o cadeado. O rodapé também leva para `equipe/`.
-- Prévia de compartilhamento: `assets/og-bkservicoss.jpg` (1200 × 630) e as tags `og:`/`twitter:` do `index.html`, sempre com o endereço completo `https://bkservicoss.com.br/...`. O WhatsApp guarda a prévia em cache; para ver a nova, mande o link com um `?v=2` no fim.
+- **Link de divulgação** (*Comunicação → Link de divulgação*): um por site da BK (BK Serviços, Storyworks e WebBuilder). Edita o **título**, o **texto** e a **imagem** da prévia que o WhatsApp mostra ao colar o link, e a **mensagem** do link de divulgação (`wa.me`, abre o WhatsApp com a mensagem e o endereço prontos para enviar).
+
+  | Peça | Como funciona |
+  |---|---|
+  | Imagem | Fica a logo padrão do site. *Trocar logo* monta a imagem 1200 × 630 com a logo no centro, sobre o fundo da marca; marque *a imagem já está pronta* para usar uma arte 1200 × 630 inteira. *Voltar para a logo padrão* desfaz |
+  | Prévia | Ao lado, igual ao WhatsApp, mudando enquanto você digita |
+  | Link | *Copiar link* e *Abrir no WhatsApp* |
+  | Banco | Tabela `equipe.divulgacao` (migração `010_divulgacao.sql`, leitura pública, edição por quem tem Comunicação no módulo); imagens em `equipe-site/divulgacao/<módulo>/` |
+  | No site | O WhatsApp não roda JavaScript, então a rotina **Prévia do WhatsApp** de cada site (`.github/workflows/divulgacao.yml`, a cada 30 minutos, sem token) roda `ferramentas/divulgacao.py`, grava as tags `og:`/`twitter:` no `index.html` e publica só se algo mudou. Aqui ela roda no próprio repositório; na Storyworks e na WebBuilder, no repositório público de cada site (`bkservicoss/bkstoryworks` e `bkservicoss/bkwebbuilder`) |
+
+  O WhatsApp guarda a prévia de links já enviados por um tempo; para ver a nova na hora, mande o link com um `?v=2` no fim. Prévia padrão da BK: `assets/og-bkservicoss.jpg` (1200 × 630), sempre com endereço completo `https://bkservicoss.com.br/...`.
 - Ações sensíveis pedem o autenticador (2FA). No aplicativo, a entrada aparece como `BK Serviços & Sistemas · Equipe`.
 
 ## Identidade visual
@@ -176,6 +186,7 @@ bkservicoss.github.io/
 │   ├── og-bkservicoss.jpg      Prévia do link (1200 × 630) no WhatsApp e nas redes
 │   └── simbolo_bk.webp         Símbolo do cabeçalho e ícone da aba
 ├── bkwebbuilder-site/          Redireciona o endereço antigo da BK WebBuilder para bkservicoss.com.br/bkwebbuilder/
+├── ferramentas/divulgacao.py   Grava a prévia do WhatsApp no index.html (cópia igual nos sites da Storyworks e da WebBuilder)
 ├── equipe/                     Área da Equipe (JS puro)
 │   ├── index.html, app.js      Página e rotas
 │   ├── nucleo.js, config.js    Supabase (só chave pública) e níveis de acesso
@@ -184,8 +195,9 @@ bkservicoss.github.io/
 │   ├── img/                    Logo, símbolo e favicon
 │   ├── telas/                  login, inicio, vendas, clientes, financeiro, comunicacao, modulos, administrativo, designer, construtor, comum
 │   └── vendor/grapesjs/        Editor visual (GrapesJS 0.23.9, BSD-3)
+├── .github/workflows/          funcoes.yml (Edge Functions) e divulgacao.yml (Prévia do WhatsApp, a cada 30 min)
 ├── supabase/
-│   ├── migrations/             Tabelas, regras de acesso e textos iniciais
+│   ├── migrations/             Tabelas, regras de acesso e textos iniciais (010 = link de divulgação)
 │   └── functions/              admin, ia e orcamento (comum.ts copiado de _compartilhado/)
 ├── .nojekyll
 ├── .gitignore

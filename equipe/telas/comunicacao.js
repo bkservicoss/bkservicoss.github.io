@@ -1,7 +1,9 @@
 // Comunicação: calendário editorial (posts por canal e status), campanhas com período e orçamento,
-// modelos de mensagem para WhatsApp e e-mail e mural de avisos da equipe.
-import { sb, esc, reais, dataBR, hojeISO, aviso, estado, MODULOS, seloModulo, membros, nomeMembro } from '../nucleo.js';
+// modelos de mensagem para WhatsApp e e-mail, mural de avisos da equipe e link de divulgação de cada site
+// (prévia que o WhatsApp mostra ao colar o link: título, texto e imagem, mais a mensagem do link wa.me).
+import { sb, esc, reais, dataBR, hojeISO, aviso, estado, MODULOS, seloModulo, membros, nomeMembro, modulosDe } from '../nucleo.js';
 import { moldar, seletorFiltro, comFiltro, campoModulo, janela, val, num, checar, opcoesMembros, euMesmo } from './comum.js';
+import { BUCKET } from '../config.js';
 
 const AREA = 'comunicacao';
 const CANAIS = { instagram: 'Instagram', facebook: 'Facebook', linkedin: 'LinkedIn', tiktok: 'TikTok', youtube: 'YouTube', whatsapp: 'WhatsApp', email: 'E-mail', site: 'Site/blog', discord: 'Discord' };
@@ -14,13 +16,13 @@ let aba = 'calendario';
 let mes = hojeISO().slice(0, 7);
 
 export async function mostrar(alvo) {
-  const abas = { calendario: 'CALENDÁRIO EDITORIAL', campanhas: 'CAMPANHAS', modelos: 'MODELOS DE MENSAGEM', mural: 'MURAL DA EQUIPE' };
+  const abas = { calendario: 'CALENDÁRIO EDITORIAL', campanhas: 'CAMPANHAS', modelos: 'MODELOS DE MENSAGEM', divulgacao: 'LINK DE DIVULGAÇÃO', mural: 'MURAL DA EQUIPE' };
   const caixa = moldar(alvo, {
     titulo: 'Comunicação', destaque: '· marketing', sub: 'Planeje, produza e acompanhe o que cada módulo publica e comunica.',
     abas, aba, aoTrocar: (a) => { aba = a; mostrar(alvo); },
   });
   await membros();
-  await ({ calendario, campanhas, modelos, mural })[aba](caixa, () => mostrar(alvo));
+  await ({ calendario, campanhas, modelos, divulgacao, mural })[aba](caixa, () => mostrar(alvo));
 }
 
 // ---------------- calendário ----------------
@@ -198,5 +200,155 @@ async function mural(caixa, recarregar) {
     const a = lista.find((x) => x.id === Number(el.dataset.id));
     el.querySelector('[data-fixar]').onclick = async () => { try { checar(await sb.from('avisos').update({ fixado: !a.fixado }).eq('id', a.id)); recarregar(); } catch (e) { aviso(e.message, true); } };
     el.querySelector('[data-excluir]').onclick = async () => { if (!confirm('Excluir este aviso?')) return; try { checar(await sb.from('avisos').delete().eq('id', a.id)); recarregar(); } catch (e) { aviso(e.message, true); } };
+  });
+}
+
+// ---------------- link de divulgação ----------------
+// Cada site da BK tem uma prévia para o WhatsApp (e redes): título, texto e imagem 1200 × 630, gravados nas metatags
+// og:/twitter: do index.html pela rotina "Prévia do WhatsApp" do repositório do site, a cada 30 minutos.
+const SITES = {
+  bk: { url: 'https://bkservicoss.com.br/', padrao: 'https://bkservicoss.com.br/assets/og-bkservicoss.jpg', fundo: '#1A1A1A', faixa: ['#E47800', '#1A1A1A'] },
+  storyworks: { url: 'https://bkstoryworks.com.br/', padrao: 'https://bkstoryworks.com.br/img/og-bkstoryworks.jpg', fundo: '#20170F', faixa: ['#D99000', '#20170F'] },
+  webbuilder: { url: 'https://bkservicoss.com.br/bkwebbuilder/', padrao: 'https://bkservicoss.com.br/bkwebbuilder/img/og-bkwebbuilder.jpg', fundo: '#1A1A1A', faixa: ['#E47800', '#1A1A1A'] },
+};
+const LIM = { titulo: 90, texto: 200, mensagem: 700 };
+let modDiv = '';
+
+const linkWhats = (mensagem, url) => `https://wa.me/?text=${encodeURIComponent(`${mensagem ? `${mensagem}\n\n` : ''}${url}`)}`;
+const dominio = (u) => { try { return new URL(u).host; } catch { return ''; } };
+
+/** Monta a imagem 1200 × 630: a logo enviada no centro, sobre o fundo da marca, com a faixa embaixo. */
+async function imagemDaLogo(arquivo, modulo, pronta) {
+  const img = await new Promise((ok, falha) => {
+    const i = new Image(); i.onload = () => ok(i); i.onerror = () => falha(new Error('Não consegui abrir essa imagem. Use PNG, JPG, WEBP ou SVG.'));
+    i.src = URL.createObjectURL(arquivo);
+  });
+  const c = document.createElement('canvas'); c.width = 1200; c.height = 630;
+  const g = c.getContext('2d');
+  const s = SITES[modulo];
+  if (pronta) {
+    // imagem já pronta: cobre o quadro inteiro, cortando o que sobrar
+    const k = Math.max(1200 / img.width, 630 / img.height);
+    g.drawImage(img, (1200 - img.width * k) / 2, (630 - img.height * k) / 2, img.width * k, img.height * k);
+  } else {
+    g.fillStyle = s.fundo; g.fillRect(0, 0, 1200, 630);
+    const k = Math.min(820 / img.width, 400 / img.height);
+    const w = img.width * k, h = img.height * k;
+    g.drawImage(img, (1200 - w) / 2, (600 - h) / 2, w, h);
+    for (let x = -40; x < 1240; x += 44) { g.fillStyle = s.faixa[0]; g.beginPath(); g.moveTo(x, 630); g.lineTo(x + 22, 630); g.lineTo(x + 44, 608); g.lineTo(x + 22, 608); g.fill(); }
+  }
+  return new Promise((ok) => c.toBlob((b) => ok(b), 'image/jpeg', 0.86));
+}
+
+async function divulgacao(caixa, recarregar) {
+  const meus = modulosDe(AREA).filter((m) => SITES[m]);
+  if (!meus.length) { caixa.innerHTML = '<p class="aviso">Você não tem Comunicação em nenhum módulo com site.</p>'; return; }
+  if (!meus.includes(modDiv)) modDiv = meus[0];
+  const linhas = checar(await sb.from('divulgacao').select('*').in('modulo', meus));
+  const s = SITES[modDiv];
+  const d = linhas.find((l) => l.modulo === modDiv) || { modulo: modDiv, titulo: MODULOS[modDiv].nome, texto: '', mensagem: '', imagem_url: s.padrao, imagem_alt: '' };
+  let novaImagem = null; // Blob ainda não enviado
+  let imagemUrl = d.imagem_url;
+
+  caixa.innerHTML = `
+  ${meus.length > 1 ? `<div class="linha" role="tablist" aria-label="Site">${meus.map((m) => `<button class="btn ${m === modDiv ? 'principal' : ''}" data-mod="${m}" style="min-height:38px">${esc(MODULOS[m].nome)}</button>`).join('')}</div>` : ''}
+  <div class="div-grade">
+    <section class="perg moldura"><div class="faixa">PRÉVIA DO LINK · ${esc(MODULOS[modDiv].nome.toUpperCase())}</div>
+      <form class="corpo" id="form-div" autocomplete="off">
+        <label class="campo">TÍTULO <small class="sub" data-conta="titulo"></small><input name="titulo" required minlength="3" maxlength="${LIM.titulo}" value="${esc(d.titulo)}"></label>
+        <label class="campo">TEXTO <small class="sub" data-conta="texto"></small><textarea name="texto" rows="3" required minlength="3" maxlength="${LIM.texto}">${esc(d.texto)}</textarea></label>
+        <label class="campo">MENSAGEM QUE VAI NO LINK DE DIVULGAÇÃO <small class="sub" data-conta="mensagem"></small><textarea name="mensagem" rows="4" maxlength="${LIM.mensagem}" placeholder="Ex.: Conheça a BK...">${esc(d.mensagem)}</textarea></label>
+        <fieldset style="border:0;padding:0;margin:0;display:flex;flex-direction:column;gap:8px"><legend class="sub" style="font-weight:600;margin-bottom:8px">IMAGEM (LOGO DO SITE)</legend>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+            <label class="btn" style="cursor:pointer">TROCAR LOGO<input type="file" id="arq-logo" accept="image/png,image/jpeg,image/webp,image/svg+xml" hidden></label>
+            <label style="display:inline-flex;flex-direction:row;gap:6px;align-items:center;font-size:13px;width:auto;white-space:nowrap"><input type="checkbox" id="pronta" style="width:auto;min-height:0"> a imagem já está pronta (1200 × 630)</label>
+            <button type="button" class="btn" id="padrao" ${imagemUrl === s.padrao ? 'disabled' : ''}>VOLTAR PARA A LOGO PADRÃO</button>
+          </div>
+          <p class="aviso" style="margin:0">A logo entra no centro, sobre o fundo da marca, no tamanho que o WhatsApp usa (1200 × 630).</p>
+        </fieldset>
+        <label class="campo">DESCRIÇÃO DA IMAGEM (acessibilidade)<input name="imagem_alt" maxlength="200" value="${esc(d.imagem_alt)}"></label>
+        <div style="display:flex;gap:10px;justify-content:flex-end"><button class="btn principal">SALVAR</button></div>
+        <p class="aviso">${d.atualizado_em ? `Última alteração em ${new Date(d.atualizado_em).toLocaleString('pt-BR')}. ` : ''}O site recebe a nova prévia em até 30 minutos. O WhatsApp guarda por um tempo a prévia de links que já foram enviados; conversas novas mostram a atual.</p>
+      </form>
+    </section>
+    <section class="perg moldura"><div class="faixa">COMO APARECE NO WHATSAPP</div><div class="corpo">
+      <div class="zap-fundo"><div class="zap-balao">
+        <div class="zap-card"><img id="pv-img" alt=""><div class="zap-card-txt"><strong id="pv-tit"></strong><span id="pv-txt"></span><small>${esc(dominio(s.url))}</small></div></div>
+        <p id="pv-msg"></p><a id="pv-url" href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.url)}</a>
+      </div></div>
+      <label class="campo">LINK DE DIVULGAÇÃO<input id="link-div" readonly></label>
+      <div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="btn principal" id="copiar">COPIAR LINK</button><a class="btn" id="abrir" target="_blank" rel="noopener" style="text-decoration:none;display:inline-flex;align-items:center">ABRIR NO WHATSAPP</a><button type="button" class="btn" id="copiar-site">COPIAR SÓ O ENDEREÇO DO SITE</button></div>
+      <p class="aviso">Quem clicar no link de divulgação abre o WhatsApp com a mensagem e o endereço do site prontos para enviar a qualquer contato ou grupo.</p>
+    </div></section>
+  </div>
+  <style>
+    .div-grade{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:22px;align-items:start}
+    @media (max-width:980px){.div-grade{grid-template-columns:1fr}}
+    .zap-fundo{background:#E5DDD5;border-radius:12px;padding:18px;display:flex;justify-content:flex-end}
+    .zap-balao{background:#D9FDD3;border-radius:10px 0 10px 10px;padding:6px;max-width:340px;width:100%;color:#111;font:14px/1.4 Inter,system-ui,sans-serif;box-shadow:0 1px 1px rgba(0,0,0,.12)}
+    .zap-card{background:rgba(0,0,0,.05);border-radius:8px;overflow:hidden}
+    .zap-card img{display:block;width:100%;aspect-ratio:1200/630;object-fit:cover;background:#ccc}
+    .zap-card-txt{display:flex;flex-direction:column;gap:2px;padding:8px 10px}
+    .zap-card-txt strong{font-size:14px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+    .zap-card-txt span{font-size:13px;color:#555;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+    .zap-card-txt small{font-size:12px;color:#777}
+    #pv-msg{margin:8px 4px 2px;white-space:pre-wrap;word-break:break-word}
+    #pv-url{margin:0 4px 4px;display:block;color:#027EB5;word-break:break-all}
+  </style>`;
+
+  caixa.querySelectorAll('[data-mod]').forEach((b) => (b.onclick = () => { modDiv = b.dataset.mod; recarregar(); }));
+  const form = caixa.querySelector('#form-div');
+  const $ = (sel) => caixa.querySelector(sel);
+  let urlLocal = null;
+  const atualizar = () => {
+    const fd = new FormData(form);
+    for (const k of Object.keys(LIM)) caixa.querySelector(`[data-conta="${k}"]`).textContent = `${String(fd.get(k) || '').length}/${LIM[k]}`;
+    $('#pv-tit').textContent = fd.get('titulo') || '';
+    $('#pv-txt').textContent = fd.get('texto') || '';
+    $('#pv-msg').textContent = fd.get('mensagem') || '';
+    $('#pv-img').src = urlLocal || imagemUrl;
+    const l = linkWhats(String(fd.get('mensagem') || '').trim(), s.url);
+    $('#link-div').value = l; $('#abrir').href = l;
+  };
+  form.addEventListener('input', atualizar);
+  atualizar();
+
+  const arq = $('#arq-logo');
+  const montar = async () => {
+    if (!arq.files[0]) return;
+    try {
+      novaImagem = await imagemDaLogo(arq.files[0], modDiv, $('#pronta').checked);
+      if (urlLocal) URL.revokeObjectURL(urlLocal);
+      urlLocal = URL.createObjectURL(novaImagem);
+      $('#padrao').disabled = false;
+      atualizar();
+      aviso('Imagem montada. Confira a prévia e clique em SALVAR.');
+    } catch (e) { aviso(e.message, true); }
+  };
+  arq.onchange = montar;
+  $('#pronta').onchange = montar;
+  $('#padrao').onclick = () => { novaImagem = null; if (urlLocal) URL.revokeObjectURL(urlLocal); urlLocal = null; arq.value = ''; imagemUrl = s.padrao; $('#padrao').disabled = true; atualizar(); };
+
+  const copiar = async (t, msg) => { try { await navigator.clipboard.writeText(t); aviso(msg); } catch { aviso('Não consegui copiar. Selecione o texto e copie.', true); } };
+  $('#copiar').onclick = () => copiar($('#link-div').value, 'Link de divulgação copiado.');
+  $('#copiar-site').onclick = () => copiar(s.url, 'Endereço do site copiado.');
+
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const bt = form.querySelector('.principal'); bt.disabled = true;
+    try {
+      const fd = new FormData(form);
+      if (novaImagem) {
+        const nome = `divulgacao/${modDiv}/${Date.now()}.jpg`;
+        const { error } = await sb.storage.from(BUCKET).upload(nome, novaImagem, { contentType: 'image/jpeg', upsert: false });
+        if (error) throw new Error(error.message.includes('row-level security') ? 'Você não pode enviar imagens para este módulo.' : error.message);
+        imagemUrl = sb.storage.from(BUCKET).getPublicUrl(nome).data.publicUrl;
+        novaImagem = null;
+      }
+      const dados = { modulo: modDiv, titulo: val(fd, 'titulo'), texto: val(fd, 'texto'), mensagem: val(fd, 'mensagem') || '', imagem_url: imagemUrl, imagem_alt: val(fd, 'imagem_alt') || '' };
+      checar(await sb.from('divulgacao').upsert(dados, { onConflict: 'modulo' }));
+      aviso('Prévia salva. O site recebe a mudança em até 30 minutos.');
+      recarregar();
+    } catch (err) { aviso(err.message || String(err), true); } finally { bt.disabled = false; }
   });
 }

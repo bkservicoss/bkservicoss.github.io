@@ -14,7 +14,8 @@ Site oficial da **BK Serviços & Sistemas** (antes BK Serviços, Produção & Co
 - `pacotes-padrao.js`: serviços sob orçamento padrão (sem preços). `sanitizar.js`: limpa HTML/CSS do Construtor.
 - `assets/`: `simbolo_bk.webp` (cabeçalho e ícone), `logo_bk_completo.webp`/`.png` (logo com "SERVIÇOS & SISTEMAS"), `logo_bk_servicos_sistemas_fundo_branco.png`, `og-bkservicoss.jpg` (prévia do link, 1200 × 630, usada nas tags `og:`/`twitter:` com o endereço completo `https://bkservicoss.com.br/`).
 - `equipe/`: **Área da Equipe**: ERP central da BK (Vendas, Clientes, Financeiro, Comunicação, Módulos, Administrativo, Designer), com etiqueta de módulo em cada registro e acesso por equipe (`equipe.meu_acesso()`, `equipe.pode(area, modulo)`). `app.js` (rotas), `nucleo.js` (Supabase, níveis `ACESSO`), `config.js` (só URL e chave **pública**; vazio = tela "em preparação"), `doisfatores.js` (2FA, emissor `BK Serviços & Sistemas · Equipe`), `estilo.css`, `icones.js`, `img/`, `telas/` (login, inicio, vendas, clientes, financeiro, comunicacao, modulos, administrativo, designer, construtor e `comum.js` com as peças compartilhadas), `vendor/grapesjs/` (GrapesJS 0.23.9, BSD-3).
-- `supabase/migrations/` (002 a 009; 009 = ERP central) e `supabase/functions/` (`admin` e `orcamento`, com `comum.ts` copiado igual de `_compartilhado/`). A `equipe-admin` também guarda e-mail, chaves de API e domínio de cada módulo, na área (schema) dele.
+- `ferramentas/divulgacao.py` (arquivo **canônico**; cópias iguais em `ferramentas/` do `bkstoryworks-app` e do `bkwebbuilder-app` e em `.github/` dos repositórios públicos `bkstoryworks` e `bkwebbuilder`) e `.github/workflows/divulgacao.yml` (rotina **Prévia do WhatsApp**, a cada 30 min): leem `equipe.divulgacao` e gravam as tags `og:`/`twitter:` no `index.html`.
+- `supabase/migrations/` (002 a 010; 009 = ERP central, 010 = link de divulgação) e `supabase/functions/` (`admin` e `orcamento`, com `comum.ts` copiado igual de `_compartilhado/`). A `equipe-admin` também guarda e-mail, chaves de API e domínio de cada módulo, na área (schema) dele.
 - `.nojekyll`: publica os arquivos como estão.
 
 Contexto que vive fora daqui:
@@ -33,6 +34,7 @@ Contexto que vive fora daqui:
 - Tom de voz: de bom repórter, direto e próximo, "a gente" e "você", sem excesso de exclamação ou emoji. Mensagens de apoio: "Do roteiro à edição, um só responsável.", "Padrão de TV, velocidade de rede social."
 
 ## Regras
+- **Link de divulgação (padrão de todo site da BK):** todo site tem a prévia do WhatsApp (tags `og:`/`twitter:` com imagem 1200 × 630 de endereço completo, logo padrão do site) editável na Área da Equipe em *Comunicação → Link de divulgação* (título, texto, mensagem do link `wa.me` e logo), gravada no `index.html` pela rotina *Prévia do WhatsApp* a cada 30 min. Site novo da BK: incluir o módulo em `SITES` de `equipe/telas/comunicacao.js`, a linha em `equipe.divulgacao`, a rotina no repositório que serve o site e o `site.yml` (se houver) preservando `.github`.
 - Inspiração de layout: site do Moenda Café (montagem na rolagem, faixa em loop, contadores, chamadas constantes para o WhatsApp).
 - Tom institucional e profissional: sem história pessoal, trajetória individual, LinkedIn pessoal ou endereço. Atendimento: "Grande Vitória/ES, presencial e remoto".
 - Não inventar depoimentos, clientes ou números. Fatos vêm do manual, do currículo e do portfólio do dono.
