@@ -43,6 +43,9 @@ p{margin:0}
 .top nav a{text-decoration:none;font-size:15px;color:var(--mutd)}
 .top nav a:hover{color:var(--branco)}
 .top .btn{min-height:42px;padding:0 18px;font-size:15px}
+.top .equipe{display:inline-flex;align-items:center;gap:8px;min-height:38px;padding:0 14px;border:1px solid rgba(240,168,60,.55);border-radius:999px;color:var(--ambar);text-decoration:none;font:700 12px var(--tit);letter-spacing:.1em;text-transform:uppercase;white-space:nowrap;transition:background .2s}
+.top .equipe svg{width:15px;height:15px;flex:none}
+.top .equipe:hover,.top .equipe:focus-visible{background:rgba(240,168,60,.14)}
 .barra{position:absolute;left:0;bottom:0;height:3px;background:var(--laranja);width:0}
 
 /* hero com montagem */
@@ -187,7 +190,7 @@ footer .logo{width:min(100%,360px);justify-self:end}
 .pe a{text-decoration:none}.pe a:hover{color:var(--branco)}
 
 @media(max-width:1020px){
- .top nav{display:none}.top .btn{margin-left:auto}
+ .top{gap:12px}.top nav{display:none}.top .equipe{margin-left:auto}
  .frentes{grid-template-columns:repeat(2,minmax(0,1fr))}
  .planos{grid-template-columns:minmax(0,1fr)}
  .numeros .wrap{grid-template-columns:repeat(2,minmax(0,1fr))}
@@ -205,6 +208,7 @@ footer .logo{width:min(100%,360px);justify-self:end}
 @media(max-width:520px){
  .frentes,.passos{grid-template-columns:minmax(0,1fr)}
  .top .btn span{display:none}
+ .top .equipe span{display:none}.top .equipe{padding:0 12px;min-height:42px}
  .pilha{height:540px}
 }
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.faixa div{animation:none}.camada{transition:none}}

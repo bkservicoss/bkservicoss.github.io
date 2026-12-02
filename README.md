@@ -84,6 +84,7 @@ O **ERP central** da BK Serviços & Sistemas, no visual da BK (laranja e grafite
 - Redator e Referências saíram da Área da Equipe e continuam na Mesa da Storyworks.
 - Banco: tabelas `equipe.clientes`, `interacoes`, `tarefas`, `oportunidades`, `propostas`, `servicos`, `metas`, `titulos`, `categorias_fin`, `campanhas`, `posts`, `modelos_mensagem`, `avisos`, `empresa`, `auditoria` e `acesso_areas` (migração `009_erp_central.sql`). O acesso por área e módulo é conferido no banco pela função `equipe.pode(area, modulo)`.
 - O Construtor edita o conteúdo de `#pagina` do `index.html` (o cabeçalho e o rodapé ficam no código) e os serviços sob orçamento. Rascunho em `site_rascunho`, no ar em `site_publicado`, histórico em `site_versoes`. Todo HTML/CSS passa por `sanitizar.js`.
+- O cabeçalho tem o botão **Área da equipe** (cadeado âmbar, ao lado de *Pedir orçamento*), como na BK Storyworks; no celular aparece só o cadeado. O rodapé também leva para `equipe/`.
 - Ações sensíveis pedem o autenticador (2FA). No aplicativo, a entrada aparece como `BK Serviços & Sistemas · Equipe`.
 
 ## Identidade visual
