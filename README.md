@@ -123,6 +123,7 @@ Pelo navegador, sem instalar nada:
 
 - O GitHub Pages publica a branch `main`, pasta raiz (**Settings → Pages**, *Deploy from a branch*, `main` e `/ (root)`). O `.nojekyll` publica os arquivos como estão.
 - O domínio só entra no Pages **depois** do DNS apontado; antes disso o site sairia do ar. Ao confirmar em *Custom domain*, o GitHub cria o arquivo `CNAME`.
+- Pelo painel (*Administrativo → Domínios*), o token do GitHub é *fine-grained*, do dono **bkservicoss**, com o repositório do site e as permissões **Pages: Read and write** e **Administration: Read and write** (sem a segunda, o GitHub responde "Resource not accessible by personal access token").
 
 Para ligar o domínio no **Registro.br** (*registro.br → Entrar → Domínios → bkservicoss.com.br → DNS → Editar zona*):
 

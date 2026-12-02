@@ -283,7 +283,7 @@ async function dominio(box) {
     <details class="aviso"><summary>Como gerar o token do GitHub</summary>
       <p>Na sua conta do GitHub: <em>Settings → Developer settings → Personal access tokens → Fine-grained tokens → Generate new token</em>.
       Em <em>Repository access</em>, escolha <strong>Only select repositories</strong> → <code>${esc(d.repositorio)}</code>.
-      Em <em>Permissions → Repository permissions</em>, marque <strong>Pages: Read and write</strong>. Gere, copie e cole aqui. O token fica guardado no banco, fora do site, e só aparece o final dele.</p>
+      Em <em>Permissions → Repository permissions</em>, marque <strong>Pages: Read and write</strong> e <strong>Administration: Read and write</strong> (o GitHub exige as duas para trocar o domínio). Gere, copie e cole aqui. O token fica guardado no banco, fora do site, e só aparece o final dele.</p>
     </details>
     <div style="display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap">
       ${atual ? '<button class="btn perigo" id="dom-remover">REMOVER DOMÍNIO PRÓPRIO</button>' : ''}
