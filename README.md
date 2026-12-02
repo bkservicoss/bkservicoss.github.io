@@ -64,6 +64,7 @@ HTML, CSS e JavaScript puros no GitHub Pages, com Área da Equipe (Supabase) par
 | Eventos | Headscon XP 2026, Pokémon Arena 2026, Anime Dark e Semanas de C&T |
 | Serviços sob orçamento (`#pacotes`) | Abas por frente e cartões de serviço, **sem preços** (editáveis no Construtor) |
 | Pedido de orçamento (`#orcamento`) | Formulário que vai para a Área da Equipe e por e-mail |
+| Voz de equipe | Todos os textos falam da BK como um time especializado e alinhado ("uma equipe alinhada do começo ao fim", "Quatro frentes, uma só equipe", "quem te atende já faz parte da equipe que vai tocar o seu projeto") |
 | Contato e rodapé | Um único encerramento na seção `#contato`: "Tem um projeto pra tirar do papel?", botão de WhatsApp e *Ver serviços*, e a ficha (WhatsApp, e-mail, Instagram, portfólio, atendimento presencial em todo o Espírito Santo e remoto em todo o Brasil). O rodapé (`footer.rodape`, logo centralizado e links) fica dentro de `#pagina`, então é editável no Construtor: trocar, mover ou apagar o logo, editar o texto e os links (grade *Links do rodapé*, com + Cartão) |
 
 ## Área da Equipe

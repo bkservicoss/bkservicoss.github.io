@@ -32,11 +32,12 @@ Contexto que vive fora daqui:
 - Laranja BK como texto só em títulos grandes (24 px ou mais); sobre fundo claro use Laranja Profundo. Dourado nunca em texto pequeno.
 - Fontes: Montserrat ExtraBold Itálico nos títulos, Inter no texto.
 - Logotipo: não esticar, não recolorir, não colocar o nome escrito em outra fonte ao lado do símbolo. Logo completo com 300 px ou mais. A linha sob o BK diz "SERVIÇOS & SISTEMAS".
-- Tom de voz: de bom repórter, direto e próximo, "a gente" e "você", sem excesso de exclamação ou emoji. Mensagens de apoio: "Do roteiro à edição, um só responsável.", "Padrão de TV, velocidade de rede social."
+- Tom de voz: de bom repórter, direto e próximo, "a gente" e "você", sem excesso de exclamação ou emoji. Mensagens de apoio: "Do roteiro à edição, uma só equipe.", "Padrão de TV, velocidade de rede social."
 
 ## Regras
 - **Link de divulgação (padrão de todo site da BK):** todo site tem a prévia do WhatsApp (tags `og:`/`twitter:` com imagem 1200 × 630 de endereço completo, logo padrão do site) editável na Área da Equipe em *Comunicação → Link de divulgação* (título, texto, mensagem do link `wa.me` e logo), gravada no `index.html` pela rotina *Prévia do WhatsApp* a cada 30 min. Site novo da BK: incluir o módulo em `SITES` de `equipe/telas/comunicacao.js`, a linha em `equipe.divulgacao`, a rotina no repositório que serve o site e o `site.yml` (se houver) preservando `.github`.
 - Inspiração de layout: site do Moenda Café (montagem na rolagem, faixa em loop, contadores, chamadas constantes para o WhatsApp).
+- **Voz de equipe:** a BK começou com uma pessoa, mas hoje é um time especializado. Nos textos públicos, falar como equipe alinhada ("a gente", "nossa equipe"); nada de "um só responsável", "quem responde é quem faz" ou frases que deem a ideia de uma pessoa só.
 - Tom institucional e profissional: sem história pessoal, trajetória individual, LinkedIn pessoal ou endereço. Atendimento: "Presencial em todo o Espírito Santo, remoto em todo o Brasil".
 - Não inventar depoimentos, clientes ou números. Fatos vêm do manual, do currículo e do portfólio do dono.
 - **Nunca mostrar preços**: serviços são sob orçamento. Manter `#pagina`, `#abas`, `#cartas`, `#sel-servico`, `#form-orcamento`, `#orcamento` e `#pacotes`.

@@ -3,7 +3,7 @@
 // enquanto nada tiver sido publicado por ele.
 export const PACOTES = [
   { id: 'comunicacao', nome: 'Comunicação e audiovisual', itens: [
-    { nome: 'Vídeo institucional', tag: 'Apresentação', destaque: true, det: ['roteiro, gravação e edição'], desc: 'Quem você é, o que faz e por que isso importa, do roteiro à edição, com um só responsável.' },
+    { nome: 'Vídeo institucional', tag: 'Apresentação', destaque: true, det: ['roteiro, gravação e edição'], desc: 'Quem você é, o que faz e por que isso importa, do roteiro à edição, com uma equipe dedicada.' },
     { nome: 'Vídeo curto para redes', tag: 'Redes sociais', det: ['Reels, Shorts e TikTok'], desc: 'Gancho nos primeiros segundos, ritmo de rede social e uma chamada clara no fim.' },
     { nome: 'Cobertura de evento', tag: 'Ao vivo', det: ['gravação, fotos e vídeo-resumo'], desc: 'Registro completo do evento, com entrega rápida para as redes.' },
     { nome: 'Transmissão ao vivo', tag: 'Ao vivo', det: ['YouTube ou Instagram'], desc: 'Seu evento no ar, com padrão de TV.' },
