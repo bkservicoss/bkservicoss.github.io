@@ -170,6 +170,7 @@ const GRADES = [
   { sel: '.bk-faq', nome: 'Perguntas frequentes', filho: 'Pergunta' },
   { sel: '.bk-galeria', nome: 'Galeria', filho: 'Imagem da galeria' },
   { sel: '.numeros > .wrap', nome: 'Números', filho: 'Número' },
+  { sel: '.rolo', nome: 'Película (faixa de cinema)', filho: 'Quadro da película' },
 ];
 const grade = (el) => el && el.nodeType === 1 && GRADES.find((g) => el.matches(g.sel));
 const ico = (d) => `<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:middle">${d}</svg>`;
@@ -311,6 +312,7 @@ const CSS_EDITOR = `
   #abas:empty::before { content: 'Abas das categorias de pacotes (automáticas)'; }
   #lista-adicionais:empty::before, #chk-adicionais:empty::before { content: 'Adicionais (vêm da aba PACOTES)'; }
   .revelar { opacity: 1 !important; transform: none !important; }
+  .rolo { animation-play-state: paused !important; }
   .app .app-link::after { display: none !important; } .app:hover { transform: none !important; }
   .bk-dica-pacotes { grid-column: 1 / -1; margin: 6px 0 0; padding: 10px 14px; border: 2px dashed #A85400; border-radius: 10px; color: #A85400; font: 600 13px Inter, sans-serif; text-align: center; background: rgba(255,255,255,.5); }
   .camada { opacity: 1 !important; transform: none !important; }

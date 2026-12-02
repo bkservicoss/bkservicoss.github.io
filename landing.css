@@ -71,6 +71,25 @@ p{margin:0}
 .tc{position:absolute;right:22px;bottom:18px;font:500 13px var(--txt);font-variant-numeric:tabular-nums}
 .c3{top:56%;background:var(--grafite2);color:var(--branco);rotate:-1deg}
 .c3 .rot{color:var(--ambar)}
+/* moldura de cinema na primeira tela: duas películas rolando da direita para a esquerda */
+.hero::before{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse 55% 45% at 72% 48%,rgba(228,120,0,.16),transparent 70%),radial-gradient(ellipse 120% 90% at 50% 50%,transparent 55%,rgba(0,0,0,.55))}
+.palco{padding-top:146px;padding-bottom:92px}
+.palco>:not(.pelicula){position:relative;z-index:1}
+.pelicula{position:absolute;top:0;bottom:0;left:50%;width:100vw;transform:translateX(-50%);pointer-events:none;overflow:hidden;z-index:0}
+.fita{position:absolute;left:0;right:0;height:58px;background:#0A0A0A;box-shadow:0 10px 30px -12px rgba(0,0,0,.8);border-block:1px solid rgba(240,168,60,.18)}
+.fita.f1{top:72px}
+.fita.f2{bottom:16px}
+.rolo{position:relative;display:flex;width:max-content;height:100%;align-items:center;animation:rolar-pelicula 60s linear infinite}
+.fita.f2 .rolo{animation-duration:80s}
+.rolo::before,.rolo::after{content:"";position:absolute;left:0;right:0;height:7px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='7'%3E%3Crect x='6' y='0' width='12' height='7' rx='2' fill='%23F5F1EB' fill-opacity='.78'/%3E%3C/svg%3E");background-repeat:repeat-x}
+.rolo::before{top:4px}.rolo::after{bottom:4px}
+.quadro{flex:none;width:168px;height:30px;margin:0 5px;border-radius:3px;display:flex;align-items:center;justify-content:center;font:800 italic 12px var(--tit);letter-spacing:.08em;text-transform:uppercase;color:var(--areia);white-space:nowrap;background:linear-gradient(135deg,rgba(228,120,0,.55),rgba(26,26,26,.95));box-shadow:inset 0 0 0 1px rgba(255,255,255,.06)}
+.quadro:nth-child(4n+2){background:linear-gradient(135deg,#3A2A1A,#141414);color:var(--ambar)}
+.quadro:nth-child(4n+3){background:linear-gradient(135deg,rgba(176,144,96,.55),rgba(26,26,26,.95))}
+.quadro:nth-child(4n){background:linear-gradient(135deg,#262626,#0E0E0E);color:#D8D0C6}
+@keyframes rolar-pelicula{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+@media(max-width:780px){.palco{padding-top:140px;padding-bottom:96px}.fita{height:50px}.quadro{width:132px;height:26px;font-size:11px}}
+@media(prefers-reduced-motion:reduce){.rolo{animation:none}}
 .trilha{display:flex;gap:4px;height:22px;margin-top:6px}
 .trilha i{border-radius:4px;background:var(--laranja);flex:var(--f)}
 .trilha.a i{background:#4F7C8A}.trilha.m i{background:var(--dourado)}
@@ -202,7 +221,7 @@ footer .logo{width:min(100%,360px);justify-self:end}
 }
 @media(max-width:780px){
  .hero{height:auto}
- .palco{position:relative;height:auto;grid-template-columns:minmax(0,1fr);padding-top:100px}
+ .palco{position:relative;height:auto;grid-template-columns:minmax(0,1fr);padding-top:140px;padding-bottom:96px}
  .pilha{height:560px}
  .biko .wrap,.contato .wrap,.apps,footer .wrap{grid-template-columns:minmax(0,1fr)}
  footer .logo{justify-self:start;width:300px}
