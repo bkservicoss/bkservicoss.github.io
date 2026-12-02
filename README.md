@@ -68,25 +68,21 @@ HTML, CSS e JavaScript puros no GitHub Pages, com Área da Equipe (Supabase) par
 
 ## Área da Equipe
 
-Cópia da **Mesa de Escrita da BK Storyworks**, com as mesmas telas e funções, no visual da BK (laranja e grafite) e com nomes comuns.
+O **ERP central** da BK Serviços & Sistemas, no visual da BK (laranja e grafite). Funções inspiradas em Omie, Odoo, Conta Azul e Zoho/HubSpot. Todo registro leva a etiqueta do módulo (BK, Storyworks, WebBuilder, iLerta) e cada pessoa vê só os módulos das equipes de que participa.
 
-| Tela | O que faz |
-|---|---|
-| Login | Usuário e senha; primeiro acesso cria o administrador |
-| Início | Atalhos para as áreas, conforme o nível de quem entrou |
-| Redator | Gera rascunhos de texto com IA (provedor e chave guardados no banco) |
-| Referências | Textos de referência, só com pseudônimos |
-| Financeiro | Receitas, despesas e exportação |
-| Administrativo | Usuários, clientes, orçamentos recebidos, chaves de IA e domínio do site |
-| Designer | Botões do Início, textos do app e o **Construtor de Sites** (GrapesJS) |
+| Área | O que tem | Quem usa |
+|---|---|---|
+| Vendas | Funil em kanban (arrastar entre etapas, probabilidade, previsão ponderada, motivo de perda), propostas comerciais com itens e impressão em PDF, pedidos de orçamento dos sites (viram oportunidade), catálogo interno de serviços com preço de referência, metas por vendedor com comissão | Administrador e Vendedor |
+| Clientes | CRM com cadastro PF/PJ (CPF/CNPJ, contato, cidade, segmento, origem, etiquetas, responsável), ficha com histórico de contatos, tarefas e follow-ups com prazo, exportação em CSV e a lista de **todos os módulos** (só o administrador da BK) | Administrador, Vendedor e Financeiro |
+| Financeiro | Painel com previsão de 7, 30 e 90 dias, contas a receber e a pagar (parcelas, recorrência mensal, baixa, cancelamento, estorno), fluxo de caixa de 12 meses, DRE gerencial por mês e plano de contas. Soma as vendas da loja da Storyworks e as cobranças pagas do WebBuilder | Administrador e Financeiro |
+| Comunicação | Calendário editorial por canal e situação, banco de ideias, campanhas com período, orçamento e resultado, modelos de mensagem para WhatsApp e e-mail, mural de avisos | Administrador, Vendedor, Escritor, Treinador, Desenvolvedor e Modelista |
+| Módulos | Um cartão por módulo (Storyworks, WebBuilder, iLerta, BK) com indicadores e atalhos para o painel e o site de cada um | Todos os membros |
+| Administrativo | Membros e equipes, permissões por área, **e-mail, chaves de API e domínio de cada módulo**, dados da empresa (usados nas propostas) e auditoria das mudanças | Só o administrador da BK |
+| Designer | Botões do Início, textos do painel e das propostas, e o **Construtor de Sites** (GrapesJS) | Só o administrador da BK |
 
-| Nível | Acesso |
-|---|---|
-| Administrador | Tudo |
-| Escritor | Redator e Referências |
-| Treinador | Referências |
-| Financeiro | Financeiro |
-
+- E-mail, chaves de API e domínio de todos os módulos são configurados só aqui; os painéis da Storyworks e do WebBuilder não têm mais essas abas.
+- Redator e Referências saíram da Área da Equipe e continuam na Mesa da Storyworks.
+- Banco: tabelas `equipe.clientes`, `interacoes`, `tarefas`, `oportunidades`, `propostas`, `servicos`, `metas`, `titulos`, `categorias_fin`, `campanhas`, `posts`, `modelos_mensagem`, `avisos`, `empresa`, `auditoria` e `acesso_areas` (migração `009_erp_central.sql`). O acesso por área e módulo é conferido no banco pela função `equipe.pode(area, modulo)`.
 - O Construtor edita o conteúdo de `#pagina` do `index.html` (o cabeçalho e o rodapé ficam no código) e os serviços sob orçamento. Rascunho em `site_rascunho`, no ar em `site_publicado`, histórico em `site_versoes`. Todo HTML/CSS passa por `sanitizar.js`.
 - Ações sensíveis pedem o autenticador (2FA). No aplicativo, a entrada aparece como `BK Serviços & Sistemas · Equipe`.
 
@@ -168,7 +164,7 @@ bkservicoss.github.io/
 │   ├── doisfatores.js          Autenticador (2FA)
 │   ├── estilo.css, icones.js   Visual da BK
 │   ├── img/                    Logo, símbolo e favicon
-│   ├── telas/                  login, inicio, redator, referencias, financeiro, administrativo, designer, construtor
+│   ├── telas/                  login, inicio, vendas, clientes, financeiro, comunicacao, modulos, administrativo, designer, construtor, comum
 │   └── vendor/grapesjs/        Editor visual (GrapesJS 0.23.9, BSD-3)
 ├── supabase/
 │   ├── migrations/             Tabelas, regras de acesso e textos iniciais

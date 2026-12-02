@@ -7,21 +7,48 @@ export const sb = !configurado ? null : createClient(SUPABASE_URL, SUPABASE_CHAV
   auth: { persistSession: true, autoRefreshToken: true, storageKey: 'bk-equipe-sessao' },
 });
 
-export const estado = { perfil: null, textos: {}, caminhos: [] };
+export const estado = { perfil: null, textos: {}, caminhos: [], membros: null };
 
-// Permissões fixas das áreas do sistema (as mesmas do banco).
+// ERP central: as áreas e os módulos de cada uma vêm do banco (equipe.meu_acesso), conforme as equipes da pessoa.
+export const AREAS = { vendas: 'Vendas', clientes: 'Clientes', financeiro: 'Financeiro', comunicacao: 'Comunicação', modulos: 'Módulos', administrativo: 'Administrativo', designer: 'Designer' };
 export const ACESSO = {
-  redator: ['administrador', 'escritor', 'treinador'],
-  referencias: ['administrador', 'treinador'],
+  vendas: ['administrador', 'vendedor'],
+  clientes: ['administrador', 'vendedor', 'financeiro'],
   financeiro: ['administrador', 'financeiro'],
-  administrativo: ['administrador', 'vendedor'],
+  comunicacao: ['administrador', 'vendedor', 'escritor', 'treinador', 'desenvolvedor', 'modelista'],
+  modulos: ['administrador', 'vendedor', 'financeiro', 'escritor', 'treinador', 'desenvolvedor', 'modelista'],
+  administrativo: ['administrador'],
   designer: ['administrador'],
 };
-export const AREAS = { redator: 'Redator', referencias: 'Referências', financeiro: 'Financeiro', administrativo: 'Administrativo', designer: 'Designer' };
-export const NIVEIS = { administrador: 'Administrador', escritor: 'Escritor', treinador: 'Treinador', financeiro: 'Financeiro', vendedor: 'Vendedor' };
-export const COR_NIVEL = { administrador: '#E47800', escritor: '#23415E', treinador: '#2F6B45', financeiro: '#A85400', vendedor: '#5E5850' };
+export const NIVEIS = { administrador: 'Administrador', escritor: 'Escritor', treinador: 'Treinador', financeiro: 'Financeiro', vendedor: 'Vendedor', desenvolvedor: 'Desenvolvedor', modelista: 'Modelista' };
+export const COR_NIVEL = { administrador: '#E47800', escritor: '#23415E', treinador: '#2F6B45', financeiro: '#A85400', vendedor: '#5E5850', desenvolvedor: '#8A5A00', modelista: '#B09060' };
 
-export const pode = (area) => !!estado.perfil && (ACESSO[area] || []).includes(estado.perfil.nivel);
+// Módulos da BK (etiqueta de cada registro).
+export const MODULOS = {
+  bk: { nome: 'BK Serviços & Sistemas', curto: 'BK', cor: '#E47800' },
+  storyworks: { nome: 'BK Storyworks', curto: 'Storyworks', cor: '#8A5A00' },
+  webbuilder: { nome: 'BK WebBuilder', curto: 'WebBuilder', cor: '#A85400' },
+  ilerta: { nome: 'iLerta', curto: 'iLerta', cor: '#E83B16' },
+};
+export const seloModulo = (m) => `<span class="selo" style="background:${MODULOS[m]?.cor || '#5E5850'}">${esc(MODULOS[m]?.curto || m)}</span>`;
+/** Módulos que a pessoa pode usar numa área. */
+export const modulosDe = (area) => estado.perfil?.areas?.[area] || [];
+/** <option> dos módulos de uma área (com "Todos os módulos" opcional). */
+export const opcoesModulo = (area, atual = '', todos = false) =>
+  (todos ? `<option value="">Todos os módulos</option>` : '') +
+  modulosDe(area).map((m) => `<option value="${m}" ${m === atual ? 'selected' : ''}>${esc(MODULOS[m].nome)}</option>`).join('');
+
+export const pode = (area) => !!estado.perfil && modulosDe(area).length > 0;
+
+/** Nomes da equipe (responsáveis, metas). */
+export async function membros() {
+  if (!estado.membros) {
+    const { data } = await sb.rpc('membros_basico');
+    estado.membros = data || [];
+  }
+  return estado.membros;
+}
+export const nomeMembro = (id) => estado.membros?.find((m) => m.user_id === id)?.nome || '—';
 
 // Login único da BK Serviços & Sistemas: o mesmo usuário e senha em todas as equipes de que a pessoa participa.
 export const loginParaEmail = (login) => `${String(login).trim().toLowerCase()}@usuarios.bkservicoss.app`;
@@ -69,8 +96,9 @@ export function falhou(error, contexto = 'salvar') {
 export async function carregarPerfil() {
   const { data: { session } } = await sb.auth.getSession();
   if (!session) { estado.perfil = null; return null; }
-  const { data } = await sb.from('perfis').select('*').eq('user_id', session.user.id).maybeSingle();
-  estado.perfil = data && data.ativo ? data : null;
+  const { data, error } = await sb.rpc('meu_acesso');
+  if (error) console.error(error);
+  estado.perfil = data || null;
   return estado.perfil;
 }
 
@@ -87,8 +115,8 @@ export const texto = (chave, padrao = '') => estado.textos[chave] || padrao;
 
 /** Caminhos que o usuário atual pode ver no início. */
 export function caminhosVisiveis() {
-  const nivel = estado.perfil?.nivel;
-  return estado.caminhos.filter((c) => c.ativo && (ACESSO[c.destino] ? ACESSO[c.destino].includes(nivel) : (c.niveis || []).includes(nivel)));
+  const niveis = (estado.perfil?.equipes || []).map((e) => e.nivel);
+  return estado.caminhos.filter((c) => c.ativo && (AREAS[c.destino] ? pode(c.destino) : (c.niveis || []).some((n) => niveis.includes(n))));
 }
 
 /** Liga um formulário: impede o envio padrão e trava o botão enquanto trabalha. */

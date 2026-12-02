@@ -19,9 +19,19 @@ function validarEmail(valor: string) {
 }
 const final = (chave?: string) => (chave ? `••••${chave.slice(-4)}` : "");
 
-// ----- domínio do site (GitHub Pages do repositório público) -----
-const REPO_SITE = "bkservicoss/bkservicoss.github.io";
-const ENDERECO_PADRAO = "bkservicoss.github.io";
+// ----- configuração por módulo: e-mail, chaves de API e domínio ficam na área (schema) de cada um -----
+const SITES: Record<string, { area: string; repo: string; padrao: string }> = {
+  bk: { area: "equipe", repo: "bkservicoss/bkservicoss.github.io", padrao: "bkservicoss.github.io" },
+  storyworks: { area: "storyworks", repo: "bkservicoss/bkstoryworks-site", padrao: "bkservicoss.github.io/bkstoryworks-site" },
+  webbuilder: { area: "webbuilder", repo: "bkservicoss/bkwebbuilder-site", padrao: "bkservicoss.github.io/bkwebbuilder-site" },
+};
+function site(modulo: unknown) {
+  const s = SITES[String(modulo || "bk")];
+  if (!s) throw new Erro(400, "Módulo inválido.");
+  return s;
+}
+/** Cliente apontado para a área do módulo (para ler e gravar os segredos dele). */
+const areaDe = (db: any, modulo: unknown): any => db.schema(site(modulo).area);
 const DOMINIO = /^(?=.{4,253}$)([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/;
 
 /** Ações sensíveis só com a sessão confirmada pelo autenticador (nível aal2 do Supabase). */
@@ -35,8 +45,8 @@ function exigirDoisFatores(req: Request) {
   throw new Erro(403, "Confirme com o código do autenticador BK Serviços para continuar.");
 }
 
-async function github(token: string, metodo: string, corpo?: unknown) {
-  const r = await fetch(`https://api.github.com/repos/${REPO_SITE}/pages`, {
+async function github(token: string, metodo: string, corpo?: unknown, repo = SITES.bk.repo) {
+  const r = await fetch(`https://api.github.com/repos/${repo}/pages`, {
     method: metodo,
     headers: { Authorization: `Bearer ${token}`, Accept: "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28", "User-Agent": "bk-equipe" },
     body: corpo ? JSON.stringify(corpo) : undefined,
@@ -46,7 +56,7 @@ async function github(token: string, metodo: string, corpo?: unknown) {
     let msg = texto.slice(0, 200);
     try { msg = JSON.parse(texto).message || msg; } catch { /* texto puro */ }
     if (r.status === 401) throw new Erro(400, "O token do GitHub foi recusado (vencido ou revogado). Gere outro.");
-    if (r.status === 403 || r.status === 404) throw new Erro(400, `O token do GitHub não tem permissão de Pages no ${REPO_SITE}. (${msg})`);
+    if (r.status === 403 || r.status === 404) throw new Erro(400, `O token do GitHub não tem permissão de Pages no ${repo}. (${msg})`);
     throw new Erro(400, `O GitHub recusou: ${msg}`);
   }
   return texto ? JSON.parse(texto) : {};
@@ -225,9 +235,9 @@ servir({
   },
 
   // ----- IA: provedor, modelo e chave (a chave nunca volta para o site, só o final) -----
-  async ia_config_ler(req, _c, db) {
+  async ia_config_ler(req, c, db) {
     exigir(await usuarioAtual(req, db), "administrador");
-    const s = await lerSegredos(db);
+    const s = await lerSegredos(areaDe(db, c.modulo));
     return {
       provedor: s.ia_provedor || "gemini",
       modelo_gemini: s.ia_modelo_gemini || "", modelo_anthropic: s.ia_modelo_anthropic || "",
@@ -235,8 +245,9 @@ servir({
     };
   },
 
-  async ia_config_salvar(req, c, db) {
-    exigir(await usuarioAtual(req, db), "administrador");
+  async ia_config_salvar(req, c, dbBK) {
+    exigir(await usuarioAtual(req, dbBK), "administrador");
+    const db = areaDe(dbBK, c.modulo);
     if (c.provedor !== undefined) {
       if (!["gemini", "anthropic"].includes(c.provedor)) throw new Erro(400, "Provedor inválido.");
       await gravarSegredo(db, "ia_provedor", c.provedor);
@@ -248,40 +259,101 @@ servir({
     return { ok: true };
   },
 
-  // ----- domínio do site -----
-  async dominio_ler(req, _c, db) {
+  // ----- domínio do site de cada módulo (GitHub Pages) -----
+  async dominio_ler(req, c, db) {
     exigir(await usuarioAtual(req, db), "administrador");
-    const s = await lerSegredos(db);
-    const base = { padrao: ENDERECO_PADRAO, repositorio: REPO_SITE, token: final(s.github_token_pages), dominio_salvo: s.site_dominio || "" };
+    const st = site(c.modulo);
+    const s = await lerSegredos(areaDe(db, c.modulo));
+    const base = { padrao: st.padrao, repositorio: st.repo, token: final(s.github_token_pages), dominio_salvo: s.site_dominio || "" };
     if (!s.github_token_pages) return { ...base, pages: null };
-    try { return { ...base, pages: resumoPages(await github(s.github_token_pages, "GET")) }; }
+    try { return { ...base, pages: resumoPages(await github(s.github_token_pages, "GET", undefined, st.repo)) }; }
     catch (e) { return { ...base, pages: null, erro: (e as Error).message }; }
   },
 
-  async dominio_trocar(req, c, db) {
-    exigir(await usuarioAtual(req, db), "administrador");
+  async dominio_trocar(req, c, dbBK) {
+    exigir(await usuarioAtual(req, dbBK), "administrador");
     exigirDoisFatores(req);
+    const st = site(c.modulo), db = areaDe(dbBK, c.modulo);
     if (c.token) await gravarSegredo(db, "github_token_pages", String(c.token).trim());
     const s = await lerSegredos(db);
     if (!s.github_token_pages) throw new Erro(400, "Salve antes o token do GitHub com permissão de Pages.");
     const dominio = String(c.dominio || "").trim().toLowerCase().replace(/^https?:\/\//, "").replace(/\/.*$/, "");
     if (dominio && !DOMINIO.test(dominio)) throw new Erro(400, "Domínio inválido. Use só o endereço, por exemplo: bkservicoss.com.br");
     if (dominio.endsWith("github.io")) throw new Erro(400, "Esse já é o endereço padrão. Para voltar a ele, use Remover domínio próprio.");
-    await github(s.github_token_pages, "PUT", { cname: dominio || null });
+    await github(s.github_token_pages, "PUT", { cname: dominio || null }, st.repo);
     await gravarSegredo(db, "site_dominio", dominio);
-    return { ok: true, pages: resumoPages(await github(s.github_token_pages, "GET")) };
+    return { ok: true, pages: resumoPages(await github(s.github_token_pages, "GET", undefined, st.repo)) };
   },
 
-  async dominio_https(req, _c, db) {
-    exigir(await usuarioAtual(req, db), "administrador");
+  async dominio_https(req, c, dbBK) {
+    exigir(await usuarioAtual(req, dbBK), "administrador");
     exigirDoisFatores(req);
-    const s = await lerSegredos(db);
+    const st = site(c.modulo);
+    const s = await lerSegredos(areaDe(dbBK, c.modulo));
     if (!s.github_token_pages) throw new Erro(400, "Salve antes o token do GitHub.");
-    const atual = await github(s.github_token_pages, "GET");
+    const atual = await github(s.github_token_pages, "GET", undefined, st.repo);
     if (!atual.cname) throw new Erro(400, "Não há domínio próprio configurado.");
-    await github(s.github_token_pages, "PUT", { cname: atual.cname, https_enforced: true }).catch((e) => {
+    await github(s.github_token_pages, "PUT", { cname: atual.cname, https_enforced: true }, st.repo).catch((e) => {
       throw new Erro(400, `O GitHub ainda não liberou o HTTPS (o certificado pode levar até 24 h depois do DNS). ${e.message}`);
     });
-    return { ok: true, pages: resumoPages(await github(s.github_token_pages, "GET")) };
+    return { ok: true, pages: resumoPages(await github(s.github_token_pages, "GET", undefined, st.repo)) };
+  },
+
+  // ----- e-mail dos pedidos de orçamento de cada site -----
+  async email_ler(req, c, db) {
+    exigir(await usuarioAtual(req, db), "administrador");
+    const s = await lerSegredos(areaDe(db, c.modulo));
+    return {
+      destino: s.orcamento_email || "", provedor: s.email_provedor || "brevo",
+      remetente: s.email_remetente || "", remetente_resend: s.email_remetente_resend || "onboarding@resend.dev",
+      chave_brevo: final(s.email_chave_brevo), chave_resend: final(s.email_chave_resend),
+    };
+  },
+
+  async email_salvar(req, c, dbBK) {
+    exigir(await usuarioAtual(req, dbBK), "administrador");
+    const db = areaDe(dbBK, c.modulo);
+    const EMAIL = /^[^\s@]{1,64}@[^\s@]{1,190}\.[a-z]{2,24}$/i;
+    if (c.destino !== undefined) {
+      const d = String(c.destino).trim().toLowerCase();
+      if (!EMAIL.test(d)) throw new Erro(400, "E-mail de destino inválido.");
+      await gravarSegredo(db, "orcamento_email", d);
+    }
+    if (c.provedor !== undefined) {
+      if (!["brevo", "resend"].includes(c.provedor)) throw new Erro(400, "Serviço de envio inválido.");
+      await gravarSegredo(db, "email_provedor", c.provedor);
+    }
+    for (const [campo, chave] of [["remetente", "email_remetente"], ["remetente_resend", "email_remetente_resend"]]) {
+      if (c[campo]) {
+        const v = String(c[campo]).trim().toLowerCase();
+        if (!EMAIL.test(v)) throw new Erro(400, "E-mail do remetente inválido.");
+        await gravarSegredo(db, chave, v);
+      }
+    }
+    for (const p of ["brevo", "resend"]) if (c[`chave_${p}`]) await gravarSegredo(db, `email_chave_${p}`, String(c[`chave_${p}`]).trim().slice(0, 300));
+    return { ok: true };
+  },
+
+  async email_testar(req, c, db) {
+    exigir(await usuarioAtual(req, db), "administrador");
+    const s = await lerSegredos(areaDe(db, c.modulo));
+    const para = s.orcamento_email || "";
+    if (!para) throw new Erro(400, "Informe o e-mail que recebe os orçamentos.");
+    const provedor = s.email_provedor || "brevo";
+    const chave = s[`email_chave_${provedor}`];
+    if (!chave) throw new Erro(400, "Salve a chave do serviço de envio antes de testar.");
+    const assunto = "Teste · avisos de orçamento da BK Serviços & Sistemas";
+    const texto = "Se você recebeu este e-mail, os avisos de orçamento deste site estão funcionando.\n\nBK Serviços & Sistemas · Serviços, Sistemas e Soluções Tecnológicas";
+    const r = provedor === "brevo"
+      ? await fetch("https://api.brevo.com/v3/smtp/email", {
+        method: "POST", headers: { "api-key": chave, "Content-Type": "application/json", accept: "application/json" },
+        body: JSON.stringify({ sender: { name: "BK Serviços & Sistemas", email: s.email_remetente || "" }, to: [{ email: para }], subject: assunto, textContent: texto }),
+      })
+      : await fetch("https://api.resend.com/emails", {
+        method: "POST", headers: { Authorization: `Bearer ${chave}`, "Content-Type": "application/json" },
+        body: JSON.stringify({ from: `BK Serviços & Sistemas <${s.email_remetente_resend || "onboarding@resend.dev"}>`, to: [para], subject: assunto, text: texto }),
+      });
+    if (!r.ok) throw new Erro(400, `${provedor === "brevo" ? "Brevo" : "Resend"} recusou (${r.status}): ${(await r.text()).slice(0, 200)}`);
+    return { ok: true, para };
   },
 });

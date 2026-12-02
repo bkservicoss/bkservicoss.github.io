@@ -12,8 +12,8 @@ Site oficial da **BK Serviços & Sistemas** (antes BK Serviços, Produção & Co
 - `landing.css`: estilos do site. `landing.js`: WhatsApp, sistemas, eventos, montagem na rolagem, contadores, serviços sob orçamento e pedido de orçamento; lê `site_publicado` (slugs `inicio` e `pacotes`) quando o banco está configurado.
 - `pacotes-padrao.js`: serviços sob orçamento padrão (sem preços). `sanitizar.js`: limpa HTML/CSS do Construtor.
 - `assets/`: `simbolo_bk.webp` (cabeçalho e ícone), `logo_bk_completo.webp`/`.png` (logo com "SERVIÇOS & SISTEMAS"), `logo_bk_servicos_sistemas_fundo_branco.png`.
-- `equipe/`: **Área da Equipe**, cópia da Mesa de Escrita da BK Storyworks com visual da BK e nomes comuns (Início no lugar de Salão). `app.js` (rotas), `nucleo.js` (Supabase, níveis `ACESSO`), `config.js` (só URL e chave **pública**; vazio = tela "em preparação"), `doisfatores.js` (2FA, emissor `BK Serviços & Sistemas · Equipe`), `estilo.css`, `icones.js`, `img/`, `telas/` (login, inicio, redator, referencias, financeiro, administrativo, designer, construtor), `vendor/grapesjs/` (GrapesJS 0.23.9, BSD-3).
-- `supabase/migrations/` (002, 003, 004, 006) e `supabase/functions/` (`admin`, `ia`, `orcamento`, com `comum.ts` copiado igual de `_compartilhado/`).
+- `equipe/`: **Área da Equipe**: ERP central da BK (Vendas, Clientes, Financeiro, Comunicação, Módulos, Administrativo, Designer), com etiqueta de módulo em cada registro e acesso por equipe (`equipe.meu_acesso()`, `equipe.pode(area, modulo)`). `app.js` (rotas), `nucleo.js` (Supabase, níveis `ACESSO`), `config.js` (só URL e chave **pública**; vazio = tela "em preparação"), `doisfatores.js` (2FA, emissor `BK Serviços & Sistemas · Equipe`), `estilo.css`, `icones.js`, `img/`, `telas/` (login, inicio, vendas, clientes, financeiro, comunicacao, modulos, administrativo, designer, construtor e `comum.js` com as peças compartilhadas), `vendor/grapesjs/` (GrapesJS 0.23.9, BSD-3).
+- `supabase/migrations/` (002 a 009; 009 = ERP central) e `supabase/functions/` (`admin` e `orcamento`, com `comum.ts` copiado igual de `_compartilhado/`). A `equipe-admin` também guarda e-mail, chaves de API e domínio de cada módulo, na área (schema) dele.
 - `.nojekyll`: publica os arquivos como estão.
 
 Contexto que vive fora daqui:
@@ -37,7 +37,7 @@ Contexto que vive fora daqui:
 - Tom institucional e profissional: sem história pessoal, trajetória individual, LinkedIn pessoal ou endereço. Atendimento: "Grande Vitória/ES, presencial e remoto".
 - Não inventar depoimentos, clientes ou números. Fatos vêm do manual, do currículo e do portfólio do dono.
 - **Nunca mostrar preços**: serviços são sob orçamento. Manter `#pagina`, `#abas`, `#cartas`, `#sel-servico`, `#form-orcamento`, `#orcamento` e `#pacotes`.
-- Área da Equipe: níveis Administrador, Escritor, Treinador, Financeiro e Vendedor; permissões iguais em `nucleo.js` (`ACESSO`) e nas políticas RLS. Visual e nomes normais (sem termos medievais da Storyworks).
+- Área da Equipe: o que cada nível vê está em `equipe.acesso_areas` (editável em Administrativo → Permissões) e é conferido nas políticas RLS; Administrativo e Designer só para o administrador da BK. E-mail, API e domínio de todos os módulos são configurados só aqui. Visual e nomes normais (sem termos medievais da Storyworks).
 - Construtor: rascunho em `site_rascunho`, no ar em `site_publicado`, histórico em `site_versoes`. Todo HTML/CSS passa por `sanitizar.js` ao salvar e ao mostrar.
 - O repositório é público (Pages): nunca guardar segredos, tokens ou senhas. Só a chave **publishable** do Supabase vai em `equipe/config.js`.
 - Respeitar `prefers-reduced-motion` e testar em 390 px de largura.

@@ -11,6 +11,8 @@ const TEXTOS = [
   ['inicio_titulo', 'Título do início', 'ÁREA DA EQUIPE'],
   ['inicio_subtitulo', 'Frase do início', 'Escolha uma área para começar.'],
   ['rodape', 'Rodapé das telas', 'BK Serviços & Sistemas · Serviços, Sistemas e Soluções Tecnológicas'],
+  ['doc_cabecalho', 'Propostas: texto de abertura (opcional)', ''],
+  ['doc_rodape', 'Propostas: rodapé', 'BK Serviços & Sistemas · Serviços, Sistemas e Soluções Tecnológicas'],
 ];
 
 let editando = null; // id do caminho em edição, 'novo' ou null
@@ -18,9 +20,9 @@ let abaDesigner = 'inicio';
 
 export async function mostrar(alvo, opcoes) {
   alvo.innerHTML = `
-  <h1 style="font-size:26px;color:#A85400;margin:0">DESIGNER</h1>
+  <div><h1 class="titulo-pagina">Designer <span>· aparência</span></h1><p class="sub">Botões do início, textos do painel e das propostas, e o construtor do site.</p></div>
   <div class="abas" role="tablist">
-    <button role="tab" data-aba="inicio" class="${abaDesigner === 'inicio' ? 'ativo' : ''}" aria-selected="${abaDesigner === 'inicio'}">INÍCIO E TEXTOS DO APP</button>
+    <button role="tab" data-aba="inicio" class="${abaDesigner === 'inicio' ? 'ativo' : ''}" aria-selected="${abaDesigner === 'inicio'}">INÍCIO, TEXTOS E DOCUMENTOS</button>
     <button role="tab" data-aba="site" class="${abaDesigner === 'site' ? 'ativo' : ''}" aria-selected="${abaDesigner === 'site'}">CONSTRUTOR DE SITES</button>
   </div>
   <div id="designer-aba"></div>`;

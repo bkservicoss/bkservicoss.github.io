@@ -1,25 +1,156 @@
-// Administrativo: usuários e acessos, cadastro de clientes, matriz de permissões e configuração da IA.
-import { sb, esc, dataBR, aviso, falhou, aoEnviar, chamar, estado, NIVEIS, COR_NIVEL, ACESSO, AREAS } from '../nucleo.js';
+// Administrativo (só o administrador da BK): membros e equipes, permissões, e-mail, chaves de API e domínio
+// de cada módulo, dados da empresa e auditoria. Orçamentos e clientes agora ficam em Vendas e Clientes.
+import { sb, esc, dataBR, aviso, falhou, aoEnviar, chamar, estado, NIVEIS, COR_NIVEL, AREAS, MODULOS } from '../nucleo.js';
 import { confirmarDoisFatores, EMISSOR } from '../doisfatores.js';
+import { janela, checar } from './comum.js';
 
-let aba = 'orcamentos';
-const ABAS = { orcamentos: 'ORÇAMENTOS', usuarios: 'USUÁRIOS', clientes: 'CLIENTES', todos: 'TODOS OS CLIENTES', permissoes: 'PERMISSÕES', ia: 'INTELIGÊNCIA ARTIFICIAL', dominio: 'DOMÍNIO DO SITE' };
+let aba = 'usuarios';
+const ABAS = { usuarios: 'MEMBROS E EQUIPES', permissoes: 'PERMISSÕES', email: 'E-MAIL', api: 'CHAVES DE API', dominio: 'DOMÍNIOS', empresa: 'DADOS DA EMPRESA', auditoria: 'AUDITORIA' };
+// Módulos com configuração própria (e-mail, API e domínio ficam guardados na área de cada um).
+const MODS_CONFIG = { bk: 'BK Serviços & Sistemas', storyworks: 'BK Storyworks', webbuilder: 'BK WebBuilder' };
+const seletorConfig = (id, atual) => `<label class="campo" style="max-width:300px">MÓDULO<select id="${id}">${Object.entries(MODS_CONFIG).map(([k, n]) => `<option value="${k}" ${k === atual ? 'selected' : ''}>${n}</option>`).join('')}</select></label>`;
 
 export async function mostrar(alvo) {
-  const ABAS_VISIVEIS = estado.perfil?.nivel === 'vendedor' ? Object.fromEntries(Object.entries(ABAS).filter(([k]) => ['orcamentos', 'clientes'].includes(k))) : ABAS;
-  if (!ABAS_VISIVEIS[aba]) aba = 'orcamentos';
   alvo.innerHTML = `
-  <h1 style="font-size:26px;color:#A85400;margin:0">CHANCELARIA</h1>
-  <div class="abas" role="tablist">${Object.entries(ABAS_VISIVEIS).map(([k, n]) => `<button role="tab" data-aba="${k}" class="${k === aba ? 'ativo' : ''}" aria-selected="${k === aba}">${n}</button>`).join('')}</div>
-  <div id="aba"></div>`;
+  <div><h1 class="titulo-pagina">Administrativo <span>· BK Serviços &amp; Sistemas</span></h1><p class="sub">Configurações centrais de todos os módulos. Só o administrador da BK vê esta área.</p></div>
+  <div class="abas" role="tablist">${Object.entries(ABAS).map(([k, n]) => `<button role="tab" data-aba="${k}" class="${k === aba ? 'ativo' : ''}" aria-selected="${k === aba}">${n}</button>`).join('')}</div>
+  <div id="aba" style="display:flex;flex-direction:column;gap:22px"></div>`;
   alvo.querySelectorAll('[data-aba]').forEach((b) => (b.onclick = () => { aba = b.dataset.aba; mostrar(alvo); }));
   const box = alvo.querySelector('#aba');
-  await ({ orcamentos, usuarios, clientes, todos, permissoes, ia, dominio })[aba](box, () => mostrar(alvo));
+  await ({ usuarios, permissoes, email, api, dominio, empresa, auditoria })[aba](box, () => mostrar(alvo));
 }
 
-const opcoesNivel = (atual) => Object.entries(NIVEIS).map(([k, n]) => `<option value="${k}" ${k === atual ? 'selected' : ''}>${n}</option>`).join('');
+// ---------------- permissões ----------------
+async function permissoes(box, recarregar) {
+  const { data } = await sb.from('acesso_areas').select('*');
+  const tem = (area, nivel) => (data || []).some((r) => r.area === area && r.nivel === nivel);
+  const areas = ['vendas', 'clientes', 'financeiro', 'comunicacao', 'modulos'];
+  box.innerHTML = `
+  <section class="perg moldura"><div class="faixa">QUEM ACESSA O QUÊ</div><div class="corpo"><div class="tabela-caixa"><table>
+    <thead><tr><th>NÍVEL (em qualquer equipe)</th>${areas.map((a) => `<th style="text-align:center">${esc(AREAS[a].toUpperCase())}</th>`).join('')}<th style="text-align:center">ADMINISTRATIVO E DESIGNER</th></tr></thead><tbody>
+    ${Object.entries(NIVEIS).map(([k, n]) => `<tr><td><span class="selo" style="background:${COR_NIVEL[k]}">${n}</span></td>
+      ${areas.map((a) => `<td style="text-align:center"><input type="checkbox" data-area="${a}" data-nivel="${k}" ${tem(a, k) ? 'checked' : ''} ${k === 'administrador' ? 'disabled' : ''} aria-label="${n} em ${AREAS[a]}"></td>`).join('')}
+      <td style="text-align:center">${k === 'administrador' ? '✔ <small class="sub">só o da BK</small>' : '—'}</td></tr>`).join('')}
+  </tbody></table></div>
+  <p class="aviso">Cada pessoa vê a área nos módulos em que tem um nível marcado aqui. Ex.: Vendedor na Storyworks vê Vendas só da Storyworks. O administrador da BK vê tudo. As regras valem também no banco.</p>
+  </div></section>`;
+  box.querySelectorAll('input[data-area]').forEach((cb) => (cb.onchange = async () => {
+    const reg = { area: cb.dataset.area, nivel: cb.dataset.nivel };
+    const r = cb.checked ? await sb.from('acesso_areas').insert(reg) : await sb.from('acesso_areas').delete().match(reg);
+    if (r.error) { aviso(r.error.message, true); cb.checked = !cb.checked; } else aviso('Permissão atualizada.');
+  }));
+}
 
-// ---------------- Usuários ----------------
+// ---------------- e-mail (aviso de orçamentos de cada site) ----------------
+let moduloEmail = 'bk';
+async function email(box) {
+  let cfg;
+  try { cfg = await chamar('admin', { acao: 'email_ler', modulo: moduloEmail }); } catch (e) { return aviso(e.message, true); }
+  box.innerHTML = `
+  <section class="perg moldura"><div class="faixa">E-MAIL DOS PEDIDOS DE ORÇAMENTO</div><div class="corpo">
+    ${seletorConfig('mod-email', moduloEmail)}
+    <div class="linha">
+      <label class="campo" style="flex:2 1 260px">E-MAIL QUE RECEBE OS ORÇAMENTOS<input type="email" id="destino" value="${esc(cfg.destino)}" maxlength="200"></label>
+      <label class="campo">SERVIÇO DE ENVIO<select id="provedor"><option value="brevo" ${cfg.provedor === 'brevo' ? 'selected' : ''}>Brevo (grátis, 300/dia)</option><option value="resend" ${cfg.provedor === 'resend' ? 'selected' : ''}>Resend (grátis, 100/dia)</option></select></label>
+    </div>
+    <div class="colunas">
+      <fieldset class="perg" style="padding:14px;border:1px solid var(--linha);display:flex;flex-direction:column;gap:10px;flex:1 1 300px"><legend style="font-weight:700;padding:0 6px">BREVO</legend>
+        <label class="campo">CHAVE DE API ${cfg.chave_brevo ? `<small>(salva: ${esc(cfg.chave_brevo)})</small>` : '<small>(nenhuma salva)</small>'}<input type="password" id="chave-brevo" autocomplete="off" placeholder="xkeysib-…"></label>
+        <label class="campo">REMETENTE VERIFICADO<input type="email" id="remetente" value="${esc(cfg.remetente)}"></label></fieldset>
+      <fieldset class="perg" style="padding:14px;border:1px solid var(--linha);display:flex;flex-direction:column;gap:10px;flex:1 1 300px"><legend style="font-weight:700;padding:0 6px">RESEND</legend>
+        <label class="campo">CHAVE DE API ${cfg.chave_resend ? `<small>(salva: ${esc(cfg.chave_resend)})</small>` : '<small>(nenhuma salva)</small>'}<input type="password" id="chave-resend" autocomplete="off" placeholder="re_…"></label>
+        <label class="campo">REMETENTE<input type="email" id="remetente-resend" value="${esc(cfg.remetente_resend)}"></label></fieldset>
+    </div>
+    <p class="aviso">Cada site (BK, Storyworks e WebBuilder) avisa no e-mail configurado aqui. As chaves ficam guardadas no banco, na área de cada módulo, e só as funções do servidor as leem.</p>
+    <div style="display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap"><button class="btn" id="testar">ENVIAR E-MAIL DE TESTE</button><button class="btn principal" id="salvar">SALVAR</button></div>
+  </div></section>`;
+  box.querySelector('#mod-email').onchange = (e) => { moduloEmail = e.target.value; email(box); };
+  const salvar = async () => {
+    const corpo = { acao: 'email_salvar', modulo: moduloEmail, destino: box.querySelector('#destino').value.trim(), provedor: box.querySelector('#provedor').value,
+      remetente: box.querySelector('#remetente').value.trim(), remetente_resend: box.querySelector('#remetente-resend').value.trim() };
+    for (const p of ['brevo', 'resend']) { const v = box.querySelector(`#chave-${p}`).value.trim(); if (v) corpo[`chave_${p}`] = v; }
+    await chamar('admin', corpo);
+  };
+  box.querySelector('#salvar').onclick = async (ev) => { ev.target.disabled = true; try { await salvar(); aviso('E-mail salvo.'); email(box); } catch (e) { aviso(e.message, true); ev.target.disabled = false; } };
+  box.querySelector('#testar').onclick = async (ev) => {
+    ev.target.disabled = true;
+    try { await salvar(); const r = await chamar('admin', { acao: 'email_testar', modulo: moduloEmail }); aviso(`E-mail de teste enviado para ${r.para}. Confira a caixa de entrada e o spam.`); }
+    catch (e) { aviso(e.message, true); }
+    ev.target.disabled = false;
+  };
+}
+
+// ---------------- chaves de API (IA) ----------------
+let moduloApi = 'bk';
+async function api(box) {
+  let cfg;
+  try { cfg = await chamar('admin', { acao: 'ia_config_ler', modulo: moduloApi }); } catch (e) { return aviso(e.message, true); }
+  const bloco = (p, nome, link, dica) => `
+    <fieldset class="perg" style="padding:14px;display:flex;flex-direction:column;gap:10px;border:1px solid var(--linha);flex:1 1 300px">
+      <legend style="font-weight:700;padding:0 6px">${nome}</legend>
+      <label class="campo">CHAVE DE API ${cfg['chave_' + p] ? `<small>(salva: ${esc(cfg['chave_' + p])})</small>` : '<small>(nenhuma salva)</small>'}<input type="password" id="chave-${p}" autocomplete="off" placeholder="${cfg['chave_' + p] ? 'Cole uma nova chave para trocar' : 'Cole a chave aqui'}"></label>
+      <label class="campo">MODELO (vazio = automático)<input id="modelo-${p}" value="${esc(cfg['modelo_' + p] || '')}" maxlength="80"></label>
+      <p class="aviso" style="margin:0">${dica} Gere a chave em <a href="${link}" target="_blank" rel="noopener">${link.replace('https://', '')}</a>.</p></fieldset>`;
+  box.innerHTML = `
+  <section class="perg moldura"><div class="faixa">CHAVES DE API · INTELIGÊNCIA ARTIFICIAL</div><div class="corpo">
+    ${seletorConfig('mod-api', moduloApi)}
+    <div class="linha" role="radiogroup" aria-label="Provedor em uso">${[['gemini', 'Google Gemini (cota gratuita)'], ['anthropic', 'Anthropic Claude (pago por uso)']].map(([k, n]) => `<label class="chip" style="display:flex;gap:6px;align-items:center;padding:8px 14px;flex:0 0 auto"><input type="radio" name="prov" value="${k}" ${cfg.provedor === k ? 'checked' : ''}> ${n}</label>`).join('')}</div>
+    <div class="colunas">
+      ${bloco('gemini', 'GOOGLE GEMINI', 'https://aistudio.google.com/apikey', 'Na cota gratuita, o Google pode usar o conteúdo enviado para melhorar os produtos dele: evite dados sensíveis.')}
+      ${bloco('anthropic', 'ANTHROPIC CLAUDE', 'https://console.anthropic.com/settings/keys', 'Cobrança por uso no console da Anthropic.')}
+    </div>
+    <p class="aviso">Hoje quem usa IA é o Redator da Mesa da Storyworks. As chaves ficam no banco, fora dos sites; aqui aparece só o final delas.</p>
+    <div style="display:flex;justify-content:flex-end"><button class="btn principal" id="salvar">SALVAR</button></div>
+  </div></section>`;
+  box.querySelector('#mod-api').onchange = (e) => { moduloApi = e.target.value; api(box); };
+  box.querySelector('#salvar').onclick = async (ev) => {
+    ev.target.disabled = true;
+    try {
+      const corpo = { acao: 'ia_config_salvar', modulo: moduloApi, provedor: box.querySelector('input[name="prov"]:checked')?.value || 'gemini' };
+      for (const p of ['gemini', 'anthropic']) { const v = box.querySelector(`#chave-${p}`).value.trim(); if (v) corpo[`chave_${p}`] = v; corpo[`modelo_${p}`] = box.querySelector(`#modelo-${p}`).value.trim(); }
+      await chamar('admin', corpo); aviso('Chaves salvas.'); api(box);
+    } catch (e) { aviso(e.message, true); ev.target.disabled = false; }
+  };
+}
+
+// ---------------- dados da empresa ----------------
+const CAMPOS_EMPRESA = [['nome_fantasia', 'NOME FANTASIA'], ['razao_social', 'RAZÃO SOCIAL'], ['cnpj', 'CNPJ'], ['slogan', 'SLOGAN'], ['email', 'E-MAIL'], ['whatsapp', 'WHATSAPP'], ['site', 'SITE'], ['instagram', 'INSTAGRAM'], ['atendimento', 'ATENDIMENTO'], ['pix', 'CHAVE PIX (para propostas)']];
+let moduloEmpresa = 'bk';
+async function empresa(box) {
+  const { data } = await sb.from('empresa').select('*').eq('modulo', moduloEmpresa).maybeSingle();
+  const d = data?.dados || {};
+  box.innerHTML = `
+  <section class="perg moldura"><div class="faixa">DADOS DA EMPRESA</div><form class="corpo" id="f-emp">
+    <label class="campo" style="max-width:300px">MÓDULO<select id="mod-emp">${Object.entries(MODULOS).map(([k, m]) => `<option value="${k}" ${k === moduloEmpresa ? 'selected' : ''}>${esc(m.nome)}</option>`).join('')}</select></label>
+    <div class="linha">${CAMPOS_EMPRESA.map(([k, n]) => `<label class="campo">${n}<input name="${k}" maxlength="200" value="${esc(d[k] || '')}"></label>`).join('')}</div>
+    <p class="aviso">Aparecem no cabeçalho e no rodapé das propostas comerciais do módulo. Nos materiais para clientes, não informe enquadramento tributário.</p>
+    <div style="display:flex;justify-content:flex-end"><button class="btn principal">SALVAR</button></div></form></section>`;
+  box.querySelector('#mod-emp').onchange = (e) => { moduloEmpresa = e.target.value; empresa(box); };
+  aoEnviar(box.querySelector('#f-emp'), async (fd) => {
+    const dados = Object.fromEntries(CAMPOS_EMPRESA.map(([k]) => [k, String(fd.get(k) || '').trim()]).filter(([, v]) => v));
+    const { error } = await sb.from('empresa').upsert({ modulo: moduloEmpresa, dados, atualizado_em: new Date().toISOString() });
+    if (error) return falhou(error);
+    aviso('Dados salvos.');
+  });
+}
+
+// ---------------- auditoria ----------------
+const TABELAS = { clientes: 'Cliente', oportunidades: 'Oportunidade', propostas: 'Proposta', titulos: 'Conta', servicos: 'Serviço', metas: 'Meta', campanhas: 'Campanha', posts: 'Post', modelos_mensagem: 'Modelo de mensagem', avisos: 'Aviso', empresa: 'Dados da empresa' };
+async function auditoria(box) {
+  const [{ data, error }, { data: pessoas }] = await Promise.all([
+    sb.from('auditoria').select('*').order('quando', { ascending: false }).limit(300),
+    sb.from('pessoas').select('user_id, nome'),
+  ]);
+  if (error) return falhou(error, 'carregar');
+  const nome = (id) => (pessoas || []).find((p) => p.user_id === id)?.nome || 'Sistema';
+  box.innerHTML = `
+  <section class="perg moldura"><div class="faixa">AUDITORIA · ÚLTIMAS 300 AÇÕES</div><div class="corpo"><div class="tabela-caixa"><table>
+    <thead><tr><th>QUANDO</th><th>QUEM</th><th>AÇÃO</th><th>O QUÊ</th><th>MÓDULO</th></tr></thead><tbody>
+    ${(data || []).map((a) => `<tr><td>${new Date(a.quando).toLocaleString('pt-BR')}</td><td>${esc(nome(a.user_id))}</td><td>${{ insert: 'Criou', update: 'Alterou', delete: 'Excluiu' }[a.acao] || esc(a.acao)}</td>
+      <td>${esc(TABELAS[a.tabela] || a.tabela)}${a.resumo ? ` · ${esc(a.resumo)}` : ''}</td><td>${esc(MODULOS[a.modulo]?.curto || '—')}</td></tr>`).join('') || '<tr><td colspan="5" class="vazio">Nenhuma ação registrada ainda.</td></tr>'}
+  </tbody></table></div><p class="aviso">Registro automático das mudanças no ERP (clientes, vendas, financeiro, comunicação e dados da empresa).</p></div></section>`;
+}
+
 // Equipes do banco integrado: cada membro tem um login só e um nível em cada equipe de que participa.
 export const EQUIPES = {
   bk: { nome: 'BK Serviços & Sistemas', cor: '#E47800', niveis: { administrador: 'Administrador', escritor: 'Escritor', treinador: 'Treinador', financeiro: 'Financeiro', vendedor: 'Vendedor' } },
@@ -107,310 +238,13 @@ async function usuarios(box, recarregar) {
   });
 }
 
-// ---------------- Clientes ----------------
-async function clientes(box, recarregar, editando = null) {
-  const { data: lista, error } = await sb.from('cad_clientes').select('*').order('nome');
-  if (error) return falhou(error, 'carregar os clientes');
-  const c = editando ? lista.find((x) => x.id === editando) || {} : {};
-  box.innerHTML = `
-  <section class="perg moldura"><div class="faixa">${editando ? 'EDITAR CLIENTE' : 'NOVO CLIENTE'}</div><div class="corpo">
-    <form id="cli" style="display:flex;flex-direction:column;gap:12px">
-      <div class="linha">
-        <label class="campo" style="flex:2 1 220px">NOME<input name="nome" required maxlength="100" value="${esc(c.nome || '')}"></label>
-        <label class="campo">DISCORD<input name="discord" maxlength="60" value="${esc(c.discord || '')}" placeholder="usuario"></label>
-        <label class="campo">CONTATO<input name="contato" maxlength="100" value="${esc(c.contato || '')}"></label>
-      </div>
-      <div class="linha">
-        <label class="campo">SEGMENTO<input name="jogo" maxlength="60" value="${esc(c.jogo || '')}" placeholder="Comércio, entidade, evento…"></label>
-        <label class="campo">EMPRESA / PROJETO<input name="servidor" maxlength="80" value="${esc(c.servidor || '')}"></label>
-      </div>
-      <label class="campo">OBSERVAÇÕES<textarea name="observacoes" rows="2" maxlength="1000">${esc(c.observacoes || '')}</textarea></label>
-      <div style="display:flex;gap:10px;justify-content:flex-end">
-        ${editando ? '<button type="button" class="btn" id="cancelar">CANCELAR</button>' : ''}
-        <button class="btn principal">${editando ? 'SALVAR' : 'CADASTRAR'}</button>
-      </div>
-    </form>
-  </div></section>
-  <section class="perg moldura"><div class="faixa">CLIENTES (${lista.length})</div><div class="corpo">
-    <input id="busca" placeholder="Buscar por nome, Discord ou empresa…" style="max-width:360px" aria-label="Buscar cliente">
-    <div class="tabela-caixa"><table><thead><tr><th>NOME</th><th>DISCORD</th><th>SEGMENTO</th><th>EMPRESA</th><th>DESDE</th><th><span class="so-leitor">Ações</span></th></tr></thead><tbody>
-    ${lista.map((x) => `<tr data-busca="${esc(`${x.nome} ${x.discord || ''} ${x.servidor || ''}`.toLowerCase())}">
-      <td>${esc(x.nome)}</td><td>${esc(x.discord || '—')}</td><td>${esc(x.jogo || '—')}</td><td>${esc(x.servidor || '—')}</td><td>${dataBR(x.criado_em)}</td>
-      <td style="white-space:nowrap"><button class="btn" data-editar="${x.id}" style="min-height:30px">Editar</button>
-      <button class="btn perigo" data-excluir="${x.id}" style="min-height:30px">Excluir</button></td></tr>`).join('') || '<tr><td colspan="6" class="vazio">Nenhum cliente cadastrado.</td></tr>'}
-    </tbody></table></div>
-  </div></section>`;
-
-  aoEnviar(box.querySelector('#cli'), async (fd) => {
-    const reg = Object.fromEntries(['nome', 'discord', 'contato', 'jogo', 'servidor', 'observacoes'].map((k) => [k, String(fd.get(k) || '').trim() || null]));
-    if (!reg.nome) return aviso('Informe o nome.', true);
-    const { error: e } = editando ? await sb.from('cad_clientes').update(reg).eq('id', editando) : await sb.from('cad_clientes').insert(reg);
-    if (e) return falhou(e, 'salvar o cliente');
-    aviso(editando ? 'Cliente atualizado.' : 'Cliente cadastrado.');
-    clientes(box, recarregar);
-  });
-  box.querySelector('#cancelar')?.addEventListener('click', () => clientes(box, recarregar));
-  box.querySelector('#busca').oninput = (e) => {
-    const t = e.target.value.trim().toLowerCase();
-    box.querySelectorAll('tr[data-busca]').forEach((tr) => (tr.hidden = t && !tr.dataset.busca.includes(t)));
-  };
-  box.querySelectorAll('[data-editar]').forEach((b) => (b.onclick = () => { clientes(box, recarregar, Number(b.dataset.editar)); window.scrollTo({ top: 0, behavior: 'smooth' }); }));
-  box.querySelectorAll('[data-excluir]').forEach((b) => (b.onclick = async () => {
-    if (!confirm('Excluir este cliente? Textos e lançamentos ligados a ele ficam sem cliente.')) return;
-    const { error: e } = await sb.from('cad_clientes').delete().eq('id', Number(b.dataset.excluir));
-    if (e) return falhou(e, 'excluir');
-    clientes(box, recarregar);
-  }));
-}
-
-// ---------------- Permissões ----------------
-// ---------------- Todos os clientes (banco integrado: cada módulo na sua área, aqui só leitura) ----------------
-const COR_MODULO = { 'BK Serviços & Sistemas': '#E47800', 'BK Storyworks': '#8A5A00', 'BK WebBuilder': '#A85400', 'iLerta': '#E83B16' };
-async function todos(box) {
-  box.innerHTML = '<p class="vazio">Carregando os clientes de todos os módulos…</p>';
-  const { data, error } = await sb.rpc('todos_clientes');
-  if (error) { box.innerHTML = `<p class="aviso">Não foi possível listar: ${esc(error.message)}</p>`; return; }
-  const lista = data || [];
-  const modulos = [...new Set(lista.map((x) => x.modulo))].sort();
-  box.innerHTML = `
-  <section class="perg moldura"><div class="faixa">TODOS OS CLIENTES (${lista.length})</div><div class="corpo">
-    <p class="aviso">Clientes de todos os módulos da BK Serviços &amp; Sistemas. Cada sistema só enxerga os próprios; aqui é só leitura. Para editar, use o painel do módulo.</p>
-    <div class="linha" style="gap:10px;flex-wrap:wrap;margin:10px 0">
-      <input id="busca-todos" placeholder="Buscar por nome ou contato…" style="max-width:320px" aria-label="Buscar cliente">
-      <select id="filtro-modulo" aria-label="Filtrar por módulo" style="max-width:260px"><option value="">Todos os módulos</option>${modulos.map((m) => `<option>${esc(m)}</option>`).join('')}</select>
-    </div>
-    <div class="tabela-caixa"><table><thead><tr><th>MÓDULO</th><th>NOME</th><th>CONTATO</th><th>DETALHES</th><th>ORIGEM</th><th>DESDE</th></tr></thead><tbody>
-    ${lista.map((x) => `<tr data-modulo="${esc(x.modulo)}" data-busca="${esc(`${x.nome} ${x.contato || ''} ${x.detalhe || ''}`.toLowerCase())}">
-      <td><span class="selo" style="background:${COR_MODULO[x.modulo] || '#5E5850'}">${esc(x.modulo)}</span></td>
-      <td>${esc(x.nome)}</td><td>${esc(x.contato || '—')}</td><td>${esc(x.detalhe || '—')}</td><td>${esc(x.origem)}</td><td>${dataBR(x.criado_em)}</td></tr>`).join('') || '<tr><td colspan="6" class="vazio">Nenhum cliente em nenhum módulo ainda.</td></tr>'}
-    </tbody></table></div>
-  </div></section>`;
-  const filtrar = () => {
-    const q = box.querySelector('#busca-todos').value.trim().toLowerCase(), m = box.querySelector('#filtro-modulo').value;
-    box.querySelectorAll('tbody tr[data-modulo]').forEach((tr) => { tr.hidden = (m && tr.dataset.modulo !== m) || (q && !tr.dataset.busca.includes(q)); });
-  };
-  box.querySelector('#busca-todos').oninput = filtrar;
-  box.querySelector('#filtro-modulo').onchange = filtrar;
-}
-
-function permissoes(box) {
-  const desc = {
-    administrador: 'Tudo: áreas, usuários, clientes, IA e Designer.',
-    escritor: 'Só cria textos no Redator e vê os próprios textos.',
-    treinador: 'Treina pseudônimos em Referências e cria textos.',
-    financeiro: 'Só o Financeiro.',
-  };
-  box.innerHTML = `
-  <section class="perg moldura"><div class="faixa">QUEM ACESSA O QUÊ</div><div class="corpo"><div class="tabela-caixa"><table>
-    <thead><tr><th>NÍVEL</th>${Object.values(AREAS).map((a) => `<th style="text-align:center">${a.toUpperCase()}</th>`).join('')}<th>RESUMO</th></tr></thead><tbody>
-    ${Object.entries(NIVEIS).map(([k, n]) => `<tr><td><span class="selo" style="background:${COR_NIVEL[k]}">${n}</span></td>
-      ${Object.keys(AREAS).map((a) => `<td style="text-align:center" class="${ACESSO[a].includes(k) ? 'ok' : ''}">${ACESSO[a].includes(k) ? '✔' : '—'}</td>`).join('')}
-      <td>${desc[k]}</td></tr>`).join('')}
-  </tbody></table></div>
-  <p class="aviso">As permissões das áreas do sistema são fixas e conferidas também no banco. Botões novos criados no Designer têm níveis próprios.</p>
-  </div></section>`;
-}
-
-// ---------------- IA ----------------
-async function ia(box) {
-  let cfg;
-  try { cfg = await chamar('admin', { acao: 'ia_config_ler' }); } catch (e) { return aviso(e.message, true); }
-  const blocoProv = (p, nome, link, dica) => `
-    <fieldset class="perg" style="padding:14px;display:flex;flex-direction:column;gap:10px;border:1px solid #E6DED3">
-      <legend style="font-family:Montserrat,sans-serif;font-weight:700;padding:0 6px">${nome}</legend>
-      <label class="campo">CHAVE DE API ${cfg['chave_' + p] ? `<small>(salva: ${esc(cfg['chave_' + p])})</small>` : '<small>(nenhuma salva)</small>'}
-        <input type="password" id="chave-${p}" autocomplete="off" placeholder="${cfg['chave_' + p] ? 'Cole uma nova chave para trocar' : 'Cole a chave aqui'}"></label>
-      <div class="linha" style="align-items:flex-end">
-        <label class="campo" style="flex:2 1 240px">MODELO<select id="modelo-${p}"><option value="${esc(cfg['modelo_' + p])}">${cfg['modelo_' + p] ? esc(cfg['modelo_' + p]) : 'Automático (o app escolhe)'}</option></select></label>
-        <button type="button" class="btn" data-listar="${p}">BUSCAR MODELOS</button>
-      </div>
-      <p class="aviso" style="margin:0">${dica} Gere a chave em <a href="${link}" target="_blank" rel="noopener">${link.replace('https://', '')}</a>.</p>
-    </fieldset>`;
-  box.innerHTML = `
-  <section class="perg moldura"><div class="faixa">PROVEDOR DE IA</div><div class="corpo">
-    <div class="linha" role="radiogroup" aria-label="Provedor em uso">
-      ${[['gemini', 'Google Gemini (cota gratuita)'], ['anthropic', 'Anthropic Claude (pago por uso)']].map(([k, n]) => `<label class="chip" style="display:flex;gap:6px;align-items:center;padding:8px 14px"><input type="radio" name="prov" value="${k}" ${cfg.provedor === k ? 'checked' : ''}> ${n}</label>`).join('')}
-    </div>
-    <div class="colunas">
-      ${blocoProv('gemini', 'GOOGLE GEMINI', 'https://aistudio.google.com/apikey', 'Na cota gratuita, o Google pode usar o conteúdo enviado para melhorar os produtos dele: evite briefings sensíveis.')}
-      ${blocoProv('anthropic', 'ANTHROPIC CLAUDE', 'https://console.anthropic.com/settings/keys', 'Cobrança por uso no console da Anthropic.')}
-    </div>
-    <p class="aviso">As chaves ficam guardadas no banco, fora do site, e só as funções do servidor as leem. Aqui aparece só o final delas.</p>
-    <div style="display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap">
-      <button class="btn" id="testar">TESTAR A IA</button>
-      <button class="btn principal" id="salvar">SALVAR</button>
-    </div>
-    <div id="teste" class="aviso"></div>
-  </div></section>`;
-
-  box.querySelectorAll('[data-listar]').forEach((b) => (b.onclick = async () => {
-    const p = b.dataset.listar;
-    b.disabled = true;
-    try {
-      const chave = box.querySelector(`#chave-${p}`).value.trim();
-      if (chave) await chamar('admin', { acao: 'ia_config_salvar', [`chave_${p}`]: chave });
-      const { modelos, sugerido } = await chamar('ia', { acao: 'listar_modelos', provedor: p });
-      const atual = cfg['modelo_' + p];
-      box.querySelector(`#modelo-${p}`).innerHTML = `<option value="">Automático (sugerido: ${esc(sugerido || '—')})</option>` +
-        modelos.map((m) => `<option value="${esc(m)}" ${m === atual ? 'selected' : ''}>${esc(m)}</option>`).join('');
-      if (chave) { box.querySelector(`#chave-${p}`).value = ''; aviso('Chave salva.'); }
-      aviso(`${modelos.length} modelos encontrados.`);
-    } catch (e) { aviso(e.message, true); }
-    b.disabled = false;
-  }));
-
-  box.querySelector('#salvar').onclick = async (ev) => {
-    ev.target.disabled = true;
-    try {
-      const corpo = { acao: 'ia_config_salvar', provedor: box.querySelector('input[name="prov"]:checked').value };
-      for (const p of ['gemini', 'anthropic']) {
-        const chave = box.querySelector(`#chave-${p}`).value.trim();
-        if (chave) corpo[`chave_${p}`] = chave;
-        corpo[`modelo_${p}`] = box.querySelector(`#modelo-${p}`).value;
-      }
-      await chamar('admin', corpo);
-      aviso('Configuração da IA salva.');
-      ia(box);
-    } catch (e) { aviso(e.message, true); ev.target.disabled = false; }
-  };
-
-  box.querySelector('#testar').onclick = async (ev) => {
-    ev.target.disabled = true;
-    const out = box.querySelector('#teste');
-    out.textContent = 'Testando…';
-    try {
-      const r = await chamar('ia', { acao: 'testar' });
-      out.innerHTML = `<span class="ok">Funcionando.</span> ${esc(r.provedor)} · ${esc(r.modelo)}: “${esc(r.resposta)}”`;
-    } catch (e) { out.innerHTML = `<span class="ruim">${esc(e.message)}</span>`; }
-    ev.target.disabled = false;
-  };
-}
-
-// ---------------- Orçamentos (landing page) ----------------
-const STATUS_ORC = { novo: ['Novo', '#7A1F1F'], respondido: ['Respondido', '#23415E'], fechado: ['Fechado', '#2F5134'], arquivado: ['Arquivado', '#3A3A3A'] };
-let filtroOrc = 'abertos';
-
-async function orcamentos(box, recarregar) {
-  let cfg;
-  let consulta = sb.from('orcamentos').select('*').order('criado_em', { ascending: false }).limit(200);
-  if (filtroOrc === 'abertos') consulta = consulta.in('status', ['novo', 'respondido']);
-  else if (filtroOrc !== 'todos') consulta = consulta.eq('status', filtroOrc);
-  const [{ data: lista, error }, c] = await Promise.all([consulta, (estado.perfil?.nivel === 'vendedor' ? Promise.resolve({ erro: 'Só o administrador configura o aviso por e-mail.' }) : chamar('orcamento', { acao: 'config_ler' }).catch((e) => ({ erro: e.message })))]);
-  if (error) return falhou(error, 'carregar os orçamentos');
-  cfg = c;
-  const novos = lista.filter((o) => o.status === 'novo').length;
-
-  box.innerHTML = `
-  <section class="perg moldura"><div class="faixa">PEDIDOS DA LANDING PAGE${novos ? ` · ${novos} NOVO${novos > 1 ? 'S' : ''}` : ''}</div><div class="corpo">
-    <div class="linha" style="align-items:center">
-      <label class="campo" style="max-width:220px">MOSTRAR<select id="filtro-orc">
-        ${[['abertos', 'Novos e respondidos'], ['novo', 'Só novos'], ['fechado', 'Fechados'], ['arquivado', 'Arquivados'], ['todos', 'Todos']].map(([k, n]) => `<option value="${k}" ${k === filtroOrc ? 'selected' : ''}>${n}</option>`).join('')}
-      </select></label>
-    </div>
-    ${lista.length ? lista.map((o) => `
-      <details class="perg" style="padding:12px 16px;border:1px solid #E6DED3" data-id="${o.id}">
-        <summary style="cursor:pointer;display:flex;flex-wrap:wrap;gap:10px;align-items:center">
-          <span class="selo" style="background:${STATUS_ORC[o.status][1]}">${STATUS_ORC[o.status][0]}</span>
-          <strong>Nº ${o.id} · ${esc(o.nome)}</strong><span>${esc(o.servico)}</span>
-          <small style="margin-left:auto">${new Date(o.criado_em).toLocaleString('pt-BR')}${o.email_enviado ? '' : ' · <span class="ruim" title="' + esc(o.erro_email || '') + '">e-mail não enviado</span>'}</small>
-        </summary>
-        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px 18px;margin:12px 0">
-          <div><small>E-MAIL</small><br><a href="mailto:${esc(o.email)}?subject=${encodeURIComponent('Orçamento BK Serviços & Sistemas nº ' + o.id)}">${esc(o.email)}</a></div>
-          ${o.discord ? `<div><small>DISCORD</small><br>${esc(o.discord)}</div>` : ''}
-          ${o.whatsapp ? `<div><small>WHATSAPP</small><br>${esc(o.whatsapp)}</div>` : ''}
-          ${o.cenario ? `<div><small>CENÁRIO</small><br>${esc(o.cenario)}</div>` : ''}
-          ${o.servidor ? `<div><small>SERVIDOR / PROJETO</small><br>${esc(o.servidor)}</div>` : ''}
-          ${o.prazo ? `<div><small>PRAZO DESEJADO</small><br>${esc(o.prazo)}</div>` : ''}
-          ${o.adicionais?.length ? `<div><small>ADICIONAIS</small><br>${esc(o.adicionais.join(', '))}</div>` : ''}
-        </div>
-        <p class="garamond" style="white-space:pre-wrap;margin:0 0 12px">${esc(o.descricao)}</p>
-        <div class="linha" style="align-items:center">
-          ${Object.entries(STATUS_ORC).map(([k, [n]]) => `<button class="btn" data-status="${k}" ${k === o.status ? 'disabled' : ''} style="min-height:30px">${n}</button>`).join('')}
-          <button class="btn" data-cliente style="min-height:30px">Cadastrar como cliente</button>
-          <button class="btn perigo" data-apagar style="min-height:30px;margin-left:auto">Excluir</button>
-        </div>
-      </details>`).join('') : '<div class="vazio">Nenhum pedido aqui.</div>'}
-  </div></section>
-
-  <section class="perg moldura"><div class="faixa">PARA ONDE VAI O AVISO</div><div class="corpo">
-    ${cfg.erro ? `<p class="ruim">${esc(cfg.erro)}</p>` : `
-    <div class="linha" style="align-items:flex-end">
-      <label class="campo" style="flex:2 1 260px">E-MAIL QUE RECEBE OS ORÇAMENTOS<input type="email" id="orc-destino" value="${esc(cfg.destino)}" maxlength="200"></label>
-      <label class="campo">SERVIÇO DE ENVIO<select id="orc-provedor">
-        <option value="brevo" ${cfg.provedor === 'brevo' ? 'selected' : ''}>Brevo (grátis, 300/dia)</option>
-        <option value="resend" ${cfg.provedor === 'resend' ? 'selected' : ''}>Resend (grátis, 100/dia)</option>
-      </select></label>
-    </div>
-    <div class="colunas">
-      <fieldset class="perg" style="padding:14px;border:1px solid #E6DED3;display:flex;flex-direction:column;gap:10px">
-        <legend style="font-family:Montserrat,sans-serif;font-weight:700;padding:0 6px">BREVO</legend>
-        <label class="campo">CHAVE DE API ${cfg.chave_brevo ? `<small>(salva: ${esc(cfg.chave_brevo)})</small>` : '<small>(nenhuma salva)</small>'}<input type="password" id="orc-chave-brevo" autocomplete="off" placeholder="xkeysib-…"></label>
-        <label class="campo">REMETENTE VERIFICADO NO BREVO<input type="email" id="orc-remetente" value="${esc(cfg.remetente)}"></label>
-        <p class="aviso" style="margin:0">Crie a chave em app.brevo.com → <em>SMTP &amp; API → API Keys</em> e verifique o remetente em <em>Senders, Domains &amp; Dedicated IPs</em>.</p>
-      </fieldset>
-      <fieldset class="perg" style="padding:14px;border:1px solid #E6DED3;display:flex;flex-direction:column;gap:10px">
-        <legend style="font-family:Montserrat,sans-serif;font-weight:700;padding:0 6px">RESEND</legend>
-        <label class="campo">CHAVE DE API ${cfg.chave_resend ? `<small>(salva: ${esc(cfg.chave_resend)})</small>` : '<small>(nenhuma salva)</small>'}<input type="password" id="orc-chave-resend" autocomplete="off" placeholder="re_…"></label>
-        <label class="campo">REMETENTE<input type="email" id="orc-remetente-resend" value="${esc(cfg.remetente_resend)}"></label>
-        <p class="aviso" style="margin:0">Sem domínio próprio, o Resend só entrega no e-mail da conta dele. Para outro destino, verifique um domínio.</p>
-      </fieldset>
-    </div>
-    <p class="aviso">Mesmo se o e-mail falhar, todo pedido fica guardado aqui. A pessoa que pediu aparece como "responder para", então é só responder o e-mail.</p>
-    <div style="display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap">
-      <button class="btn" id="orc-testar">ENVIAR E-MAIL DE TESTE</button>
-      <button class="btn principal" id="orc-salvar">SALVAR</button>
-    </div>`}
-  </div></section>`;
-
-  box.querySelector('#filtro-orc').onchange = (e) => { filtroOrc = e.target.value; orcamentos(box, recarregar); };
-  box.querySelectorAll('details[data-id]').forEach((d) => {
-    const id = Number(d.dataset.id), o = lista.find((x) => x.id === id);
-    d.querySelectorAll('[data-status]').forEach((b) => (b.onclick = async () => {
-      const { error: e } = await sb.from('orcamentos').update({ status: b.dataset.status }).eq('id', id);
-      if (e) return falhou(e, 'mudar a situação');
-      orcamentos(box, recarregar);
-    }));
-    d.querySelector('[data-cliente]').onclick = async () => {
-      const { error: e } = await sb.from('cad_clientes').insert({ nome: o.nome, discord: o.discord, contato: [o.email, o.whatsapp].filter(Boolean).join(' · '), jogo: o.cenario, servidor: o.servidor, observacoes: `Veio do orçamento nº ${o.id} (${o.servico}).` });
-      if (e) return falhou(e, 'cadastrar o cliente');
-      aviso('Cliente cadastrado.');
-    };
-    d.querySelector('[data-apagar]').onclick = async () => {
-      if (!confirm(`Excluir o pedido nº ${id}?`)) return;
-      const { error: e } = await sb.from('orcamentos').delete().eq('id', id);
-      if (e) return falhou(e, 'excluir');
-      orcamentos(box, recarregar);
-    };
-  });
-  if (cfg.erro) return;
-
-  const salvar = async () => {
-    const corpo = { acao: 'config_salvar', destino: box.querySelector('#orc-destino').value.trim(), provedor: box.querySelector('#orc-provedor').value,
-      remetente: box.querySelector('#orc-remetente').value.trim(), remetente_resend: box.querySelector('#orc-remetente-resend').value.trim() };
-    for (const p of ['brevo', 'resend']) { const v = box.querySelector(`#orc-chave-${p}`).value.trim(); if (v) corpo[`chave_${p}`] = v; }
-    await chamar('orcamento', corpo);
-  };
-  const btSalvarOrc = box.querySelector('#orc-salvar');
-  if (btSalvarOrc) btSalvarOrc.onclick = async (ev) => {
-    ev.target.disabled = true;
-    try { await salvar(); aviso('Configuração salva.'); orcamentos(box, recarregar); } catch (e) { aviso(e.message, true); ev.target.disabled = false; }
-  };
-  const btTestarOrc = box.querySelector('#orc-testar');
-  if (btTestarOrc) btTestarOrc.onclick = async (ev) => {
-    ev.target.disabled = true;
-    try { await salvar(); const r = await chamar('orcamento', { acao: 'testar' }); aviso(`E-mail de teste enviado para ${r.para}. Confira a caixa de entrada e o spam.`); }
-    catch (e) { aviso(e.message, true); }
-    ev.target.disabled = false;
-  };
-}
-
-// ---------------- Domínio do site (exige o autenticador BK Serviços) ----------------
 const IPS_GITHUB = ['185.199.108.153', '185.199.109.153', '185.199.110.153', '185.199.111.153'];
 
+let moduloDominio = 'bk';
 async function dominio(box) {
-  box.innerHTML = '<div class="vazio">Consultando o GitHub…</div>';
+  box.innerHTML = `<div>${seletorConfig('mod-dom', moduloDominio)}</div><div class="vazio">Consultando o GitHub…</div>`;
   let d;
-  try { d = await chamar('admin', { acao: 'dominio_ler' }); } catch (e) { return aviso(e.message, true); }
+  try { d = await chamar('admin', { acao: 'dominio_ler', modulo: moduloDominio }); } catch (e) { return aviso(e.message, true); }
   const p = d.pages;
   const atual = p?.dominio || '';
   const enderecoAtual = atual ? `${p.https_obrigatorio ? 'https' : 'http'}://${atual}/` : `https://${d.padrao}/`;
@@ -419,7 +253,8 @@ async function dominio(box) {
   const cert = CERT[p?.certificado] || (p?.certificado ? [p.certificado, 'alerta'] : null);
 
   box.innerHTML = `
-  <section class="perg moldura"><div class="faixa">ENDEREÇO ATUAL DO SITE</div><div class="corpo">
+  <div>${seletorConfig('mod-dom', moduloDominio)}</div>
+  <section class="perg moldura"><div class="faixa">ENDEREÇO ATUAL DO SITE · ${esc(MODS_CONFIG[moduloDominio].toUpperCase())}</div><div class="corpo">
     <p style="margin:0;font-size:18px"><a href="${esc(enderecoAtual)}" target="_blank" rel="noopener" style="color:var(--tinta)">${esc(enderecoAtual)}</a></p>
     ${atual ? `<div class="linha" style="align-items:center">
         <span class="selo" style="background:#23415E">Domínio próprio</span>
@@ -468,6 +303,7 @@ async function dominio(box) {
     } catch (e) { aviso(e.message, true); bt.disabled = false; }
   };
 
+  box.querySelector('#mod-dom').onchange = (e) => { moduloDominio = e.target.value; dominio(box); };
   box.querySelector('#dom-atualizar').onclick = () => dominio(box);
   box.querySelector('#dom-trocar').onclick = (ev) => {
     const novo = box.querySelector('#dom-novo').value.trim().toLowerCase().replace(/^https?:\/\//, '').replace(/\/.*$/, '');
@@ -478,20 +314,20 @@ async function dominio(box) {
     if (novo === atual) return aviso('Esse já é o domínio atual.', true);
     if (raiz(novo) && !confirm(`Confirme que os 4 registros A já foram criados no DNS de ${novo}. Continuar?`)) return;
     protegido(ev.currentTarget, `Trocar o domínio do site para ${novo}.`, async () => {
-      await chamar('admin', { acao: 'dominio_trocar', dominio: novo, token: token || undefined });
+      await chamar('admin', { acao: 'dominio_trocar', modulo: moduloDominio, dominio: novo, token: token || undefined });
       aviso(`Domínio trocado para ${novo}. Quando o DNS propagar, ative o HTTPS.`);
     });
   };
   box.querySelector('#dom-remover')?.addEventListener('click', (ev) => {
     if (!confirm(`Remover ${atual} e voltar para ${d.padrao}?`)) return;
     protegido(ev.currentTarget, `Remover o domínio ${atual} e voltar ao endereço padrão.`, async () => {
-      await chamar('admin', { acao: 'dominio_trocar', dominio: '' });
+      await chamar('admin', { acao: 'dominio_trocar', modulo: moduloDominio, dominio: '' });
       aviso('O site voltou para o endereço padrão.');
     });
   });
   box.querySelector('#dom-https')?.addEventListener('click', (ev) => {
     protegido(ev.currentTarget, `Ativar o HTTPS em ${atual}.`, async () => {
-      await chamar('admin', { acao: 'dominio_https' });
+      await chamar('admin', { acao: 'dominio_https', modulo: moduloDominio });
       aviso('HTTPS ativado.');
     });
   });
