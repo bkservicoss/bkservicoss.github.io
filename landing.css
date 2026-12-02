@@ -202,10 +202,10 @@ p{margin:0}
 .ficha a{text-decoration-color:var(--laranja);text-underline-offset:4px}
 
 /* rodapé */
-footer{background:var(--grafite);color:var(--branco);border-top:1px solid var(--linhad);padding:clamp(56px,8vw,100px) max(5vw,18px) 30px}
-footer .wrap{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:40px;align-items:center}
+footer{background:var(--grafite);color:var(--branco);border-top:1px solid var(--linhad);padding:clamp(40px,6vw,64px) max(5vw,18px) 30px}
+footer .wrap{display:grid;grid-template-columns:minmax(0,1fr);gap:28px;align-items:center}
 footer h2{font-size:clamp(38px,6vw,80px);margin-bottom:28px}
-footer .logo{width:min(100%,360px);justify-self:end}
+footer .logo{width:min(100%,300px);justify-self:start}
 .pe{grid-column:1/-1;display:flex;justify-content:space-between;gap:24px;flex-wrap:wrap;margin-top:40px;padding-top:22px;border-top:1px solid var(--linhad);color:var(--mutd);font-size:14px}
 .pe nav{display:flex;gap:20px;flex-wrap:wrap}
 .pe a{text-decoration:none}.pe a:hover{color:var(--branco)}
