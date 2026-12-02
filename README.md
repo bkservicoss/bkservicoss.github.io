@@ -186,6 +186,7 @@ bkservicoss.github.io/
 │   ├── og-bkservicoss.jpg      Prévia do link (1200 × 630) no WhatsApp e nas redes
 │   └── simbolo_bk.webp         Símbolo do cabeçalho e ícone da aba
 ├── bkwebbuilder-site/          Redireciona o endereço antigo da BK WebBuilder para bkservicoss.com.br/bkwebbuilder/
+├── bkstoryworks-site/          Redireciona o endereço antigo da BK Storyworks para bkstoryworks.com.br
 ├── ferramentas/divulgacao.py   Grava a prévia do WhatsApp no index.html (cópia igual nos sites da Storyworks e da WebBuilder)
 ├── equipe/                     Área da Equipe (JS puro)
 │   ├── index.html, app.js      Página e rotas

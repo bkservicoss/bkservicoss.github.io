@@ -8,6 +8,7 @@ Site oficial da **BK Serviços & Sistemas** (antes BK Serviços, Produção & Co
 - Dono: Paulo Victor Leite, jornalista e analista de sistemas.
 
 ## Mapa
+- `bkstoryworks-site/` só redireciona o endereço antigo da Storyworks (`/bkstoryworks-site/` e `/bkstoryworks-site/mesa/`) para `https://bkstoryworks.com.br` (repositório público `bkservicoss/bkstoryworks`; código no privado `bkservicoss/bkstoryworks-app`).
 - `bkwebbuilder-site/` só redireciona o endereço antigo (`/bkwebbuilder-site/...`) para `/bkwebbuilder/...`. A BK WebBuilder fica em `bkservicoss.com.br/bkwebbuilder/` (repositório público `bkservicoss/bkwebbuilder`; o código está no privado `bkservicoss/bkwebbuilder-app`).
 - `index.html`: cabeçalho, `#pagina` (conteúdo editável pelo Construtor) e rodapé. Carrega `landing.css` e `landing.js` (módulo).
 - `landing.css`: estilos do site. `landing.js`: WhatsApp, sistemas, eventos, montagem na rolagem, contadores, serviços sob orçamento e pedido de orçamento; lê `site_publicado` (slugs `inicio` e `pacotes`) quando o banco está configurado.
