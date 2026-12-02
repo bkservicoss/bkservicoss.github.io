@@ -147,6 +147,9 @@ const BLOCOS = [
   { id: 'passos', label: 'Passo a passo', category: 'Peças da BK', content: '<ol class="passos"><li><div class="n">1</div><h3>Primeiro</h3><p>Descrição curta.</p></li><li><div class="n">2</div><h3>Segundo</h3><p>Descrição curta.</p></li><li><div class="n">3</div><h3>Terceiro</h3><p>Descrição curta.</p></li></ol>' },
   { id: 'chips', label: 'Selos (chips)', category: 'Peças da BK', content: '<div class="chips"><span>Selo um</span><span>Selo dois</span><span>Selo três</span></div>' },
   { id: 'faixa', label: 'Faixa em loop', category: 'Peças da BK', content: '<div class="faixa"><div><span>Palavra</span><span>Outra palavra</span><span>Mais uma</span><span>Palavra</span><span>Outra palavra</span><span>Mais uma</span></div></div>' },
+  { id: 'app-cartao', label: 'Cartão de sistema (com logo)', category: 'Peças da BK', content: '<article class="app"><div class="vis logo" style="background:#FFFFFF"><img src="/assets/simbolo_bk.webp" alt="Logo do sistema"></div><div class="corpo"><div class="meta"><span>Tipo do sistema</span><span>2026</span></div><h3>Nome do sistema</h3><p>O que o sistema faz, em uma ou duas frases.</p><div class="tags"><span>Tecnologia</span><span>Outra</span></div></div></article>' },
+  { id: 'app-grade', label: 'Grade de sistemas', category: 'Peças da BK', content: '<div class="apps"><article class="app"><div class="vis logo" style="background:#FFFFFF"><img src="/assets/simbolo_bk.webp" alt="Logo do sistema"></div><div class="corpo"><div class="meta"><span>Tipo</span><span>2026</span></div><h3>Sistema um</h3><p>Descrição curta.</p><div class="tags"><span>Tag</span></div></div></article><article class="app"><div class="vis logo" style="background:#F5F1EB"><img src="/assets/simbolo_bk.webp" alt="Logo do sistema"></div><div class="corpo"><div class="meta"><span>Tipo</span><span>2026</span></div><h3>Sistema dois</h3><p>Descrição curta.</p><div class="tags"><span>Tag</span></div></div></article></div>' },
+  { id: 'evento', label: 'Evento (linha)', category: 'Peças da BK', content: '<div class="evento"><div class="quando">00/00<small>2026</small></div><div><h3>Nome do evento</h3><p>Local, cidade/UF</p></div><p class="papel">O que a BK fez no evento.</p></div>' },
   { id: 'numero', label: 'Números (contadores)', category: 'Peças da BK', content: '<section class="band numeros"><div class="wrap"><div><b data-n="100">0</b><span>legenda do número</span></div><div><b data-n="20">0</b><span>outra legenda</span></div></div></section>' },
 ];
 
@@ -201,7 +204,7 @@ async function modoVisual(box) {
     assetManager: {
       upload: false,
       uploadFile: enviarImagens,
-      assets: [`${RAIZ}assets/logo_bk_completo.webp`, `${RAIZ}assets/simbolo_bk.webp`],
+      assets: [`${RAIZ}assets/logo_bk_completo.webp`, `${RAIZ}assets/simbolo_bk.webp`, ...['ilerta', 'bkwebbuilder', 'bkstoryworks', 'dfast', 'bkeventos'].map((n) => `${RAIZ}assets/apps/${n}.webp`)],
     },
     parser: { optionsHtml: { allowScripts: false, allowUnsafeAttr: false, allowUnsafeAttrValue: false } },
   });

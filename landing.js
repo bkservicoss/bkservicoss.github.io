@@ -74,7 +74,8 @@ function iniciarListas() {
   document.querySelectorAll('[data-zap]').forEach((a) => { a.href = linkZap(); a.target = '_blank'; a.rel = 'noopener'; });
 
   const apps = $('#apps');
-  if (apps) apps.innerHTML = APPS.map((a) => `
+  // os cartões ficam no HTML (editáveis no Construtor); APPS só entra se a lista estiver vazia
+  if (apps && !apps.children.length) apps.innerHTML = APPS.map((a) => `
     <article class="app${a.premio ? ' premio' : ''}">
       ${a.logo
         ? `<div class="vis logo" style="--cor:${a.cor}"><img src="${a.logo}" alt="${esc(a.alt || `Logo ${a.nome}`)}" loading="lazy" decoding="async"></div>`
@@ -88,7 +89,7 @@ function iniciarListas() {
     </article>`).join('');
 
   const eventos = $('#lista-eventos');
-  if (eventos) eventos.innerHTML = EVENTOS.map((e) => `
+  if (eventos && !eventos.children.length) eventos.innerHTML = EVENTOS.map((e) => `
     <div class="evento${e.prox ? ' prox' : ''}">
       <div class="quando">${esc(e.q)}${e.a ? `<small>${esc(e.a)}${e.prox ? ', venha conhecer a BK' : ''}</small>` : ''}</div>
       <div><h3>${esc(e.nome)}</h3><p>${esc(e.local)}</p></div>

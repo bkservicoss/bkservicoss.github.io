@@ -84,6 +84,7 @@ O **ERP central** da BK Serviços & Sistemas, no visual da BK (laranja e grafite
 - Redator e Referências saíram da Área da Equipe e continuam na Mesa da Storyworks.
 - Banco: tabelas `equipe.clientes`, `interacoes`, `tarefas`, `oportunidades`, `propostas`, `servicos`, `metas`, `titulos`, `categorias_fin`, `campanhas`, `posts`, `modelos_mensagem`, `avisos`, `empresa`, `auditoria` e `acesso_areas` (migração `009_erp_central.sql`). O acesso por área e módulo é conferido no banco pela função `equipe.pode(area, modulo)`.
 - O Construtor edita o conteúdo de `#pagina` do `index.html` (o cabeçalho e o rodapé ficam no código) e os serviços sob orçamento. Rascunho em `site_rascunho`, no ar em `site_publicado`, histórico em `site_versoes`. Todo HTML/CSS passa por `sanitizar.js`.
+- Os cartões de Sistemas e a lista de Eventos estão no HTML, então no Construtor dá para clicar em cada caixa, trocar nomes, textos, logos e cores, duplicar (ícone de copiar na barra da caixa) ou apagar. Blocos novos em *Peças da BK*: **Cartão de sistema (com logo)**, **Grade de sistemas** e **Evento (linha)**; os logos dos apps já aparecem na galeria de imagens.
 - O cabeçalho tem o botão **Área da equipe** (cadeado âmbar, ao lado de *Pedir orçamento*), como na BK Storyworks; no celular aparece só o cadeado. O rodapé também leva para `equipe/`.
 - Prévia de compartilhamento: `assets/og-bkservicoss.jpg` (1200 × 630) e as tags `og:`/`twitter:` do `index.html`, sempre com o endereço completo `https://bkservicoss.com.br/...`. O WhatsApp guarda a prévia em cache; para ver a nova, mande o link com um `?v=2` no fim.
 - Ações sensíveis pedem o autenticador (2FA). No aplicativo, a entrada aparece como `BK Serviços & Sistemas · Equipe`.
@@ -113,8 +114,8 @@ Pelo navegador, sem instalar nada:
 
 | O que mudar | Onde fica |
 |---|---|
-| Sistemas | `APPS` em `landing.js` (com `logo`, o cartão mostra o logo do app de `assets/apps/` sobre a cor `cor`; sem `logo`, usa a ilustração `vis`) |
-| Eventos | `EVENTOS` em `landing.js` |
+| Sistemas | Cartões no próprio HTML de `#apps` (editáveis no Construtor: troque nome, texto, logo e cor, duplique ou apague cartões; bloco *Cartão de sistema*). `APPS` em `landing.js` só entra se a lista estiver vazia |
+| Eventos | Linhas no próprio HTML de `#lista-eventos` (editáveis no Construtor; bloco *Evento (linha)*). `EVENTOS` em `landing.js` só entra se a lista estiver vazia |
 | Número e mensagem do WhatsApp | `ZAP_NUMERO` e `ZAP_MENSAGEM` em `landing.js` |
 | Serviços sob orçamento (padrão) | `pacotes-padrao.js`, ou pelo Construtor, aba *Pacotes* |
 | Textos das seções | HTML dentro de `#pagina` no `index.html`, ou pelo Construtor |
