@@ -15,7 +15,7 @@ export const rede = (id) => ICONES_REDES.find((r) => r.id === id) || ICONES_REDE
 /** HTML do botão social (modelo "FALE AGORA por WhatsApp"). */
 export function botaoSocialHTML(id = 'whatsapp', linha1 = 'Fale agora', linha2) {
   const r = rede(id);
-  const zap = r.id === 'whatsapp' ? ' data-zap' : '';
+  const zap = r.id === 'whatsapp' ? ' data-zap data-whatsapp="Olá! Vim pelo site."' : ''; // data-zap: sites da BK; data-whatsapp: sites do WebBuilder
   return `<a class="bk-social" data-rede="${r.id}"${zap} href="${r.href}" style="background-color:${r.cor};color:#FFFFFF">`
     + `<span class="bk-social-ico" style="color:${r.cor}">${svgRede(r)}</span>`
     + `<span class="bk-social-txt"><b>${linha1}</b><small>${linha2 || `por ${r.nome}`}</small></span></a>`;
@@ -196,7 +196,7 @@ export function extrasBK(ed, { aviso = () => {}, marcarSujo = () => {} } = {}) {
         const at = s.getAttributes();
         const linkPadrao = !at.href || at.href === antiga.href || ICONES_REDES.some((x) => x.href === at.href);
         s.addAttributes({ 'data-rede': r.id, ...(linkPadrao ? { href: r.href } : {}) });
-        if (r.id === 'whatsapp') s.addAttributes({ 'data-zap': '' }); else s.removeAttributes('data-zap');
+        if (r.id === 'whatsapp') s.addAttributes({ 'data-zap': '', 'data-whatsapp': 'Olá! Vim pelo site.' }); else s.removeAttributes(['data-zap', 'data-whatsapp']);
         s.addStyle({ 'background-color': r.cor });
         const small = s.find('.bk-social-txt small')[0];
         if (small && /^\s*por\s/i.test(small.getEl()?.textContent || '')) small.components(`por ${r.nome}`);
