@@ -84,7 +84,16 @@ O **ERP central** da BK Serviços & Sistemas, no visual da BK (laranja e grafite
 - Redator e Referências saíram da Área da Equipe e continuam na Mesa da Storyworks.
 - Banco: tabelas `equipe.clientes`, `interacoes`, `tarefas`, `oportunidades`, `propostas`, `servicos`, `metas`, `titulos`, `categorias_fin`, `campanhas`, `posts`, `modelos_mensagem`, `avisos`, `empresa`, `auditoria` e `acesso_areas` (migração `009_erp_central.sql`). O acesso por área e módulo é conferido no banco pela função `equipe.pode(area, modulo)`.
 - O Construtor edita o conteúdo de `#pagina` do `index.html` (o cabeçalho e o rodapé ficam no código) e os serviços sob orçamento. Rascunho em `site_rascunho`, no ar em `site_publicado`, histórico em `site_versoes`. Todo HTML/CSS passa por `sanitizar.js`.
-- Os cartões de Sistemas e a lista de Eventos estão no HTML, então no Construtor dá para clicar em cada caixa, trocar nomes, textos, logos e cores, duplicar (ícone de copiar na barra da caixa) ou apagar. Blocos novos em *Peças da BK*: **Cartão de sistema (com logo)**, **Grade de sistemas** e **Evento (linha)**; os logos dos apps já aparecem na galeria de imagens.
+- **Construtor profissional** (modo Visual): toda a página é feita de caixas editáveis.
+  | Recurso | Como usar |
+  |---|---|
+  | Editar textos e imagens | Clique duas vezes no texto ou na imagem (a galeria já traz os logos dos apps e as imagens enviadas) |
+  | Adicionar cartão | Selecione a grade (Sistemas, Serviços, Eventos, Passos, Selos, Etiquetas, Colunas, Perguntas, Galeria, Números) e clique em **+ Cartão** na barra laranja: entra uma cópia do último cartão |
+  | Remover, duplicar, mover | Barra da caixa selecionada: ▲ ▼ (mudar a ordem), seta (caixa de fora), ⠿ (arrastar), copiar e lixeira. Seções também sobem e descem |
+  | Camadas | Aba *Camadas* lista tudo com nomes em português (Seção · Sobre a BK, Grade de sistemas, Cartão de sistema…) |
+  | Pacotes | Aparecem na prévia do editor; clique duas vezes neles para abrir a aba PACOTES (criar, remover e ordenar categorias e pacotes) |
+  | Salvar | **Ctrl+S** salva o rascunho; o editor também salva sozinho a cada 2 minutos quando há mudança. O site só muda ao **Publicar** |
+  | Blocos | *Básicos*, *Estrutura*, *Seções prontas* (Chamada em faixa laranja, Imagem + texto, Perguntas frequentes, Galeria) e *Peças da BK* (Cartão de sistema, Grade de sistemas, Evento, Cartões de serviço, Passo a passo, Selos, Faixa em loop, Números) |
 - O cabeçalho tem o botão **Área da equipe** (cadeado âmbar, ao lado de *Pedir orçamento*), como na BK Storyworks; no celular aparece só o cadeado. O rodapé também leva para `equipe/`.
 - Prévia de compartilhamento: `assets/og-bkservicoss.jpg` (1200 × 630) e as tags `og:`/`twitter:` do `index.html`, sempre com o endereço completo `https://bkservicoss.com.br/...`. O WhatsApp guarda a prévia em cache; para ver a nova, mande o link com um `?v=2` no fim.
 - Ações sensíveis pedem o autenticador (2FA). No aplicativo, a entrada aparece como `BK Serviços & Sistemas · Equipe`.

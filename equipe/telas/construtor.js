@@ -19,7 +19,7 @@ let origem = '';            // de onde veio o conteúdo carregado
 const marcarSujo = (v = true) => { window.bksConstrutorSujo = v; const s = document.getElementById('cs-estado'); if (s) s.textContent = v ? 'Alterações não salvas' : s.dataset.salvo || ''; };
 
 // ---------- endereços: no editor as imagens precisam do endereço completo; no banco ficam relativos ----------
-const absolutizar = (html) => String(html || '').replace(/(\s(?:src|href|poster)=")(?!https?:|#|mailto:|tel:|data:|\/\/)([^"]+)"/gi, (_, a, url) => `${a}${RAIZ}${url}"`);
+const absolutizar = (html) => String(html || '').replace(/(\s(?:src|href|poster)=")(?!https?:|#|mailto:|tel:|data:|\/)([^"]+)"/gi, (_, a, url) => `${a}${RAIZ}${url}"`);
 const relativizar = (txt) => String(txt || '').split(RAIZ).join('');
 
 function carregarScript(src) {
@@ -150,8 +150,98 @@ const BLOCOS = [
   { id: 'app-cartao', label: 'Cartão de sistema (com logo)', category: 'Peças da BK', content: '<article class="app"><div class="vis logo" style="background:#FFFFFF"><img src="/assets/simbolo_bk.webp" alt="Logo do sistema"></div><div class="corpo"><div class="meta"><span>Tipo do sistema</span><span>2026</span></div><h3>Nome do sistema</h3><p>O que o sistema faz, em uma ou duas frases.</p><div class="tags"><span>Tecnologia</span><span>Outra</span></div></div></article>' },
   { id: 'app-grade', label: 'Grade de sistemas', category: 'Peças da BK', content: '<div class="apps"><article class="app"><div class="vis logo" style="background:#FFFFFF"><img src="/assets/simbolo_bk.webp" alt="Logo do sistema"></div><div class="corpo"><div class="meta"><span>Tipo</span><span>2026</span></div><h3>Sistema um</h3><p>Descrição curta.</p><div class="tags"><span>Tag</span></div></div></article><article class="app"><div class="vis logo" style="background:#F5F1EB"><img src="/assets/simbolo_bk.webp" alt="Logo do sistema"></div><div class="corpo"><div class="meta"><span>Tipo</span><span>2026</span></div><h3>Sistema dois</h3><p>Descrição curta.</p><div class="tags"><span>Tag</span></div></div></article></div>' },
   { id: 'evento', label: 'Evento (linha)', category: 'Peças da BK', content: '<div class="evento"><div class="quando">00/00<small>2026</small></div><div><h3>Nome do evento</h3><p>Local, cidade/UF</p></div><p class="papel">O que a BK fez no evento.</p></div>' },
+  { id: 'cta', label: 'Chamada (faixa laranja)', category: 'Seções prontas', content: '<section class="band bk-cta"><div class="wrap"><h2>Vamos tirar sua ideia <span>do papel?</span></h2><p class="lead">Conte o que você precisa e a gente responde com um orçamento sob medida.</p><a href="#contato" class="btn" data-zap>Chamar no WhatsApp</a></div></section>' },
+  { id: 'imagem-texto', label: 'Imagem + texto', category: 'Seções prontas', content: '<section class="band branco"><div class="wrap bk-midia"><img src="/assets/logo_bk_completo.webp" alt="Descreva a imagem"><div><p class="chapeu">Chapéu</p><h2>Título <span>em destaque.</span></h2><p class="lead">Texto de apoio. Clique duas vezes para editar.</p><a href="#orcamento" class="btn lar">Pedir orçamento</a></div></div></section>' },
+  { id: 'faq', label: 'Perguntas frequentes', category: 'Seções prontas', content: '<section class="band"><div class="wrap"><p class="chapeu">Dúvidas</p><h2>Perguntas <span>frequentes.</span></h2><div class="bk-faq"><details><summary>Escreva a pergunta aqui</summary><p>Escreva a resposta aqui.</p></details><details><summary>Outra pergunta</summary><p>Outra resposta.</p></details></div></div></section>' },
+  { id: 'galeria', label: 'Galeria de imagens', category: 'Seções prontas', content: '<div class="bk-galeria"><img src="/assets/simbolo_bk.webp" alt="Imagem 1"><img src="/assets/simbolo_bk.webp" alt="Imagem 2"><img src="/assets/simbolo_bk.webp" alt="Imagem 3"></div>' },
+  { id: 'espaco', label: 'Espaço', category: 'Estrutura', content: '<div class="bk-espaco"></div>' },
   { id: 'numero', label: 'Números (contadores)', category: 'Peças da BK', content: '<section class="band numeros"><div class="wrap"><div><b data-n="100">0</b><span>legenda do número</span></div><div><b data-n="20">0</b><span>outra legenda</span></div></div></section>' },
 ];
+
+// ---------- grades e cartões: nomes em português, + Adicionar cartão, subir/descer ----------
+const GRADES = [
+  { sel: '.apps', nome: 'Grade de sistemas', filho: 'Cartão de sistema', bloco: 'app-cartao' },
+  { sel: '.frentes', nome: 'Grade de serviços', filho: 'Cartão de serviço' },
+  { sel: '.eventos', nome: 'Lista de eventos', filho: 'Evento', bloco: 'evento' },
+  { sel: '.passos', nome: 'Passo a passo', filho: 'Passo' },
+  { sel: '.chips', nome: 'Selos', filho: 'Selo' },
+  { sel: '.tags', nome: 'Etiquetas', filho: 'Etiqueta' },
+  { sel: '.bk-colunas', nome: 'Colunas', filho: 'Coluna' },
+  { sel: '.bk-faq', nome: 'Perguntas frequentes', filho: 'Pergunta' },
+  { sel: '.bk-galeria', nome: 'Galeria', filho: 'Imagem da galeria' },
+  { sel: '.numeros > .wrap', nome: 'Números', filho: 'Número' },
+];
+const grade = (el) => el && el.nodeType === 1 && GRADES.find((g) => el.matches(g.sel));
+const ico = (d) => `<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:middle">${d}</svg>`;
+const ICO = { mais: ico('<path d="M12 5v14M5 12h14"/>'), cima: ico('<path d="m6 15 6-6 6 6"/>'), baixo: ico('<path d="m6 9 6 6 6-6"/>'), pai: ico('<path d="M12 19V5M5 12l7-7 7 7"/>'), copiar: ico('<rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/>'), lixo: ico('<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>') };
+const BARRA_BASE = [
+  { label: ICO.pai, command: 'core:component-exit', attributes: { title: 'Selecionar a caixa de fora' } },
+  { label: '⠿', command: 'tlb-move', attributes: { title: 'Arrastar para outro lugar' } },
+  { label: ICO.copiar, command: 'tlb-clone', attributes: { title: 'Duplicar' } },
+  { label: ICO.lixo, command: 'tlb-delete', attributes: { title: 'Remover' } },
+];
+
+function tiposBK(ed) {
+  const mover = (passo) => (e) => {
+    const c = e.getSelected(); const p = c?.parent(); if (!p) return;
+    const i = c.index(), j = i + passo;
+    if (j < 0 || j >= p.components().length) return;
+    p.components().remove(c, { temporary: true });
+    p.components().add(c, { at: j });
+    e.select(c);
+  };
+  ed.Commands.add('bk:subir', { run: mover(-1) });
+  ed.Commands.add('bk:descer', { run: mover(1) });
+  ed.Commands.add('bk:adicionar', { run(e) {
+    const g = e.getSelected(); if (!g) return;
+    const filhos = g.components();
+    let novo;
+    if (filhos.length) novo = filhos.add(filhos.at(filhos.length - 1).clone());
+    else {
+      const info = GRADES.find((x) => g.getEl()?.matches(x.sel));
+      const bloco = info?.bloco && e.Blocks.get(info.bloco);
+      if (!bloco) return aviso('Arraste um bloco para dentro desta grade.', true);
+      novo = filhos.add(bloco.get('content'));
+      novo = Array.isArray(novo) ? novo[0] : novo;
+    }
+    e.select(novo);
+    aviso('Cartão adicionado. Clique duas vezes nos textos para editar.');
+  } });
+
+  ed.DomComponents.addType('bk-grade', {
+    isComponent: (el) => { const g = grade(el); return g ? { type: 'bk-grade', name: g.nome } : false; },
+    model: {
+      init() {
+        this.set('toolbar', [{ label: `${ICO.mais} Cartão`, command: 'bk:adicionar', attributes: { title: 'Adicionar mais um cartão igual ao último', class: 'bk-tlb-texto' } }, ...BARRA_BASE]);
+      },
+    },
+  });
+  ed.DomComponents.addType('bk-secao', {
+    isComponent: (el) => {
+      if (!el || el.tagName !== 'SECTION') return false;
+      const t = (el.querySelector('.chapeu')?.textContent || el.getAttribute('aria-label') || el.id || '').trim();
+      return { type: 'bk-secao', name: `Seção${t ? ` · ${t.slice(0, 40)}` : ''}` };
+    },
+    model: { init() { this.set('toolbar', [{ label: ICO.cima, command: 'bk:subir', attributes: { title: 'Subir a seção' } }, { label: ICO.baixo, command: 'bk:descer', attributes: { title: 'Descer a seção' } }, ...BARRA_BASE]); } },
+  });
+  // cartões (filhos diretos de uma grade): ganham nome e os botões de mover, sem perder o tipo (texto, imagem…)
+  ed.on('component:selected', (c) => {
+    const pai = c.parent(); const g = pai && grade(pai.getEl());
+    if (!g) return;
+    if (!c.get('name')) c.set('name', g.filho);
+    c.set('toolbar', [{ label: ICO.cima, command: 'bk:subir', attributes: { title: 'Mover para antes' } }, { label: ICO.baixo, command: 'bk:descer', attributes: { title: 'Mover para depois' } }, ...BARRA_BASE]);
+  });
+}
+
+// prévia dos pacotes dentro do editor (os pacotes se editam na aba PACOTES)
+function previaPacotes(doc) {
+  const cats = pacotes?.categorias || [];
+  const abas = doc.getElementById('abas'), cartas = doc.getElementById('cartas');
+  if (!cats.length || !abas || !cartas) return;
+  abas.innerHTML = cats.map((c, i) => `<button type="button" aria-selected="${i === 0}">${esc(c.nome)}</button>`).join('');
+  cartas.innerHTML = cats[0].itens.map((p) => `<article class="carta${p.destaque ? ' destaque' : ''}">${p.tag ? `<span class="tag">${esc(p.tag)}</span>` : ''}<h3>${esc(p.nome)}</h3>${(p.det || []).length ? `<div class="detalhes">${p.det.map((d) => `<span>${esc(d)}</span>`).join('')}</div>` : ''}<p>${esc(p.desc)}</p><span class="btn pedir">Pedir orçamento</span></article>`).join('')
+    + '<p class="bk-dica-pacotes">Os cartões dos pacotes se editam na aba PACOTES (clique duas vezes aqui para abrir).</p>';
+}
 
 const CSS_EDITOR = `
   #cartas:empty::before, #abas:empty::before, #lista-adicionais:empty::before, #chk-adicionais:empty::before {
@@ -162,10 +252,11 @@ const CSS_EDITOR = `
   #abas:empty::before { content: 'Abas das categorias de pacotes (automáticas)'; }
   #lista-adicionais:empty::before, #chk-adicionais:empty::before { content: 'Adicionais (vêm da aba PACOTES)'; }
   .revelar { opacity: 1 !important; transform: none !important; }
+  .bk-dica-pacotes { grid-column: 1 / -1; margin: 6px 0 0; padding: 10px 14px; border: 2px dashed #A85400; border-radius: 10px; color: #A85400; font: 600 13px Inter, sans-serif; text-align: center; background: rgba(255,255,255,.5); }
   .camada { opacity: 1 !important; transform: none !important; }
 `;
 
-async function modoVisual(box) {
+async function modoVisual(box, alvoTela) {
   box.innerHTML = `
   <div class="cs-ferramentas">
     <button class="btn" data-cmd="desfazer" title="Desfazer (Ctrl+Z)">↶ Desfazer</button>
@@ -175,7 +266,7 @@ async function modoVisual(box) {
     <span class="cs-sep"></span>
     <button class="btn" data-cmd="contornos" title="Mostrar o contorno dos blocos">▢ Contornos</button>
     <button class="btn" data-cmd="previa" title="Ver sem as ferramentas">👁 Prévia</button>
-    <span class="aviso" style="margin-left:auto">Arraste os blocos da direita para a página. Clique duas vezes em um texto para editar.</span>
+    <span class="aviso" style="margin-left:auto">Arraste blocos da direita. Clique duas vezes para editar textos e imagens. Selecione uma grade e use <b>+ Cartão</b> para adicionar; <b>Ctrl+S</b> salva o rascunho.</span>
   </div>
   <div id="cs-gjs" class="cs-gjs"><div class="vazio">Carregando o editor visual…</div></div>`;
   try {
@@ -193,6 +284,7 @@ async function modoVisual(box) {
     components: absolutizar(htmlAtual),
     style: absolutizar(cssAtual),
     storageManager: false,
+    plugins: [tiposBK],
     i18n: { locale: 'pt', detectLocale: false, messages: { pt } },
     canvas: { styles: [FONTES, `${RAIZ}landing.css`] },
     deviceManager: { devices: [
@@ -223,9 +315,17 @@ async function modoVisual(box) {
     }
     editor.runCommand('core:open-blocks');
     editor.Panels.getButton('views', 'open-blocks')?.set('active', true);
+    previaPacotes(doc);
+    doc.addEventListener('dblclick', (ev) => { if (ev.target.closest('#cartas, #abas')) trocarModo(alvoTela, 'pacotes'); });
     marcarSujo(false);
     listarImagens();
   });
+  editor.on('component:update', () => previaPacotes(editor.Canvas.getDocument()));
+  // Ctrl+S salva o rascunho (no editor e no painel)
+  editor.Keymaps.add('bk:salvar', '⌘+s, ctrl+s', (ed, s, opts) => { opts?.event?.preventDefault(); salvarRascunho(true).catch((e) => aviso(e.message, true)); }, { prevent: true });
+  // salva sozinho a cada 2 minutos, se houver mudança
+  clearInterval(window.bksAutoSalvar);
+  window.bksAutoSalvar = setInterval(() => { if (window.bksConstrutorSujo && editor) salvarRascunho(false).catch(() => {}); }, 120000);
   editor.on('update', () => marcarSujo(true));
 
   box.querySelectorAll('[data-device]').forEach((b) => (b.onclick = () => editor.setDevice(b.dataset.device)));

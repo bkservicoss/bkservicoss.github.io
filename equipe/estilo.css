@@ -126,6 +126,8 @@ tr.clicavel { cursor: pointer; } tr.clicavel:hover td { background: var(--cartao
 .gjs-block { width: 44%; min-height: 70px; padding: 8px 4px; font-size: 11px; }
 .gjs-block-label { font-family: Inter, sans-serif; }
 .gjs-pn-btn.cs-bt-texto { width: auto; padding: 4px 8px; font: 600 11px Inter, sans-serif; letter-spacing: .02em; }
+.gjs-toolbar-item.bk-tlb-texto, .gjs-toolbar-item[title^="Adicionar mais"] { width: auto; padding: 0 8px; font: 700 11px Inter, sans-serif; white-space: nowrap; background: #E47800; color: #1A1A1A; }
+.gjs-toolbar-item svg { pointer-events: none; }
 .gjs-pn-views { border-bottom: 2px solid #E47800; }
 .gjs-pn-views .gjs-pn-buttons { flex-wrap: wrap; justify-content: flex-start; gap: 2px; }
 .gjs-pn-views-container { padding-top: 70px; }
