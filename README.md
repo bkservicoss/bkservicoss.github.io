@@ -54,7 +54,7 @@ HTML, CSS e JavaScript puros no GitHub Pages, com Área da Equipe (Supabase) par
 
 | Seção | Conteúdo |
 |---|---|
-| Hero | "Serviços, sistemas e soluções tecnológicas." e um vídeo que se monta com a rolagem, numa moldura de cinema: duas películas (`.pelicula` com `.fita` e `.rolo`) rolando da direita para a esquerda com as frentes da BK. No Construtor, a película fica parada e é uma grade (*Película*): dá para editar, adicionar ou remover quadros (cada palavra aparece duas vezes para o rolo emendar sem corte) |
+| Hero | "Serviços, sistemas e soluções tecnológicas." e um vídeo que se monta com a rolagem, numa moldura de cinema: duas películas (`.pelicula` com `.fita` e `.rolo`) rolando da direita para a esquerda, em tons neutros (grafite e branco translúcido); só os quadros ímpares mostram palavra, os pares ficam lisos para a faixa não cansar a vista. No Construtor, a película fica parada e é uma grade (*Película*): dá para editar, adicionar ou remover quadros (cada palavra aparece duas vezes para o rolo emendar sem corte) |
 | Faixa | Veículos e marcos em loop: Record News ES, BandNews FM ES, RedeTV ES, TV Faesa, Prêmio 2014 |
 | Sobre a BK | Apresentação institucional e os cinco diferenciais |
 | Quatro frentes | Audiovisual, eventos e ao vivo, comunicação e jornalismo, sistemas e tecnologia |
