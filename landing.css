@@ -205,7 +205,7 @@ p{margin:0}
 footer{background:var(--grafite);color:var(--branco);border-top:1px solid var(--linhad);padding:clamp(40px,6vw,64px) max(5vw,18px) 30px}
 footer .wrap{display:grid;grid-template-columns:minmax(0,1fr);gap:28px;align-items:center}
 footer h2{font-size:clamp(38px,6vw,80px);margin-bottom:28px}
-footer .logo{width:min(100%,300px);justify-self:start}
+footer .logo{width:min(100%,300px);justify-self:center}
 .pe{grid-column:1/-1;display:flex;justify-content:space-between;gap:24px;flex-wrap:wrap;margin-top:40px;padding-top:22px;border-top:1px solid var(--linhad);color:var(--mutd);font-size:14px}
 .pe nav{display:flex;gap:20px;flex-wrap:wrap}
 .pe a{text-decoration:none}.pe a:hover{color:var(--branco)}
@@ -222,7 +222,7 @@ footer .logo{width:min(100%,300px);justify-self:start}
  .palco{position:relative;height:auto;grid-template-columns:minmax(0,1fr);padding-top:140px;padding-bottom:96px}
  .pilha{height:560px}
  .biko .wrap,.contato .wrap,.apps,footer .wrap{grid-template-columns:minmax(0,1fr)}
- footer .logo{justify-self:start;width:300px}
+ footer .logo{justify-self:center;width:min(100%,300px)}
  .evento{grid-template-columns:minmax(0,1fr);gap:8px}
  .c1{margin-left:-20px}.c2{margin-left:20px}.c4{margin-left:80px}
 }

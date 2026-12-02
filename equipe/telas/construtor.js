@@ -172,6 +172,7 @@ const GRADES = [
   { sel: '.bk-galeria', nome: 'Galeria', filho: 'Imagem da galeria' },
   { sel: '.numeros > .wrap', nome: 'Números', filho: 'Número' },
   { sel: '.rolo', nome: 'Película (faixa de cinema)', filho: 'Quadro da película' },
+  { sel: 'footer .pe nav', nome: 'Links do rodapé', filho: 'Link do rodapé' },
 ];
 const grade = (el) => el && el.nodeType === 1 && GRADES.find((g) => el.matches(g.sel));
 const ico = (d) => `<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:middle">${d}</svg>`;
@@ -269,6 +270,7 @@ function tiposBK(ed) {
   });
   ed.DomComponents.addType('bk-secao', {
     isComponent: (el) => {
+      if (el && el.tagName === 'FOOTER') return { type: 'bk-secao', name: 'Rodapé' };
       if (!el || el.tagName !== 'SECTION') return false;
       const t = (el.querySelector('.chapeu')?.textContent || el.getAttribute('aria-label') || el.id || '').trim();
       return { type: 'bk-secao', name: `Seção${t ? ` · ${t.slice(0, 40)}` : ''}` };
