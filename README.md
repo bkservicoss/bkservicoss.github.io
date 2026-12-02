@@ -175,6 +175,7 @@ bkservicoss.github.io/
 │   ├── apps/                   Logos do iLerta, WebBuilder, Storyworks, dFAST e BK Eventos (seção Sistemas)
 │   ├── og-bkservicoss.jpg      Prévia do link (1200 × 630) no WhatsApp e nas redes
 │   └── simbolo_bk.webp         Símbolo do cabeçalho e ícone da aba
+├── bkwebbuilder-site/          Redireciona o endereço antigo da BK WebBuilder para bkservicoss.com.br/bkwebbuilder/
 ├── equipe/                     Área da Equipe (JS puro)
 │   ├── index.html, app.js      Página e rotas
 │   ├── nucleo.js, config.js    Supabase (só chave pública) e níveis de acesso

@@ -23,7 +23,7 @@ const final = (chave?: string) => (chave ? `••••${chave.slice(-4)}` : ""
 const SITES: Record<string, { area: string; repo: string; padrao: string }> = {
   bk: { area: "equipe", repo: "bkservicoss/bkservicoss.github.io", padrao: "bkservicoss.github.io" },
   storyworks: { area: "storyworks", repo: "bkservicoss/bkstoryworks-site", padrao: "bkservicoss.github.io/bkstoryworks-site" },
-  webbuilder: { area: "webbuilder", repo: "bkservicoss/bkwebbuilder-site", padrao: "bkservicoss.github.io/bkwebbuilder-site" },
+  webbuilder: { area: "webbuilder", repo: "bkservicoss/bkwebbuilder", padrao: "bkservicoss.com.br/bkwebbuilder" },
 };
 function site(modulo: unknown) {
   const s = SITES[String(modulo || "bk")];

@@ -6,7 +6,7 @@ import { checar } from './comum.js';
 const PAINEIS = {
   bk: { painel: '#/inicio', site: 'https://bkservicoss.github.io/', texto: 'Comunicação, audiovisual, eventos e sistemas sob medida.' },
   storyworks: { painel: 'https://bkstoryworks.com.br/mesa/', site: 'https://bkstoryworks.com.br/', texto: 'Roteiros audiovisuais, textos sob encomenda e lore de Roleplay. Mesa de Escrita com Redator e Referências.' },
-  webbuilder: { painel: 'https://bkservicoss.github.io/bkwebbuilder-site/painel/', site: 'https://bkservicoss.github.io/bkwebbuilder-site/', texto: 'Construtor de sites para empresas e pequenos comércios, com modelos e cobranças.' },
+  webbuilder: { painel: 'https://bkservicoss.com.br/bkwebbuilder/painel/', site: 'https://bkservicoss.com.br/bkwebbuilder/', texto: 'Construtor de sites para empresas e pequenos comércios, com modelos e cobranças.' },
   ilerta: { painel: null, site: null, texto: 'Alertas programados de lojas locais para clientes por perto. Área em migração para o banco integrado.' },
 };
 

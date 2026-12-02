@@ -303,7 +303,7 @@ create table if not exists equipe.empresa (
 insert into equipe.empresa (modulo, dados) values
   ('bk', '{"nome_fantasia": "BK Serviços & Sistemas", "slogan": "Serviços, Sistemas e Soluções Tecnológicas", "atendimento": "Grande Vitória/ES, presencial e remoto", "whatsapp": "(27) 99807-5772", "email": "bkservicoss@gmail.com", "site": "https://bkservicoss.github.io"}'),
   ('storyworks', '{"nome_fantasia": "BK Storyworks", "slogan": "Histórias que movem pessoas.", "site": "https://bkstoryworks.com.br"}'),
-  ('webbuilder', '{"nome_fantasia": "BK WebBuilder", "slogan": "O Construtor da BK Serviços & Sistemas", "site": "https://bkservicoss.github.io/bkwebbuilder-site/"}'),
+  ('webbuilder', '{"nome_fantasia": "BK WebBuilder", "slogan": "O Construtor da BK Serviços & Sistemas", "site": "https://bkservicoss.com.br/bkwebbuilder/"}'),
   ('ilerta', '{"nome_fantasia": "iLerta", "slogan": "Seu alerta inteligente."}')
 on conflict (modulo) do nothing;
 
