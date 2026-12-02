@@ -85,6 +85,7 @@ O **ERP central** da BK Serviços & Sistemas, no visual da BK (laranja e grafite
 - Banco: tabelas `equipe.clientes`, `interacoes`, `tarefas`, `oportunidades`, `propostas`, `servicos`, `metas`, `titulos`, `categorias_fin`, `campanhas`, `posts`, `modelos_mensagem`, `avisos`, `empresa`, `auditoria` e `acesso_areas` (migração `009_erp_central.sql`). O acesso por área e módulo é conferido no banco pela função `equipe.pode(area, modulo)`.
 - O Construtor edita o conteúdo de `#pagina` do `index.html` (o cabeçalho e o rodapé ficam no código) e os serviços sob orçamento. Rascunho em `site_rascunho`, no ar em `site_publicado`, histórico em `site_versoes`. Todo HTML/CSS passa por `sanitizar.js`.
 - O cabeçalho tem o botão **Área da equipe** (cadeado âmbar, ao lado de *Pedir orçamento*), como na BK Storyworks; no celular aparece só o cadeado. O rodapé também leva para `equipe/`.
+- Prévia de compartilhamento: `assets/og-bkservicoss.jpg` (1200 × 630) e as tags `og:`/`twitter:` do `index.html`, sempre com o endereço completo `https://bkservicoss.com.br/...`. O WhatsApp guarda a prévia em cache; para ver a nova, mande o link com um `?v=2` no fim.
 - Ações sensíveis pedem o autenticador (2FA). No aplicativo, a entrada aparece como `BK Serviços & Sistemas · Equipe`.
 
 ## Identidade visual
@@ -159,6 +160,7 @@ bkservicoss.github.io/
 │   ├── logo_bk_completo.webp   Logo completo (SERVIÇOS & SISTEMAS) do rodapé
 │   ├── logo_bk_completo.png    Logo usado neste README e na prévia de compartilhamento
 │   ├── logo_bk_servicos_sistemas_fundo_branco.png  Logo em fundo branco (2000 px)
+│   ├── og-bkservicoss.jpg      Prévia do link (1200 × 630) no WhatsApp e nas redes
 │   └── simbolo_bk.webp         Símbolo do cabeçalho e ícone da aba
 ├── equipe/                     Área da Equipe (JS puro)
 │   ├── index.html, app.js      Página e rotas
