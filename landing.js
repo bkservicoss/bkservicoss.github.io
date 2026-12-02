@@ -27,7 +27,7 @@ const APPS = [
   { nome: 'dFAST', tipo: 'Bot de Discord', ano: '2026', cor: '#5865F2', logo: 'assets/apps/dfast.webp',
     txt: 'Monta um servidor completo por modelo, com cargos, canais, permissões e atendimento por tickets, com um único comando.', tags: ['Python', 'Discord'] },
   { nome: 'App de gestão da Semana de C&T', tipo: 'Gestão de eventos', ano: '2013 e 2014', premio: true,
-    cor: 'radial-gradient(ellipse 70% 90% at 50% 50%,rgba(228,120,0,.28),transparent 70%),#1A1A1A', logo: 'assets/apps/bkeventos.webp', alt: 'Logo BK Eventos',
+    cor: '#FFFFFF', logo: 'assets/apps/bkeventos.webp', alt: 'Logo BK Eventos',
     txt: 'Sistema de gestão da Semana da Ciência, Tecnologia e Inovação de São Mateus. Venceu o Prêmio Inovação Tecnológica e foi apresentado no Latinoware 2014.', tags: ['Gestão de feiras', 'Latinoware 2014'] },
 ];
 

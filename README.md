@@ -161,7 +161,6 @@ bkservicoss.github.io/
 │   ├── logo_bk_completo.png    Logo usado neste README e na imagem de prévia
 │   ├── logo_bk_servicos_sistemas_fundo_branco.png  Logo em fundo branco (2000 px)
 │   ├── apps/                   Logos do iLerta, WebBuilder, Storyworks, dFAST e BK Eventos (seção Sistemas)
-│   │                           (bkeventos.webp é uma assinatura provisória em Montserrat; trocar pelo logo oficial quando houver)
 │   ├── og-bkservicoss.jpg      Prévia do link (1200 × 630) no WhatsApp e nas redes
 │   └── simbolo_bk.webp         Símbolo do cabeçalho e ícone da aba
 ├── equipe/                     Área da Equipe (JS puro)
