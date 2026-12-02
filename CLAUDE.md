@@ -1,6 +1,6 @@
 # CLAUDE.md: site da BK Serviços & Sistemas
 
-Site oficial da **BK Serviços & Sistemas** (antes BK Serviços, Produção & Comunicação), publicado pelo GitHub Pages (branch `main`, pasta raiz) hoje em https://bkservicoss.github.io. Domínio contratado: **bkservicoss.com.br** (Registro.br); o `CNAME` só entra depois do DNS apontado, senão o site sai do ar.
+Site oficial da **BK Serviços & Sistemas** (antes BK Serviços, Produção & Comunicação), publicado pelo GitHub Pages (branch `main`, pasta raiz) hoje em https://bkservicoss.github.io. Domínio contratado: **bkservicoss.com.br** (Registro.br); DNS apontado e `CNAME` no ar desde 02/12/2026 (não apagar o arquivo).
 
 ## Como o dono trabalha
 - **Não instala nada no computador.** Edições pelo navegador no GitHub ou por aqui; o Pages publica sozinho.

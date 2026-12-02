@@ -47,7 +47,7 @@ HTML, CSS e JavaScript puros no GitHub Pages, com Área da Equipe (Supabase) par
 | Página completa (hero até rodapé) e versão para celular | Pronta |
 | Serviços sob orçamento e formulário de pedido | Prontos, gravando na área `equipe` do banco integrado (função `equipe-orcamento`) |
 | Área da Equipe (`/equipe/`) | Ligada ao banco integrado; falta expor a área `equipe` na Data API e criar o primeiro administrador |
-| Domínio `bkservicoss.com.br` | Falta apontar o DNS no Registro.br e ligar em *Settings → Pages* |
+| Domínio `bkservicoss.com.br` | DNS apontado e domínio ligado no Pages (arquivo `CNAME`); falta só ativar o HTTPS quando o certificado sair |
 | Banco Supabase | Banco integrado *BK Serviços & Sistemas* (`nmrxdymgxqlgrgeizgso`), área `equipe` |
 
 ## Seções do site
