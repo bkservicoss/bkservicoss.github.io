@@ -92,6 +92,9 @@ O **ERP central** da BK Serviços & Sistemas, no visual da BK (laranja e grafite
   | Remover, duplicar, mover | Barra da caixa selecionada: ▲ ▼ (mudar a ordem), seta (caixa de fora), ⠿ (arrastar), copiar e lixeira. Seções também sobem e descem |
   | Cartão como grupo | O 1º clique em qualquer parte de um cartão seleciona o **cartão inteiro** (para arrastar com ⠿, mover com ▲ ▼ ou duplicar); o 2º clique seleciona a parte (texto, imagem); clique duplo edita |
   | Ordenar | Com a grade selecionada, **⇅ Ordenar** abre a lista dos cartões: arraste ou use ▲ ▼ e clique em *Aplicar a ordem* |
+  | Cores | Selecione qualquer caixa ou botão e clique em **🎨** na barra: cor do **fundo** e do **texto** (paleta da marca, verde do WhatsApp e outras, ou *Outra cor*). Em botões, a borda acompanha o fundo |
+  | Cor de uma palavra | Clique duas vezes no texto, **grife** a palavra e use o **A sublinhado** da barra de texto (cor) ou o **A com fundo** (marca-texto). *Sem cor* tira a pintura |
+  | Botão de rede social | Bloco *Botão de rede social* (modelo "FALE AGORA por WhatsApp"): textos editáveis com clique duplo, cores pelo 🎨 e **Rede** para trocar o ícone pelo acervo (WhatsApp, Instagram, Facebook, YouTube, TikTok, X, LinkedIn, Threads, Telegram, Discord, Spotify, Twitch, Pinterest, Gmail, Google Maps, Pix, E-mail, Telefone, Site). O link fica em *Atributos* |
   | Camadas | Aba *Camadas* lista tudo com nomes em português (Seção · Sobre a BK, Grade de sistemas, Cartão de sistema…) |
   | Pacotes | Aparecem na prévia do editor; clique duas vezes neles para abrir a aba PACOTES (criar, remover e ordenar categorias e pacotes) |
   | Salvar | **Ctrl+S** salva o rascunho; o editor também salva sozinho a cada 2 minutos quando há mudança. O site só muda ao **Publicar** |
