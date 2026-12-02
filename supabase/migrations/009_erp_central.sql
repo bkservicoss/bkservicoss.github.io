@@ -511,7 +511,7 @@ end;
 $$;
 
 -- ---------------- botões do Início ----------------
-delete from equipe.caminhos where sistema and destino in ('redator', 'referencias');
+update equipe.caminhos set ativo = false where sistema and destino in ('redator', 'referencias');
 update equipe.caminhos set ordem = 30, niveis = array['administrador','financeiro'],
   descricao = 'Contas a pagar e a receber, fluxo de caixa, DRE gerencial e receitas dos módulos.' where sistema and destino = 'financeiro';
 update equipe.caminhos set ordem = 70, niveis = array['administrador'],
