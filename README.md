@@ -59,7 +59,7 @@ HTML, CSS e JavaScript puros no GitHub Pages, com Área da Equipe (Supabase) par
 | Sobre a BK | Apresentação institucional e os cinco diferenciais |
 | Quatro frentes | Audiovisual, eventos e ao vivo, comunicação e jornalismo, sistemas e tecnologia |
 | Como funciona | Processo em quatro passos |
-| Sistemas | iLerta, BK WebBuilder, BK Storyworks, dFAST e BK Eventos (premiado na Semana de C&T). Os cartões com site (Storyworks e WebBuilder) são clicáveis e abrem o site em nova aba |
+| Sistemas | iLerta, BK WebBuilder, BK Storyworks, dFAST e BK Eventos (premiado na Semana de C&T). Todos os cartões são clicáveis e abrem o site do sistema em nova aba (Storyworks em bkstoryworks.com.br; WebBuilder, iLerta, dFAST e BK Eventos em bkservicoss.com.br/bkwebbuilder/, /ilerta/, /dfast/ e /bkeventos/) |
 | Números | Contadores animados |
 | Eventos | Headscon XP 2026, Pokémon Arena 2026, Anime Dark e Semanas de C&T |
 | Serviços sob orçamento (`#pacotes`) | Abas por frente e cartões de serviço, **sem preços** (editáveis no Construtor) |
