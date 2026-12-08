@@ -1,6 +1,6 @@
 // wFAST: bots de respostas rápidas para WhatsApp (API oficial da Meta).
 // Conversas (atendimento pela equipe), Bots (textos, horário, IA e conexão) e Respostas (menu e palavras-chave).
-// As tabelas ficam na área wfast do banco e aparecem aqui pelas visões equipe.wfast_*. Ações que precisam do token
+// Subárea da BK: as tabelas ficam na área equipe com o prefixo wfast_ (migração 011). Ações que precisam do token
 // da Meta (salvar, testar, responder) passam pela função wfast-painel: o token nunca chega ao navegador.
 import { sb, esc, aviso, dataBR, membros, nomeMembro } from '../nucleo.js';
 import { moldar, janela, val, checar } from './comum.js';
@@ -13,7 +13,7 @@ let aba = 'conversas';
 let botSel = '';
 let timer = null;
 
-/** Chama a função wfast-painel (fica na área wfast, por isso não usa chamar() do núcleo). */
+/** Chama a função wfast-painel (publicada pelo wfast-app com o prefixo wfast-, por isso não usa chamar() do núcleo). */
 async function painel(corpo) {
   const { data, error } = await sb.functions.invoke('wfast-painel', { body: corpo });
   if (error) {
@@ -37,7 +37,11 @@ export async function mostrar(alvo) {
     abas: { conversas: 'CONVERSAS', bots: 'BOTS', respostas: 'RESPOSTAS' }, aba,
     aoTrocar: (a) => { aba = a; mostrar(alvo); },
   });
-  const bots = checar(await sb.from('wfast_bots').select('*').order('nome'));
+  const [lista, comToken] = await Promise.all([
+    sb.from('wfast_bots').select('*').order('nome').then(checar),
+    sb.rpc('wfast_com_token').then(checar),
+  ]);
+  const bots = lista.map((b) => ({ ...b, tem_token: (comToken || []).includes(b.id) }));
   if (botSel && !bots.some((b) => b.id === botSel)) botSel = '';
   await ({ conversas, bots: abaBots, respostas })[aba](caixa, bots, () => mostrar(alvo));
 }
