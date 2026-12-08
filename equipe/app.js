@@ -9,8 +9,9 @@ import * as modulos from './telas/modulos.js';
 import * as financeiro from './telas/financeiro.js';
 import * as administrativo from './telas/administrativo.js';
 import * as designer from './telas/designer.js';
+import * as wfast from './telas/wfast.js';
 
-const TELAS = { inicio, vendas, clientes, financeiro, comunicacao, modulos, administrativo, designer };
+const TELAS = { inicio, vendas, clientes, financeiro, comunicacao, modulos, wfast, administrativo, designer };
 const raiz = document.getElementById('raiz');
 
 function moldura(rota) {

@@ -24,7 +24,7 @@ export async function mostrar(alvo) {
 async function permissoes(box, recarregar) {
   const { data } = await sb.from('acesso_areas').select('*');
   const tem = (area, nivel) => (data || []).some((r) => r.area === area && r.nivel === nivel);
-  const areas = ['vendas', 'clientes', 'financeiro', 'comunicacao', 'modulos'];
+  const areas = ['vendas', 'clientes', 'financeiro', 'comunicacao', 'modulos', 'wfast'];
   box.innerHTML = `
   <section class="perg moldura"><div class="faixa">QUEM ACESSA O QUÊ</div><div class="corpo"><div class="tabela-caixa"><table>
     <thead><tr><th>NÍVEL (em qualquer equipe)</th>${areas.map((a) => `<th style="text-align:center">${esc(AREAS[a].toUpperCase())}</th>`).join('')}<th style="text-align:center">ADMINISTRATIVO E DESIGNER</th></tr></thead><tbody>
@@ -32,7 +32,7 @@ async function permissoes(box, recarregar) {
       ${areas.map((a) => `<td style="text-align:center"><input type="checkbox" data-area="${a}" data-nivel="${k}" ${tem(a, k) ? 'checked' : ''} ${k === 'administrador' ? 'disabled' : ''} aria-label="${n} em ${AREAS[a]}"></td>`).join('')}
       <td style="text-align:center">${k === 'administrador' ? '✔ <small class="sub">só o da BK</small>' : '—'}</td></tr>`).join('')}
   </tbody></table></div>
-  <p class="aviso">Cada pessoa vê a área nos módulos em que tem um nível marcado aqui. Ex.: Vendedor na Storyworks vê Vendas só da Storyworks. O administrador da BK vê tudo. As regras valem também no banco.</p>
+  <p class="aviso">Cada pessoa vê a área nos módulos em que tem um nível marcado aqui. Ex.: Vendedor na Storyworks vê Vendas só da Storyworks. O wFAST vale para quem tem o nível marcado na equipe BK. O administrador da BK vê tudo. As regras valem também no banco.</p>
   </div></section>`;
   box.querySelectorAll('input[data-area]').forEach((cb) => (cb.onchange = async () => {
     const reg = { area: cb.dataset.area, nivel: cb.dataset.nivel };

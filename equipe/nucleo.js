@@ -10,13 +10,14 @@ export const sb = !configurado ? null : createClient(SUPABASE_URL, SUPABASE_CHAV
 export const estado = { perfil: null, textos: {}, caminhos: [], membros: null };
 
 // ERP central: as áreas e os módulos de cada uma vêm do banco (equipe.meu_acesso), conforme as equipes da pessoa.
-export const AREAS = { vendas: 'Vendas', clientes: 'Clientes', financeiro: 'Financeiro', comunicacao: 'Comunicação', modulos: 'Módulos', administrativo: 'Administrativo', designer: 'Designer' };
+export const AREAS = { vendas: 'Vendas', clientes: 'Clientes', financeiro: 'Financeiro', comunicacao: 'Comunicação', modulos: 'Módulos', wfast: 'wFAST', administrativo: 'Administrativo', designer: 'Designer' };
 export const ACESSO = {
   vendas: ['administrador', 'vendedor'],
   clientes: ['administrador', 'vendedor', 'financeiro'],
   financeiro: ['administrador', 'financeiro'],
   comunicacao: ['administrador', 'vendedor', 'escritor', 'treinador', 'desenvolvedor', 'modelista'],
   modulos: ['administrador', 'vendedor', 'financeiro', 'escritor', 'treinador', 'desenvolvedor', 'modelista'],
+  wfast: ['administrador', 'vendedor', 'desenvolvedor'],
   administrativo: ['administrador'],
   designer: ['administrador'],
 };

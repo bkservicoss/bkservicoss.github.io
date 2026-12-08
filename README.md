@@ -78,6 +78,7 @@ O **ERP central** da BK Serviços & Sistemas, no visual da BK (laranja e grafite
 | Financeiro | Painel com previsão de 7, 30 e 90 dias, contas a receber e a pagar (parcelas, recorrência mensal, baixa, cancelamento, estorno), fluxo de caixa de 12 meses, DRE gerencial por mês e plano de contas. Soma as vendas da loja da Storyworks e as cobranças pagas do WebBuilder | Administrador e Financeiro |
 | Comunicação | Calendário editorial por canal e situação, banco de ideias, campanhas com período, orçamento e resultado, modelos de mensagem para WhatsApp e e-mail, **link de divulgação** de cada site (prévia do WhatsApp), mural de avisos | Administrador, Vendedor, Escritor, Treinador, Desenvolvedor e Modelista |
 | Módulos | Um cartão por módulo (Storyworks, WebBuilder, iLerta, BK) com indicadores e atalhos para o painel e o site de cada um | Todos os membros |
+| wFAST | Bots de respostas rápidas para WhatsApp (API oficial da Meta): **Conversas** (as que esperam a equipe no topo, histórico, resposta pelo número do bot, devolver ao bot, encerrar), **Bots** (textos, horário, IA, conexão com a Meta e liga/desliga) e **Respostas** (menu numerado e palavras-chave, com prévia) | Administrador, Vendedor e Desenvolvedor da equipe BK |
 | Administrativo | Membros e equipes, permissões por área, **e-mail, chaves de API e domínio de cada módulo**, dados da empresa (usados nas propostas) e auditoria das mudanças | Só o administrador da BK |
 | Designer | Botões do Início, textos do painel e das propostas, e o **Construtor de Sites** (GrapesJS) | Só o administrador da BK |
 
@@ -112,6 +113,7 @@ O **ERP central** da BK Serviços & Sistemas, no visual da BK (laranja e grafite
   | No site | O WhatsApp não roda JavaScript, então a rotina **Prévia do WhatsApp** de cada site (`.github/workflows/divulgacao.yml`, a cada 30 minutos, sem token) roda `ferramentas/divulgacao.py`, grava as tags `og:`/`twitter:` no `index.html` e publica só se algo mudou. Aqui ela roda no próprio repositório; na Storyworks e na WebBuilder, no repositório público de cada site (`bkservicoss/bkstoryworks` e `bkservicoss/bkwebbuilder`) |
 
   O WhatsApp guarda a prévia de links já enviados por um tempo; para ver a nova na hora, mande o link com um `?v=2` no fim. Prévia padrão da BK: `assets/og-bkservicoss.jpg` (1200 × 630), sempre com endereço completo `https://bkservicoss.com.br/...`.
+- **wFAST**: as tabelas ficam na área `wfast` do banco (repositório privado `bkservicoss/wfast-app`, migração `001_wfast.sql`) e aparecem aqui pelas visões `equipe.wfast_bots`, `wfast_respostas`, `wfast_conversas` e `wfast_mensagens` (migração `011_wfast.sql`, `security_invoker`, então as regras de acesso das tabelas valem para quem consulta). Salvar o token da Meta, testar a conexão e responder conversas passam pela função `wfast-painel`, publicada pelo `wfast-app`; o token nunca chega ao navegador. A área entra em *Administrativo → Permissões* e no `equipe.meu_acesso()` só no módulo BK.
 - Ações sensíveis pedem o autenticador (2FA). No aplicativo, a entrada aparece como `BK Serviços & Sistemas · Equipe`.
 
 ## Identidade visual
@@ -198,11 +200,11 @@ bkservicoss.github.io/
 │   ├── doisfatores.js          Autenticador (2FA)
 │   ├── estilo.css, icones.js   Visual da BK
 │   ├── img/                    Logo, símbolo e favicon
-│   ├── telas/                  login, inicio, vendas, clientes, financeiro, comunicacao, modulos, administrativo, designer, construtor, comum
+│   ├── telas/                  login, inicio, vendas, clientes, financeiro, comunicacao, modulos, wfast, administrativo, designer, construtor, comum
 │   └── vendor/grapesjs/        Editor visual (GrapesJS 0.23.9, BSD-3)
 ├── .github/workflows/          funcoes.yml (Edge Functions) e divulgacao.yml (Prévia do WhatsApp, a cada 30 min)
 ├── supabase/
-│   ├── migrations/             Tabelas, regras de acesso e textos iniciais (010 = link de divulgação)
+│   ├── migrations/             Tabelas, regras de acesso e textos iniciais (010 = link de divulgação, 011 = wFAST)
 │   └── functions/              admin, ia e orcamento (comum.ts copiado de _compartilhado/)
 ├── .nojekyll
 ├── .gitignore
