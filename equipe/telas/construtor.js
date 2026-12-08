@@ -172,6 +172,7 @@ const GRADES = [
   { sel: '.bk-galeria', nome: 'Galeria', filho: 'Imagem da galeria' },
   { sel: '.numeros > .wrap', nome: 'Números', filho: 'Número' },
   { sel: '.rolo', nome: 'Película (faixa de cinema)', filho: 'Quadro da película' },
+  { sel: '.trabalhos', nome: 'Trabalhos em destaque', filho: 'Trabalho' },
   { sel: 'footer .pe nav', nome: 'Links do rodapé', filho: 'Link do rodapé' },
 ];
 const grade = (el) => el && el.nodeType === 1 && GRADES.find((g) => el.matches(g.sel));
@@ -316,7 +317,7 @@ const CSS_EDITOR = `
   #lista-adicionais:empty::before, #chk-adicionais:empty::before { content: 'Adicionais (vêm da aba PACOTES)'; }
   .revelar { opacity: 1 !important; transform: none !important; }
   .rolo { animation-play-state: paused !important; }
-  .app .app-link::after { display: none !important; } .app:hover { transform: none !important; }
+  .app .app-link::after, .trabalho .app-link::after { display: none !important; } .trabalho:hover, .trabalho:hover > img { transform: none !important; } .app:hover { transform: none !important; }
   .bk-dica-pacotes { grid-column: 1 / -1; margin: 6px 0 0; padding: 10px 14px; border: 2px dashed #A85400; border-radius: 10px; color: #A85400; font: 600 13px Inter, sans-serif; text-align: center; background: rgba(255,255,255,.5); }
   .camada { opacity: 1 !important; transform: none !important; }
 `;

@@ -64,6 +64,8 @@ HTML, CSS e JavaScript puros no GitHub Pages, com Área da Equipe (Supabase) par
 | Eventos | Headscon XP 2026, Pokémon Arena 2026, Anime Dark e Semanas de C&T |
 | Serviços sob orçamento (`#pacotes`) | Abas por frente e cartões de serviço, **sem preços** (editáveis no Construtor) |
 | Pedido de orçamento (`#orcamento`) | Formulário que vai para a Área da Equipe e por e-mail |
+| Fotos dos serviços | Cada cartão de *O que a gente faz* tem uma imagem no topo (`.frente-foto`, `assets/servicos/`). As de agora são ilustrações provisórias da marca: troque pelas fotos reais no Construtor (clique duplo na imagem → enviar) |
+| Trabalhos em destaque | Seção `#trabalhos` (no menu como *Trabalhos*), inspirada no portfólio: cartões com imagem, categoria, título, texto e link (portfólio de vídeos ou eventos), mais o botão *Ver todos os trabalhos*. Grade *Trabalhos em destaque* no Construtor, com + Cartão e ⇅ Ordenar |
 | Voz de equipe | Todos os textos falam da BK como um time especializado e alinhado ("uma equipe alinhada do começo ao fim", "Quatro frentes, uma só equipe", "quem te atende já faz parte da equipe que vai tocar o seu projeto") |
 | Contato e rodapé | Um único encerramento na seção `#contato`: "Tem um projeto pra tirar do papel?", botão de WhatsApp e *Ver serviços*, e a ficha (WhatsApp, e-mail, Instagram, portfólio, atendimento presencial em todo o Espírito Santo e remoto em todo o Brasil). O rodapé (`footer.rodape`, logo centralizado e links) fica dentro de `#pagina`, então é editável no Construtor: trocar, mover ou apagar o logo, editar o texto e os links (grade *Links do rodapé*, com + Cartão) |
 
@@ -188,6 +190,7 @@ bkservicoss.github.io/
 │   ├── logo_bk_completo.webp   Logo completo (SERVIÇOS & SISTEMAS) do rodapé
 │   ├── logo_bk_completo.png    Logo usado neste README e na imagem de prévia
 │   ├── logo_bk_servicos_sistemas_fundo_branco.png  Logo em fundo branco (2000 px)
+│   ├── servicos/               Ilustrações provisórias dos serviços e trabalhos (trocar por fotos reais)
 │   ├── apps/                   Logos do iLerta, WebBuilder, Storyworks, dFAST e BK Eventos (seção Sistemas)
 │   ├── og-bkservicoss.jpg      Prévia do link (1200 × 630) no WhatsApp e nas redes
 │   └── simbolo_bk.webp         Símbolo do cabeçalho e ícone da aba

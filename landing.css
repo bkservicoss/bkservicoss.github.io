@@ -119,6 +119,25 @@ p{margin:0}
 .frente ul{margin:0;padding-left:18px;color:var(--mut);font-size:15px}
 .frente li{margin:5px 0}
 .frente .quem{margin-top:auto;font-size:14px;color:var(--prof);font-weight:500}
+.frente{overflow:hidden}
+.frente:has(.frente-foto)>svg{display:none}
+.frente-foto{order:-1;display:block;width:calc(100% + 44px);max-width:none;margin:-26px -22px 6px;aspect-ratio:16/10;height:auto;object-fit:cover;background:var(--grafite)}
+.trabalhos{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px}
+.trabalho{position:relative;display:flex;flex-direction:column;background:#232323;border:1px solid var(--linhad);border-radius:22px;overflow:hidden;transition:transform .25s,border-color .25s,box-shadow .25s}
+.trabalho>img{display:block;width:100%;aspect-ratio:16/10;height:auto;object-fit:cover;background:var(--grafite);transition:transform .5s}
+.trabalho-txt{display:flex;flex-direction:column;gap:8px;padding:20px 22px 22px;flex:1}
+.trabalho .tag{align-self:flex-start;font-size:12px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--grafite);background:var(--ambar);padding:4px 10px;border-radius:999px}
+.trabalho h3{margin:4px 0 0;font:italic 800 21px/1.15 var(--tit);color:var(--branco)}
+.trabalho p{margin:0;color:#BDB5AB;font-size:15px;line-height:1.55}
+.trabalho .app-link{display:inline-flex;align-items:center;gap:6px;margin-top:auto;padding-top:10px;color:var(--ambar);font:700 13px var(--tit);letter-spacing:.06em;text-transform:uppercase;text-decoration:none}
+.trabalho .app-link::after{content:"";position:absolute;inset:0;border-radius:inherit}
+.trabalho:hover{transform:translateY(-4px);border-color:var(--laranja);box-shadow:0 14px 34px rgba(0,0,0,.35)}
+.trabalho:hover>img{transform:scale(1.04)}
+.trabalhos-mais{margin:30px 0 0;text-align:center}
+.trabalhos-mais .btn{border-color:var(--branco);color:var(--branco)}
+@media(max-width:1020px){.trabalhos{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:640px){.trabalhos{grid-template-columns:minmax(0,1fr)}}
+@media(prefers-reduced-motion:reduce){.trabalho,.trabalho>img{transition:none}.trabalho:hover,.trabalho:hover>img{transform:none}}
 
 /* processo */
 .passos{list-style:none;padding:0;margin:44px 0 0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0;border-top:2px solid var(--grafite)}
