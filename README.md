@@ -59,7 +59,7 @@ HTML, CSS e JavaScript puros no GitHub Pages, com Área da Equipe (Supabase) par
 | Sobre a BK | Apresentação institucional e os cinco diferenciais |
 | Quatro frentes | Audiovisual, eventos e ao vivo, comunicação e jornalismo, sistemas e tecnologia |
 | Como funciona | Processo em quatro passos |
-| Sistemas | iLerta, BK WebBuilder, BK Storyworks, dFAST, wFAST e BK Eventos (premiado na Semana de C&T). Todos os cartões são clicáveis e abrem o site do sistema em nova aba (Storyworks em bkstoryworks.com.br; WebBuilder, iLerta, dFAST e BK Eventos em bkservicoss.com.br/bkwebbuilder/, /ilerta/, /dfast/ e /bkeventos/). O wFAST ainda não tem site (sem link). Etiqueta vermelha `.tag-dev` "Em desenvolvimento" no iLerta e no wFAST |
+| Sistemas | iLerta, BK WebBuilder, BK Storyworks, dFAST, wFAST e BK Eventos (premiado na Semana de C&T). Todos os cartões são clicáveis e abrem o site do sistema em nova aba (Storyworks em bkstoryworks.com.br; WebBuilder, iLerta, dFAST, wFAST e BK Eventos em bkservicoss.com.br/bkwebbuilder/, /ilerta/, /dfast/, /wfast/ e /bkeventos/). Etiqueta vermelha `.tag-dev` "Em desenvolvimento" no iLerta e no wFAST |
 | Números | Contadores animados |
 | Eventos | Headscon XP 2026, Pokémon Arena 2026, Anime Dark e Semanas de C&T |
 | Serviços sob orçamento (`#pacotes`) | Abas por frente e cartões de serviço, **sem preços** (editáveis no Construtor) |
@@ -207,7 +207,7 @@ bkservicoss.github.io/
 │   └── vendor/grapesjs/        Editor visual (GrapesJS 0.23.9, BSD-3)
 ├── .github/workflows/          funcoes.yml (Edge Functions) e divulgacao.yml (Prévia do WhatsApp, a cada 30 min)
 ├── supabase/
-│   ├── migrations/             Tabelas, regras de acesso e textos iniciais (010 = link de divulgação, 011 = wFAST, 012 = prévia do site do wFAST)
+│   ├── migrations/             Tabelas, regras de acesso e textos iniciais (010 = link de divulgação, 011 = wFAST, 012 = prévia do site do wFAST; 011 e 012 aplicadas)
 │   └── functions/              admin, ia e orcamento (comum.ts copiado de _compartilhado/)
 ├── .nojekyll
 ├── .gitignore

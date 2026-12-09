@@ -26,6 +26,8 @@ const APPS = [
     txt: 'Roteiros para vídeos institucionais, áudio e textos sob encomenda para entidades, empresas e criadores. Também escreve lore de Roleplay.', tags: ['Roteiros', 'Textos', 'Lore de RP'] },
   { nome: 'dFAST', tipo: 'Bot de Discord', ano: '2026', cor: '#5865F2', logo: 'assets/apps/dfast.webp',
     txt: 'Monta um servidor completo por modelo, com cargos, canais, permissões e atendimento por tickets, com um único comando.', tags: ['Python', 'Discord'] },
+  { nome: 'wFAST', tipo: 'Bot de WhatsApp', ano: '2026', cor: '#25D366', logo: 'assets/apps/wfast.webp',
+    txt: 'Bot de respostas rápidas e automatizadas para o WhatsApp, na API oficial da Meta, para a BK e para empresas clientes.', tags: ['WhatsApp', 'API da Meta', 'Em desenvolvimento'] },
   { nome: 'App de gestão da Semana de C&T', tipo: 'Gestão de eventos', ano: '2013 e 2014', premio: true,
     cor: '#FFFFFF', logo: 'assets/apps/bkeventos.webp', alt: 'Logo BK Eventos',
     txt: 'Sistema de gestão da Semana da Ciência, Tecnologia e Inovação de São Mateus. Venceu o Prêmio Inovação Tecnológica e foi apresentado no Latinoware 2014.', tags: ['Gestão de feiras', 'Latinoware 2014'] },
