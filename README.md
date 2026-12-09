@@ -59,7 +59,7 @@ HTML, CSS e JavaScript puros no GitHub Pages, com Área da Equipe (Supabase) par
 | Sobre a BK | Apresentação institucional e os cinco diferenciais |
 | Quatro frentes | Audiovisual, eventos e ao vivo, comunicação e jornalismo, sistemas e tecnologia |
 | Como funciona | Processo em quatro passos |
-| Sistemas | iLerta, BK WebBuilder, BK Storyworks, dFAST e BK Eventos (premiado na Semana de C&T). Todos os cartões são clicáveis e abrem o site do sistema em nova aba (Storyworks em bkstoryworks.com.br; WebBuilder, iLerta, dFAST e BK Eventos em bkservicoss.com.br/bkwebbuilder/, /ilerta/, /dfast/ e /bkeventos/) |
+| Sistemas | iLerta, BK WebBuilder, BK Storyworks, dFAST, wFAST e BK Eventos (premiado na Semana de C&T). Todos os cartões são clicáveis e abrem o site do sistema em nova aba (Storyworks em bkstoryworks.com.br; WebBuilder, iLerta, dFAST e BK Eventos em bkservicoss.com.br/bkwebbuilder/, /ilerta/, /dfast/ e /bkeventos/). O wFAST ainda não tem site (sem link). Etiqueta vermelha `.tag-dev` "Em desenvolvimento" no iLerta e no wFAST |
 | Números | Contadores animados |
 | Eventos | Headscon XP 2026, Pokémon Arena 2026, Anime Dark e Semanas de C&T |
 | Serviços sob orçamento (`#pacotes`) | Abas por frente e cartões de serviço, **sem preços** (editáveis no Construtor) |
@@ -191,7 +191,7 @@ bkservicoss.github.io/
 │   ├── logo_bk_completo.png    Logo usado neste README e na imagem de prévia
 │   ├── logo_bk_servicos_sistemas_fundo_branco.png  Logo em fundo branco (2000 px)
 │   ├── servicos/               Ilustrações provisórias dos serviços e trabalhos (trocar por fotos reais)
-│   ├── apps/                   Logos do iLerta, WebBuilder, Storyworks, dFAST e BK Eventos (seção Sistemas)
+│   ├── apps/                   Logos do iLerta, WebBuilder, Storyworks, dFAST, wFAST e BK Eventos (seção Sistemas)
 │   ├── og-bkservicoss.jpg      Prévia do link (1200 × 630) no WhatsApp e nas redes
 │   └── simbolo_bk.webp         Símbolo do cabeçalho e ícone da aba
 ├── bkwebbuilder-site/          Redireciona o endereço antigo da BK WebBuilder para bkservicoss.com.br/bkwebbuilder/
