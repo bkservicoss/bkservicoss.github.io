@@ -210,7 +210,11 @@ const SITES = {
   bk: { url: 'https://bkservicoss.com.br/', padrao: 'https://bkservicoss.com.br/assets/og-bkservicoss.jpg', fundo: '#1A1A1A', faixa: ['#E47800', '#1A1A1A'] },
   storyworks: { url: 'https://bkstoryworks.com.br/', padrao: 'https://bkstoryworks.com.br/img/og-bkstoryworks.jpg', fundo: '#20170F', faixa: ['#D99000', '#20170F'] },
   webbuilder: { url: 'https://bkservicoss.com.br/bkwebbuilder/', padrao: 'https://bkservicoss.com.br/bkwebbuilder/img/og-bkwebbuilder.jpg', fundo: '#1A1A1A', faixa: ['#E47800', '#1A1A1A'] },
+  // Sites de subáreas: dono = módulo que edita (Comunicação da BK); a linha em equipe.divulgacao usa a chave do site.
+  wfast: { nome: 'wFAST', dono: 'bk', url: 'https://bkservicoss.com.br/wfast/', padrao: 'https://bkservicoss.com.br/wfast/assets/og-wfast.jpg', fundo: '#0B141A', faixa: ['#25D366', '#0B141A'] },
 };
+const donoSite = (k) => SITES[k].dono || k;
+const nomeSite = (k) => SITES[k].nome || MODULOS[k].nome;
 const LIM = { titulo: 90, texto: 200, mensagem: 700 };
 let modDiv = '';
 
@@ -241,19 +245,20 @@ async function imagemDaLogo(arquivo, modulo, pronta) {
 }
 
 async function divulgacao(caixa, recarregar) {
-  const meus = modulosDe(AREA).filter((m) => SITES[m]);
+  const meusMods = modulosDe(AREA);
+  const meus = Object.keys(SITES).filter((k) => meusMods.includes(donoSite(k)));
   if (!meus.length) { caixa.innerHTML = '<p class="aviso">Você não tem Comunicação em nenhum módulo com site.</p>'; return; }
   if (!meus.includes(modDiv)) modDiv = meus[0];
   const linhas = checar(await sb.from('divulgacao').select('*').in('modulo', meus));
   const s = SITES[modDiv];
-  const d = linhas.find((l) => l.modulo === modDiv) || { modulo: modDiv, titulo: MODULOS[modDiv].nome, texto: '', mensagem: '', imagem_url: s.padrao, imagem_alt: '' };
+  const d = linhas.find((l) => l.modulo === modDiv) || { modulo: modDiv, titulo: nomeSite(modDiv), texto: '', mensagem: '', imagem_url: s.padrao, imagem_alt: '' };
   let novaImagem = null; // Blob ainda não enviado
   let imagemUrl = d.imagem_url;
 
   caixa.innerHTML = `
-  ${meus.length > 1 ? `<div class="linha" role="tablist" aria-label="Site">${meus.map((m) => `<button class="btn ${m === modDiv ? 'principal' : ''}" data-mod="${m}" style="min-height:38px">${esc(MODULOS[m].nome)}</button>`).join('')}</div>` : ''}
+  ${meus.length > 1 ? `<div class="linha" role="tablist" aria-label="Site">${meus.map((m) => `<button class="btn ${m === modDiv ? 'principal' : ''}" data-mod="${m}" style="min-height:38px">${esc(nomeSite(m))}</button>`).join('')}</div>` : ''}
   <div class="div-grade">
-    <section class="perg moldura"><div class="faixa">PRÉVIA DO LINK · ${esc(MODULOS[modDiv].nome.toUpperCase())}</div>
+    <section class="perg moldura"><div class="faixa">PRÉVIA DO LINK · ${esc(nomeSite(modDiv).toUpperCase())}</div>
       <form class="corpo" id="form-div" autocomplete="off">
         <label class="campo">TÍTULO <small class="sub" data-conta="titulo"></small><input name="titulo" required minlength="3" maxlength="${LIM.titulo}" value="${esc(d.titulo)}"></label>
         <label class="campo">TEXTO <small class="sub" data-conta="texto"></small><textarea name="texto" rows="3" required minlength="3" maxlength="${LIM.texto}">${esc(d.texto)}</textarea></label>

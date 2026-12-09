@@ -104,7 +104,7 @@ O **ERP central** da BK Serviços & Sistemas, no visual da BK (laranja e grafite
   | Salvar | **Ctrl+S** salva o rascunho; o editor também salva sozinho a cada 2 minutos quando há mudança. O site só muda ao **Publicar** |
   | Blocos | *Básicos*, *Estrutura*, *Seções prontas* (Chamada em faixa laranja, Imagem + texto, Perguntas frequentes, Galeria) e *Peças da BK* (Cartão de sistema, Grade de sistemas, Evento, Cartões de serviço, Passo a passo, Selos, Faixa em loop, Números) |
 - O cabeçalho tem o botão **Área da equipe** (cadeado âmbar, ao lado de *Pedir orçamento*), como na BK Storyworks; no celular aparece só o cadeado. O rodapé também leva para `equipe/`.
-- **Link de divulgação** (*Comunicação → Link de divulgação*): um por site da BK (BK Serviços, Storyworks e WebBuilder). Edita o **título**, o **texto** e a **imagem** da prévia que o WhatsApp mostra ao colar o link, e a **mensagem** do link de divulgação (`wa.me`, abre o WhatsApp com a mensagem e o endereço prontos para enviar).
+- **Link de divulgação** (*Comunicação → Link de divulgação*): um por site da BK (BK Serviços, Storyworks, WebBuilder e wFAST; o do wFAST é editado por quem tem Comunicação no módulo BK, migração `012_divulgacao_wfast.sql`). Edita o **título**, o **texto** e a **imagem** da prévia que o WhatsApp mostra ao colar o link, e a **mensagem** do link de divulgação (`wa.me`, abre o WhatsApp com a mensagem e o endereço prontos para enviar).
 
   | Peça | Como funciona |
   |---|---|
@@ -207,7 +207,7 @@ bkservicoss.github.io/
 │   └── vendor/grapesjs/        Editor visual (GrapesJS 0.23.9, BSD-3)
 ├── .github/workflows/          funcoes.yml (Edge Functions) e divulgacao.yml (Prévia do WhatsApp, a cada 30 min)
 ├── supabase/
-│   ├── migrations/             Tabelas, regras de acesso e textos iniciais (010 = link de divulgação, 011 = wFAST)
+│   ├── migrations/             Tabelas, regras de acesso e textos iniciais (010 = link de divulgação, 011 = wFAST, 012 = prévia do site do wFAST)
 │   └── functions/              admin, ia e orcamento (comum.ts copiado de _compartilhado/)
 ├── .nojekyll
 ├── .gitignore
