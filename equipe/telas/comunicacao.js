@@ -212,6 +212,7 @@ const SITES = {
   webbuilder: { url: 'https://bkservicoss.com.br/bkwebbuilder/', padrao: 'https://bkservicoss.com.br/bkwebbuilder/img/og-bkwebbuilder.jpg', fundo: '#1A1A1A', faixa: ['#E47800', '#1A1A1A'] },
   // Sites de subáreas: dono = módulo que edita (Comunicação da BK); a linha em equipe.divulgacao usa a chave do site.
   wfast: { nome: 'wFAST', dono: 'bk', url: 'https://bkservicoss.com.br/wfast/', padrao: 'https://bkservicoss.com.br/wfast/assets/og-wfast.jpg', fundo: '#0B141A', faixa: ['#25D366', '#0B141A'] },
+  gameparty: { nome: 'BK Game Party', dono: 'bk', url: 'https://bkservicoss.com.br/bkgameparty/', padrao: 'https://bkservicoss.com.br/bkgameparty/previa.png', fundo: '#1A1A1A', faixa: ['#E47800', '#1A1A1A'] },
 };
 const donoSite = (k) => SITES[k].dono || k;
 const nomeSite = (k) => SITES[k].nome || MODULOS[k].nome;
