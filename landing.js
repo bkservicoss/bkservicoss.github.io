@@ -29,7 +29,7 @@ const APPS = [
   { nome: 'wFAST', tipo: 'Bot de WhatsApp', ano: '2026', cor: '#25D366', logo: 'assets/apps/wfast.webp',
     txt: 'Bot de respostas rápidas e automatizadas para o WhatsApp, na API oficial da Meta, para a BK e para empresas clientes.', tags: ['WhatsApp', 'API da Meta', 'Em desenvolvimento'] },
   { nome: 'BK Game Party', tipo: 'Brincadeiras de festa', ano: '2026', cor: '#FFF8EE', logo: 'assets/apps/bkgameparty.webp',
-    txt: 'Brincadeiras ao vivo no celular de cada convidado, com palpites, verdadeiro ou falso, mímica e batata-quente, e um painel para os anfitriões conduzirem a festa.', tags: ['Festas', 'Chá de bebê', 'Em desenvolvimento'] },
+    txt: 'Brincadeiras ao vivo no celular de cada convidado, com palpites, verdadeiro ou falso, mímica e batata-quente, e um painel para os anfitriões conduzirem a festa.', tags: ['Festas', 'Chá de bebê'] },
   { nome: 'App de gestão da Semana de C&T', tipo: 'Gestão de eventos', ano: '2013 e 2014', premio: true,
     cor: '#FFFFFF', logo: 'assets/apps/bkeventos.webp', alt: 'Logo BK Eventos',
     txt: 'Sistema de gestão da Semana da Ciência, Tecnologia e Inovação de São Mateus. Venceu o Prêmio Inovação Tecnológica e foi apresentado no Latinoware 2014.', tags: ['Gestão de feiras', 'Latinoware 2014'] },

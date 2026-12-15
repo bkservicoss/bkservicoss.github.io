@@ -59,7 +59,7 @@ HTML, CSS e JavaScript puros no GitHub Pages, com Área da Equipe (Supabase) par
 | Sobre a BK | Apresentação institucional e os cinco diferenciais |
 | Quatro frentes | Audiovisual, eventos e ao vivo, comunicação e jornalismo, sistemas e tecnologia |
 | Como funciona | Processo em quatro passos |
-| Sistemas | iLerta, BK WebBuilder, BK Storyworks, dFAST, wFAST, BK Game Party e BK Eventos (premiado na Semana de C&T). Todos os cartões são clicáveis e abrem o site do sistema em nova aba (Storyworks em bkstoryworks.com.br; WebBuilder, iLerta, dFAST, wFAST, BK Game Party e BK Eventos em bkservicoss.com.br/bkwebbuilder/, /ilerta/, /dfast/, /wfast/, /bkgameparty/ e /bkeventos/). Etiqueta vermelha `.tag-dev` "Em desenvolvimento" no iLerta, no wFAST e no BK Game Party. O cartão do BK Game Party também foi incluído na página publicada e no rascunho do Construtor (banco) |
+| Sistemas | iLerta, BK WebBuilder, BK Storyworks, dFAST, wFAST, BK Game Party e BK Eventos (premiado na Semana de C&T). Todos os cartões são clicáveis e abrem o site do sistema em nova aba (Storyworks em bkstoryworks.com.br; WebBuilder, iLerta, dFAST, wFAST, BK Game Party e BK Eventos em bkservicoss.com.br/bkwebbuilder/, /ilerta/, /dfast/, /wfast/, /bkgameparty/ e /bkeventos/). Etiqueta vermelha `.tag-dev` "Em desenvolvimento" no iLerta e no wFAST (o BK Game Party está finalizado, sem a etiqueta desde 15/12/2026). O cartão do BK Game Party também foi incluído na página publicada e no rascunho do Construtor (banco) |
 | Números | Contadores animados |
 | Eventos | Headscon XP 2026, Pokémon Arena 2026, Anime Dark e Semanas de C&T |
 | Serviços sob orçamento (`#pacotes`) | Abas por frente e cartões de serviço, **sem preços** (editáveis no Construtor) |
