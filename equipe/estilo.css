@@ -476,3 +476,20 @@ div.campo > label { display: block; }
   .fc-tab .num { white-space: normal; }
   .fc-tab .selo { white-space: nowrap; }
 }
+
+/* Dossiê do prospect */
+.pr-bloco { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.pr-bloco h4 { font-size: 13px; }
+.pr-p { margin: 0; font-size: 14px; line-height: 1.6; }
+.pr-pontos { margin: 0; padding-left: 24px; display: flex; flex-direction: column; gap: 8px; font-size: 14px; line-height: 1.5; }
+.pr-sem-borda { gap: 24px; }
+.pr-fala { background: var(--cartao-2); border-left: 4px solid var(--laranja); border-radius: 8px; padding: 16px; display: flex; flex-direction: column; gap: 8px; }
+.pr-fala span { font-size: 12px; color: var(--tinta-suave); font-weight: 600; }
+.pr-fala p { margin: 0; font-size: 15px; line-height: 1.6; white-space: pre-wrap; }
+.pr-obj { width: 40%; font-weight: 600; }
+.pr-fontes { margin: 0; font-size: 12px; color: var(--tinta-suave); }
+.pr-campo { display: flex; flex-direction: column; gap: 8px; }
+.pr-campo > span { font: 600 13px Inter, sans-serif; color: var(--grafite); }
+.fc-campo textarea { font: 400 15px/1.5 Inter, sans-serif; padding: 8px 16px; border: 1px solid var(--borda); border-radius: 8px; background: var(--cartao); color: var(--tinta); width: 100%; box-sizing: border-box; resize: vertical; }
+.fc-campo textarea:focus { border-color: var(--laranja); outline: 2px solid rgba(228,120,0,.25); outline-offset: 0; }
+@media (max-width: 760px) { .pr-obj { width: auto; } .fc-tab .pr-obj, .fc-tab .pr-obj + td { display: block; } }

@@ -1,6 +1,6 @@
 // Vendas → Prospecção: empresas novas da região achadas pelo Prospector B2B (Gustavo Ramos) ou cadastradas à mão.
-// A equipe envia a primeira mensagem (o sistema só abre o WhatsApp com o texto pronto), registra o retorno
-// e converte em orçamentário. Regras no Claude Doc "Playbook de prospecção · BK".
+// Os FuncionArIos entregam o dossiê pronto (mercado, presença digital, dores, roteiro, objeções); a equipe faz o
+// contato e relata o resultado (prospect_relatar), e o Prospector refina o dossiê. Regras no Claude Doc "Playbook de prospecção · BK".
 import { sb, esc, dataBR, hojeISO, aviso, modulosDe } from '../nucleo.js';
 import { comFiltro, janela, val, num, checar, baixarCSV } from './comum.js';
 
@@ -11,7 +11,7 @@ const ST = {
 };
 const FILTROS = {
   abordar: ['Para abordar', (q) => q.eq('status', 'novo')],
-  followup: ['Follow-up para hoje', (q) => q.eq('status', 'abordado').lte('proximo_contato', hojeISO())],
+  followup: ['Retornos para hoje', (q) => q.eq('status', 'abordado').lte('proximo_contato', hojeISO())],
   abordados: ['Abordados', (q) => q.eq('status', 'abordado')],
   respondeu: ['Responderam', (q) => q.eq('status', 'respondeu')],
   convertido: ['Viraram orçamentário', (q) => q.eq('status', 'convertido')],
@@ -19,7 +19,6 @@ const FILTROS = {
   todos: ['Todos', (q) => q],
 };
 const CANAIS = { whatsapp: 'WhatsApp', instagram: 'Instagram', email: 'E-mail', telefone: 'Ligação', presencial: 'Presencial' };
-const DESCARTE = ['Sem resposta após os follow-ups', 'Sem interesse', 'Já tem fornecedor', 'Fora do perfil', 'Empresa fechou', 'Contato não existe'];
 const REGIOES = ['Serra', 'Vitória', 'Vila Velha', 'Cariacica', 'Viana', 'Guarapari', 'Fundão'];
 const SEGMENTOS = ['alimentação', 'beleza e estética', 'saúde', 'pet', 'academias', 'educação', 'imobiliárias', 'moda', 'automotivo', 'construção'];
 
@@ -27,9 +26,7 @@ let filtro = 'abordar';
 let busca = '';
 
 const dias = (d) => (d ? Math.round((new Date(hojeISO() + 'T12:00:00') - new Date(d + 'T12:00:00')) / 864e5) : null);
-const somarDias = (n) => { const d = new Date(hojeISO() + 'T12:00:00'); d.setDate(d.getDate() + n); return d.toISOString().slice(0, 10); };
 const temperatura = (p) => (p >= 70 ? ['Quente', '#E47800'] : p >= 50 ? ['Morno', '#A85400'] : ['Frio', '#5E5850']);
-const fone = (t) => { const d = String(t || '').replace(/\D/g, ''); return d.length >= 10 ? (d.length <= 11 ? '55' + d : d) : ''; };
 const presenca = (v, rot) => `<span class="pr-pres ${v === true ? 'sim' : v === false ? 'nao' : ''}" title="${rot}: ${v === true ? 'tem' : v === false ? 'não tem' : 'não conferido'}">${v === true ? '✓' : v === false ? '✗' : '?'} ${rot}</span>`;
 const linkSeguro = (u) => (/^https?:\/\//i.test(u || '') ? u : '');
 
@@ -58,8 +55,8 @@ export async function prospeccao(caixa, recarregar) {
   caixa.innerHTML = `
   <div class="kpis">
     <div class="kpi perg"><span>PARA ABORDAR</span><strong>${cont((p) => p.status === 'novo')}</strong><small>${semana} encontrados nos últimos 7 dias</small></div>
-    <div class="kpi perg"><span>FOLLOW-UP PARA HOJE</span><strong class="${cont((p) => p.status === 'abordado' && p.proximo_contato && p.proximo_contato <= hojeISO()) ? 'ruim' : ''}">${cont((p) => p.status === 'abordado' && p.proximo_contato && p.proximo_contato <= hojeISO())}</strong><small>mensagens de retorno</small></div>
-    <div class="kpi perg"><span>TAXA DE RESPOSTA</span><strong>${taxa}%</strong><small>${responderam} de ${abordadosTotal} abordados</small></div>
+    <div class="kpi perg"><span>RETORNOS PARA HOJE</span><strong class="${cont((p) => p.status === 'abordado' && p.proximo_contato && p.proximo_contato <= hojeISO()) ? 'ruim' : ''}">${cont((p) => p.status === 'abordado' && p.proximo_contato && p.proximo_contato <= hojeISO())}</strong><small>contatos combinados ou de retomada</small></div>
+    <div class="kpi perg"><span>TAXA DE RESPOSTA</span><strong>${taxa}%</strong><small>${responderam} de ${abordadosTotal} contatados</small></div>
     <div class="kpi perg"><span>VIRARAM ORÇAMENTÁRIO</span><strong>${cont((p) => p.status === 'convertido')}</strong><small>desde o início</small></div>
   </div>
   <div class="pr-barra">
@@ -80,12 +77,12 @@ export async function prospeccao(caixa, recarregar) {
       <span class="pr-txt">
         <strong>${esc(p.nome)}</strong>
         <small>${esc([p.segmento, [p.bairro, p.cidade].filter(Boolean).join(', ')].filter(Boolean).join(' · ') || '—')}${d !== null ? ` · aberta há ${d} dia${d === 1 ? '' : 's'}` : ''}${p.inauguracao ? ` · inaugura ${dataBR(p.inauguracao)}` : ''}</small>
-        <span class="pr-presencas">${presenca(p.tem_site, 'Site')}${presenca(p.tem_google, 'Google')}${presenca(p.tem_instagram, 'Instagram')}</span>
+        <span class="pr-presencas">${presenca(p.tem_site, 'Site')}${presenca(p.tem_google, 'Google')}${presenca(p.tem_instagram, 'Instagram')}<span class="pr-pres ${p.dossie?.resumo ? 'sim' : ''}">${p.dossie?.resumo ? '📋 Dossiê pronto' : '⏳ Dossiê em preparação'}</span></span>
       </span>
-      <span class="pr-fim"><span class="selo" style="background:${ST[p.status][1]}">${ST[p.status][0]}</span>${atrasado ? '<small class="ruim">follow-up hoje</small>' : p.status === 'abordado' && p.proximo_contato ? `<small>retorno ${dataBR(p.proximo_contato)}</small>` : ''}</span>
+      <span class="pr-fim"><span class="selo" style="background:${ST[p.status][1]}">${ST[p.status][0]}</span>${atrasado ? '<small class="ruim">retorno hoje</small>' : p.status === 'abordado' && p.proximo_contato ? `<small>retorno ${dataBR(p.proximo_contato)}</small>` : ''}</span>
     </button>`;
-  }).join('')}</div>` : `<div class="perg"><div class="vazio">${filtro === 'abordar' ? 'Nenhuma empresa esperando abordagem. Peça uma nova busca no botão acima: o Prospector traz empresas recém-abertas da região, já pontuadas e com a mensagem pronta.' : 'Nada por aqui neste filtro.'}</div></div>`}
-  <p class="aviso">A rotina encontra, pontua e escreve a abordagem; quem envia é a equipe. Até 15 primeiras mensagens por dia, para o número da BK não ser marcado como spam. Quem pedir para parar vai para "Não contatar" e não volta à lista.</p>`;
+  }).join('')}</div>` : `<div class="perg"><div class="vazio">${filtro === 'abordar' ? 'Nenhuma empresa esperando abordagem. Peça uma nova busca no botão acima: o Prospector traz empresas recém-abertas da região, já pontuadas e com o dossiê completo.' : 'Nada por aqui neste filtro.'}</div></div>`}
+  <p class="aviso">Os FuncionArIos encontram, analisam e deixam o dossiê pronto; a equipe faz o contato e relata como foi. Nada é enviado pela rotina. Quem pedir para parar vai para "Não contatar" e não volta à lista.</p>`;
 
   caixa.querySelector('#pr-filtro').onchange = (e) => { filtro = e.target.value; recarregar(); };
   let tempo;
@@ -98,116 +95,127 @@ export async function prospeccao(caixa, recarregar) {
   caixa.querySelectorAll('[data-id]').forEach((b) => (b.onclick = () => ficha(vis.find((p) => String(p.id) === b.dataset.id), recarregar)));
 }
 
-// ---------- ficha do prospect ----------
+// ---------- dossiê do prospect ----------
+// Os FuncionArIos montam a curadoria (equipe.prospects.dossie); a equipe só faz o contato e relata o resultado.
+const RESULTADOS = {
+  nao_atendeu: ['Não atendeu / sem resposta', '#5E5850'], retornar: ['Pediu para retornar depois', '#23415E'],
+  interessado: ['Demonstrou interesse', '#2F6B45'], reuniao: ['Reunião ou visita marcada', '#2F6B45'],
+  sem_interesse: ['Sem interesse', '#8A5A00'], nao_contatar: ['Pediu para não ser procurado', '#B3261E'],
+};
+const lista = (itens) => (Array.isArray(itens) && itens.length ? `<ul class="pr-pontos">${itens.map((i) => `<li>${esc(i)}</li>`).join('')}</ul>` : '');
+const texto = (t) => (t ? `<p class="pr-p">${esc(t)}</p>` : '');
+
 function ficha(p, recarregar) {
+  const d = p.dossie || {};
   const ab = p.abordagem || {};
-  const tel = fone(p.telefone);
+  const temDossie = Boolean(d.resumo || d.mercado || d.roteiro);
   const [tn, tc] = temperatura(p.pontuacao);
-  const textos = [['whatsapp', 'WhatsApp'], ['instagram', 'Instagram'], ['email', 'E-mail'], ['followup1', 'Follow-up 1 (3º dia)'], ['followup2', 'Follow-up 2 (7º dia)']].filter(([k]) => ab[k]);
   const aberto = !['convertido', 'descartado', 'nao_contatar'].includes(p.status);
-  const proximaMsg = p.tentativas >= 2 ? 'followup2' : p.tentativas === 1 ? 'followup1' : 'whatsapp';
+  const cnpjFmt = p.cnpj ? p.cnpj.replace(/^(\d{2})(\d{3})(\d{3})(\d{4})(\d{2})$/, '$1.$2.$3/$4-$5') : '';
+  const dado = (k, v, html = false) => (v ? `<div class="fc-dado"><dt>${k}</dt><dd>${html ? v : esc(v)}</dd></div>` : '');
+  const telLink = (p.telefone || '').replace(/\D/g, '');
+  const canalSug = d.canal_ideal && CANAIS[d.canal_ideal] ? d.canal_ideal : p.telefone ? 'telefone' : 'presencial';
+  const relatos = (p.historico || []).filter((h) => h.evento === 'relato').reverse();
+  const outros = (p.historico || []).filter((h) => h.evento !== 'relato').reverse();
+  const objecoes = Array.isArray(d.objecoes) ? d.objecoes.filter((o) => o && (o.objecao || o.resposta)) : [];
+  const fontes = Array.isArray(d.fontes) ? d.fontes.filter((f) => f && linkSeguro(f.url)) : [];
+  const chips = (grupo, ops, sel) => `<div class="ia-chips" data-grupo="${grupo}" role="radiogroup">${Object.entries(ops).map(([k, n]) => `<button type="button" class="ia-chip" data-op="${k}" role="radio" aria-pressed="${k === sel}" aria-checked="${k === sel}">${esc(Array.isArray(n) ? n[0] : n)}</button>`).join('')}</div>`;
+
   const { fechar, fundo } = janela({
-    titulo: p.nome, largura: 780,
+    titulo: p.nome, largura: 1000,
     corpo: `
-      <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
-        <span class="selo" style="background:${tc}">${p.pontuacao} · ${tn}</span>
-        <span class="selo" style="background:${ST[p.status][1]}">${ST[p.status][0]}</span>
-        ${p.tentativas ? `<span class="selo" style="background:#23415E">${p.tentativas} mensage${p.tentativas === 1 ? 'm enviada' : 'ns enviadas'}</span>` : ''}
-        <button type="button" class="btn" data-editar style="margin-left:auto">EDITAR DADOS</button>
+    <div class="fc">
+      <header class="fc-topo">
+        <div class="fc-selos"><span class="selo" style="background:${tc}">${p.pontuacao} · ${tn}</span><span class="selo" style="background:${ST[p.status][1]}">${ST[p.status][0]}</span>
+          ${p.tentativas ? `<span class="selo" style="background:#23415E">${p.tentativas} contato${p.tentativas === 1 ? '' : 's'}</span>` : ''}
+          ${p.proximo_contato && aberto ? `<span class="selo" style="background:${p.proximo_contato <= hojeISO() ? '#B3261E' : '#5E5850'}">Retorno ${dataBR(p.proximo_contato)}</span>` : ''}</div>
+        <div class="fc-acoes"><button type="button" class="fc-btn contorno" data-editar>Editar dados</button></div>
+      </header>
+
+      ${d.proximo_passo && aberto ? `<div class="fc-situacao alerta"><div><strong>Próximo passo sugerido</strong><p>${esc(d.proximo_passo)}</p></div></div>` : ''}
+
+      <div class="fc-grade2">
+        <section class="fc-card"><h3>Empresa</h3><dl class="fc-dados">
+          ${dado('Razão social', p.razao_social)}${dado('CNPJ', cnpjFmt)}${dado('Segmento', p.segmento)}${dado('Porte', p.porte)}
+          ${dado('Abertura', p.abertura ? `${dataBR(p.abertura)} · há ${dias(p.abertura)} dias` : '')}${dado('Inauguração', p.inauguracao ? dataBR(p.inauguracao) : '')}
+          ${dado('Local', [p.bairro, p.cidade, p.uf].filter(Boolean).join(', '))}${dado('Atividade', p.cnae)}
+        </dl></section>
+        <section class="fc-card"><h3>Como falar com eles</h3><dl class="fc-dados">
+          ${dado('Telefone', p.telefone ? `<a href="tel:+${telLink.length <= 11 ? '55' + telLink : telLink}" class="fc-num">${esc(p.telefone)}</a>` : '', true)}
+          ${dado('E-mail', p.email)}
+          ${dado('Instagram', p.instagram ? (linkSeguro(p.instagram) ? `<a href="${esc(p.instagram)}" target="_blank" rel="noopener">${esc(p.instagram.replace(/^https?:\/\/(www\.)?/, ''))}</a>` : esc(p.instagram)) : '', true)}
+          ${dado('Site', linkSeguro(p.site) ? `<a href="${esc(p.site)}" target="_blank" rel="noopener">${esc(p.site.replace(/^https?:\/\/(www\.)?/, ''))}</a>` : '', true)}
+          ${dado('Melhor canal', d.canal_ideal ? CANAIS[d.canal_ideal] || d.canal_ideal : '')}${dado('Melhor horário', d.melhor_horario)}
+          ${dado('Quem decide', d.decisor)}
+        </dl>
+        ${!p.telefone && !p.email && !p.instagram ? '<p class="fc-vazio">Contato ainda não encontrado. O Prospector completa na próxima rodada.</p>' : ''}
+        <div class="pr-presencas">${presenca(p.tem_site, 'Site')}${presenca(p.tem_google, 'Google')}${presenca(p.tem_instagram, 'Instagram')}</div></section>
       </div>
-      <dl class="pr-dados">
-        ${[['Razão social', p.razao_social], ['CNPJ', p.cnpj ? p.cnpj.replace(/^(\d{2})(\d{3})(\d{3})(\d{4})(\d{2})$/, '$1.$2.$3/$4-$5') : ''], ['Segmento', p.segmento], ['Atividade', p.cnae], ['Porte', p.porte],
-          ['Abertura', p.abertura ? `${dataBR(p.abertura)} (${dias(p.abertura)} dias)` : ''], ['Inauguração', p.inauguracao ? dataBR(p.inauguracao) : ''],
-          ['Local', [p.bairro, p.cidade, p.uf].filter(Boolean).join(', ')], ['Telefone', p.telefone], ['E-mail', p.email]]
-          .filter(([, v]) => v).map(([k, v]) => `<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`).join('')}
-        ${linkSeguro(p.site) ? `<div><dt>Site</dt><dd><a href="${esc(p.site)}" target="_blank" rel="noopener">${esc(p.site)}</a></dd></div>` : ''}
-        ${p.instagram ? `<div><dt>Instagram</dt><dd>${linkSeguro(p.instagram) ? `<a href="${esc(p.instagram)}" target="_blank" rel="noopener">${esc(p.instagram)}</a>` : esc(p.instagram)}</dd></div>` : ''}
-      </dl>
-      <div class="pr-presencas">${presenca(p.tem_site, 'Site')}${presenca(p.tem_google, 'Perfil no Google')}${presenca(p.tem_instagram, 'Instagram ativo')}</div>
-      <div class="ia-acoes">
-        ${p.cnpj ? `<a class="btn" href="https://cnpja.com/office/${esc(p.cnpj)}" target="_blank" rel="noopener" title="Telefone e e-mail do cadastro público do CNPJ">VER CONTATO DO CNPJ ↗</a>` : ''}
-        <a class="btn" href="https://www.google.com/search?q=${encodeURIComponent([p.nome, p.cidade].filter(Boolean).join(' '))}" target="_blank" rel="noopener">PROCURAR NO GOOGLE ↗</a>
-        <a class="btn" href="https://www.google.com/search?q=${encodeURIComponent('site:instagram.com ' + p.nome)}" target="_blank" rel="noopener">PROCURAR NO INSTAGRAM ↗</a>
-      </div>
-      ${!p.telefone && !p.email && !p.instagram ? '<p class="aviso" style="margin:0">Contato ainda não encontrado: abra a consulta do CNPJ, copie o telefone ou e-mail e salve em "Editar dados".</p>' : ''}
-      ${p.motivos ? `<p style="margin:0"><strong>Por que é um bom alvo:</strong> ${esc(p.motivos)}</p>` : ''}
-      ${p.servico_sugerido ? `<p style="margin:0"><strong>Serviço sugerido:</strong> ${esc(p.servico_sugerido)}</p>` : ''}
-      ${linkSeguro(p.fonte_url) ? `<p class="aviso" style="margin:0">Fonte: <a href="${esc(p.fonte_url)}" target="_blank" rel="noopener">${esc(new URL(p.fonte_url).hostname)}</a></p>` : ''}
-      ${textos.length ? `<fieldset class="ia-cliente"><legend>ABORDAGEM PRONTA</legend>
-        <div class="pr-abas" role="tablist">${textos.map(([k, n]) => `<button type="button" class="pr-aba" role="tab" data-aba="${k}" aria-selected="${k === (ab[proximaMsg] ? proximaMsg : textos[0][0])}">${n}</button>`).join('')}</div>
-        ${textos.map(([k]) => `<div class="pr-msg" data-msg="${k}" ${k === (ab[proximaMsg] ? proximaMsg : textos[0][0]) ? '' : 'hidden'}>
-          ${k === 'email' && ab.email_assunto ? `<p style="margin:0 0 6px"><strong>Assunto:</strong> ${esc(ab.email_assunto)}</p>` : ''}
-          <textarea rows="6" data-texto="${k}">${esc(ab[k])}</textarea>
-          <div class="ia-acoes" style="margin-top:8px">
-            <button type="button" class="btn" data-copiar="${k}">COPIAR</button>
-            ${k !== 'instagram' && k !== 'email' && tel ? `<a class="btn" data-zap="${k}" target="_blank" rel="noopener" href="#">ABRIR NO WHATSAPP ↗</a>` : ''}
-            ${k === 'email' && p.email ? `<a class="btn" href="mailto:${esc(p.email)}?subject=${encodeURIComponent(ab.email_assunto || '')}&body=${encodeURIComponent(ab.email || '')}">ABRIR NO E-MAIL ↗</a>` : ''}
-            ${k === 'instagram' && linkSeguro(p.instagram) ? `<a class="btn" href="${esc(p.instagram)}" target="_blank" rel="noopener">ABRIR O INSTAGRAM ↗</a>` : ''}
+
+      <section class="fc-card"><h3>Dossiê</h3>
+        ${temDossie ? `
+          ${d.resumo ? `<div class="pr-bloco"><h4>Resumo</h4>${texto(d.resumo)}</div>` : ''}
+          <div class="fc-grade2 pr-sem-borda">
+            ${d.mercado ? `<div class="pr-bloco"><h4>Mercado e concorrência</h4>${texto(d.mercado)}</div>` : ''}
+            ${d.presenca ? `<div class="pr-bloco"><h4>Presença digital</h4>${texto(d.presenca)}</div>` : ''}
           </div>
-        </div>`).join('')}
-        <p class="aviso" style="margin:6px 0 0">Você pode ajustar o texto antes de enviar. Nada é enviado sozinho: depois de mandar, registre abaixo.</p>
-      </fieldset>` : '<p class="aviso">Sem abordagem pronta. Edite os dados ou escreva a mensagem você mesmo.</p>'}
-      ${aberto ? `<fieldset class="ia-cliente"><legend>REGISTRAR</legend>
-        <div class="linha">
-          <label class="campo" style="max-width:200px">CANAL<select name="canal">${Object.entries(CANAIS).map(([k, n]) => `<option value="${k}" ${k === (p.canal || (tel ? 'whatsapp' : p.instagram ? 'instagram' : 'email')) ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
-          <div class="ia-acoes" style="align-items:flex-end;flex-wrap:wrap">
-            <button type="button" class="btn principal" data-enviei style="min-height:40px">${p.tentativas ? 'ENVIEI O FOLLOW-UP' : 'ENVIEI A MENSAGEM'}</button>
-            <button type="button" class="btn" data-respondeu>RESPONDEU</button>
-            <button type="button" class="btn" data-converter>VIROU ORÇAMENTÁRIO</button>
+          <div class="fc-grade2 pr-sem-borda">
+            ${Array.isArray(d.dores) && d.dores.length ? `<div class="pr-bloco"><h4>Dores prováveis</h4>${lista(d.dores)}</div>` : ''}
+            ${d.oportunidade || p.servico_sugerido ? `<div class="pr-bloco"><h4>O que a BK pode oferecer</h4>${texto(d.oportunidade || p.servico_sugerido)}</div>` : ''}
           </div>
+          ${Array.isArray(d.aprendizados) && d.aprendizados.length ? `<div class="pr-bloco"><h4>O que já sabemos dos contatos</h4>${lista(d.aprendizados)}</div>` : ''}`
+        : `<div class="fc-situacao info"><div><strong>Dossiê em preparação</strong><p>O Prospector monta a análise completa na próxima rodada da fila.</p></div></div>
+          ${p.motivos ? `<div class="pr-bloco"><h4>Por que é um bom alvo</h4>${texto(p.motivos)}</div>` : ''}
+          ${p.servico_sugerido ? `<div class="pr-bloco"><h4>Serviço indicado</h4>${texto(p.servico_sugerido)}</div>` : ''}`}
+      </section>
+
+      <section class="fc-card"><h3>Roteiro de contato</h3>
+        ${d.abertura || ab.whatsapp ? `<div class="pr-fala"><span>Como abrir a conversa</span><p>${esc(d.abertura || ab.whatsapp)}</p></div>` : ''}
+        <div class="fc-grade2 pr-sem-borda">
+          ${Array.isArray(d.roteiro) && d.roteiro.length ? `<div class="pr-bloco"><h4>Passo a passo</h4><ol class="pr-pontos">${d.roteiro.map((x) => `<li>${esc(x)}</li>`).join('')}</ol></div>` : ''}
+          ${Array.isArray(d.perguntas) && d.perguntas.length ? `<div class="pr-bloco"><h4>Perguntas para entender a necessidade</h4>${lista(d.perguntas)}</div>` : ''}
         </div>
-        <div class="linha">
-          <label class="campo">DESCARTAR<select name="motivo"><option value="">Motivo…</option>${DESCARTE.map((m) => `<option>${m}</option>`).join('')}</select></label>
-          <div class="ia-acoes" style="align-items:flex-end"><button type="button" class="btn" data-descartar>DESCARTAR</button><button type="button" class="btn perigo" data-parar>PEDIU PARA NÃO CONTATAR</button></div>
+        ${objecoes.length ? `<div class="pr-bloco"><h4>Se disserem…</h4><table class="fc-tab"><tbody>${objecoes.map((o) => `<tr><td class="pr-obj">“${esc(o.objecao || '')}”</td><td>${esc(o.resposta || '')}</td></tr>`).join('')}</tbody></table></div>` : ''}
+        ${!d.abertura && !ab.whatsapp && !(d.roteiro || []).length ? '<p class="fc-vazio">O roteiro chega junto com o dossiê.</p>' : ''}
+        ${fontes.length ? `<p class="pr-fontes">Fontes: ${fontes.map((f) => `<a href="${esc(f.url)}" target="_blank" rel="noopener">${esc(f.titulo || new URL(f.url).hostname)}</a>`).join(' · ')}</p>` : linkSeguro(p.fonte_url) ? `<p class="pr-fontes">Fonte: <a href="${esc(p.fonte_url)}" target="_blank" rel="noopener">${esc(new URL(p.fonte_url).hostname)}</a></p>` : ''}
+      </section>
+
+      ${aberto ? `<section class="fc-card"><h3>Relatar o contato</h3>
+        <p class="fc-vazio">Fez o contato? Conte como foi. A base atualiza na hora e o Prospector refina o dossiê com o que você relatar.</p>
+        <div class="pr-campo"><span>Como você fez o contato</span>${chips('canal', CANAIS, canalSug)}</div>
+        <div class="pr-campo"><span>Como foi</span>${chips('resultado', RESULTADOS, '')}</div>
+        <div class="fc-form">
+          <label class="fc-campo fc-span2"><span>O que aconteceu <em>(quem atendeu, o que disse, objeções)</em></span><textarea name="relato" rows="3" maxlength="2000" placeholder="Ex.: falei com a dona, gostou da ideia do Google, pediu para voltar depois do dia 10"></textarea></label>
+          <label class="fc-campo"><span>Retorno combinado <em>(opcional)</em></span><input name="retorno" type="date" min="${hojeISO()}"></label>
         </div>
-      </fieldset>` : ''}
-      ${p.cliente_id ? '<p class="aviso">Já está em Clientes → Orçamentários.</p>' : ''}
-      <label class="campo">OBSERVAÇÕES<textarea name="obs" rows="2" maxlength="2000" placeholder="O que a pessoa respondeu, melhor horário, quem decide…">${esc(p.observacoes || '')}</textarea></label>
-      <div class="ia-acoes"><button type="button" class="btn" data-obs>SALVAR OBSERVAÇÃO</button></div>
-      ${(p.historico || []).length ? `<details><summary><strong>Histórico</strong></summary><ul class="pr-hist">${[...p.historico].reverse().map((h) => `<li>${dataBR(h.quando)} · ${esc(h.evento)}</li>`).join('')}</ul></details>` : ''}`,
+        <div class="fc-rodape-form"><button type="button" class="fc-btn primario" data-relatar>Enviar relato</button></div>
+      </section>` : p.cliente_id ? '<div class="fc-situacao ok"><div><strong>Já está em Clientes → Orçamentários</strong><p>O acompanhamento segue pela ficha do cliente.</p></div></div>' : ''}
+
+      ${relatos.length || outros.length ? `<section class="fc-card"><h3>Histórico</h3><ul class="fc-lista">
+        ${relatos.map((h) => `<li class="fc-hist"><small class="fc-num">${new Date(h.quando).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })} · ${esc(CANAIS[h.canal] || h.canal || '')} · ${esc(RESULTADOS[h.resultado]?.[0] || h.resultado || '')}${h.retorno ? ` · retorno ${dataBR(h.retorno)}` : ''}</small>${h.texto ? `<div>${esc(h.texto)}</div>` : ''}</li>`).join('')}
+        ${outros.map((h) => `<li class="fc-hist"><small class="fc-num">${dataBR(h.quando)}</small><div>${esc(h.evento)}</div></li>`).join('')}
+      </ul></section>` : ''}
+    </div>`,
   });
-  const caixaJ = fundo;
-  const $ = (s) => caixaJ.querySelector(s);
-  const salvar = async (mud, evento, msg) => {
-    try {
-      mud.historico = [...(p.historico || []), { quando: new Date().toISOString(), evento }];
-      checar(await sb.from('prospects').update(mud).eq('id', p.id));
-      aviso(msg); fechar(); recarregar();
-    } catch (e) { aviso(e.message, true); }
-  };
-  caixaJ.querySelectorAll('[data-aba]').forEach((b) => (b.onclick = () => {
-    caixaJ.querySelectorAll('[data-aba]').forEach((x) => x.setAttribute('aria-selected', String(x === b)));
-    caixaJ.querySelectorAll('[data-msg]').forEach((m) => (m.hidden = m.dataset.msg !== b.dataset.aba));
-  }));
-  caixaJ.querySelectorAll('[data-copiar]').forEach((b) => (b.onclick = async () => {
-    const t = $(`[data-texto="${b.dataset.copiar}"]`).value;
-    try { await navigator.clipboard.writeText(t); aviso('Texto copiado.'); } catch { aviso('Não deu para copiar: selecione o texto e copie.', true); }
-  }));
-  caixaJ.querySelectorAll('[data-zap]').forEach((a) => (a.onclick = () => { a.href = `https://wa.me/${tel}?text=${encodeURIComponent($(`[data-texto="${a.dataset.zap}"]`).value)}`; }));
+  const $ = (s) => fundo.querySelector(s);
   $('[data-editar]').onclick = () => { fechar(); editar(p, recarregar); };
-  $('[data-obs]').onclick = () => salvar({ observacoes: $('[name=obs]').value.trim() || null }, 'observação atualizada', 'Observação salva.');
-  if (aberto) {
-    $('[data-enviei]').onclick = () => {
-      const n = (p.tentativas || 0) + 1, canal = $('[name=canal]').value;
-      const ultimo = n >= 3;
-      salvar({ status: 'abordado', tentativas: n, canal, abordado_em: p.abordado_em || new Date().toISOString(), proximo_contato: ultimo ? null : somarDias(n === 1 ? 3 : 4) },
-        `${n === 1 ? 'primeira mensagem' : `follow-up ${n - 1}`} enviada por ${CANAIS[canal]}`,
-        ultimo ? 'Registrado. Foi a última tentativa: se não responder, descarte como "sem resposta".' : `Registrado. Próximo retorno em ${dataBR(somarDias(n === 1 ? 3 : 4))}.`);
-    };
-    $('[data-respondeu]').onclick = () => salvar({ status: 'respondeu', respondeu_em: new Date().toISOString(), proximo_contato: null }, 'respondeu', 'Boa! Quando tiver interesse, clique em "Virou orçamentário".');
-    $('[data-converter]').onclick = async () => {
-      try {
-        checar(await sb.rpc('prospect_converter', { p_id: p.id }));
-        aviso(`${p.nome} agora está em Clientes → Orçamentários.`); fechar(); recarregar();
-      } catch (e) { aviso(e.message, true); }
-    };
-    $('[data-descartar]').onclick = () => {
-      const m = $('[name=motivo]').value;
-      if (!m) { aviso('Escolha o motivo do descarte.', true); return; }
-      salvar({ status: 'descartado', motivo_descarte: m, proximo_contato: null }, `descartado: ${m}`, 'Prospect descartado.');
-    };
-    $('[data-parar]').onclick = () => { if (confirm(`${p.nome} vai para "Não contatar" e não volta mais à lista. Confirmar?`)) salvar({ status: 'nao_contatar', proximo_contato: null }, 'pediu para não ser contatado', 'Registrado: a BK não vai mais procurar esta empresa.'); };
-  }
+  fundo.querySelectorAll('[data-grupo]').forEach((g) => g.querySelectorAll('.ia-chip').forEach((b) => (b.onclick = () => {
+    g.querySelectorAll('.ia-chip').forEach((x) => { x.setAttribute('aria-pressed', String(x === b)); x.setAttribute('aria-checked', String(x === b)); });
+  })));
+  $('[data-relatar]')?.addEventListener('click', async (ev) => {
+    const escolha = (g) => fundo.querySelector(`[data-grupo="${g}"] [aria-pressed="true"]`)?.dataset.op;
+    const canal = escolha('canal'), resultado = escolha('resultado');
+    if (!canal) return aviso('Escolha como foi feito o contato.', true);
+    if (!resultado) return aviso('Escolha como foi o contato.', true);
+    if (resultado === 'nao_contatar' && !confirm(`${p.nome} vai para "Não contatar" e não volta mais à lista. Confirmar?`)) return;
+    const relato = $('[name=relato]').value.trim(), retorno = $('[name=retorno]').value || null;
+    ev.currentTarget.disabled = true;
+    try {
+      const r = checar(await sb.rpc('prospect_relatar', { p_id: p.id, p_canal: canal, p_resultado: resultado, p_relato: relato || null, p_retorno: retorno }));
+      aviso(r?.cliente_id ? `Relato salvo. ${p.nome} agora está em Clientes → Orçamentários.` : r?.proximo_contato ? `Relato salvo. Próximo contato em ${dataBR(r.proximo_contato)}.` : 'Relato salvo. O Prospector atualiza o dossiê.');
+      fechar(); recarregar();
+    } catch (e) { aviso(e.message, true); ev.currentTarget.disabled = false; }
+  });
 }
 
 // ---------- cadastro manual / edição ----------
@@ -231,7 +239,7 @@ function editar(p, recarregar) {
       <div class="linha"><label class="campo" style="max-width:160px">PONTUAÇÃO<input name="pontuacao" type="number" min="0" max="100" value="${p.pontuacao ?? 60}"></label>
         <label class="campo">SERVIÇO SUGERIDO<input name="servico_sugerido" maxlength="200" value="${esc(p.servico_sugerido || '')}" placeholder="Ex.: site institucional + perfil no Google"></label></div>
       <label class="campo">POR QUE É UM BOM ALVO<textarea name="motivos" rows="2" maxlength="1000">${esc(p.motivos || '')}</textarea></label>
-      <label class="campo">PRIMEIRA MENSAGEM (WhatsApp)<textarea name="whatsapp" rows="4" maxlength="1500">${esc(p.abordagem?.whatsapp || '')}</textarea></label>
+      <label class="campo">COMO ABRIR A CONVERSA<textarea name="whatsapp" rows="4" maxlength="1500">${esc(p.abordagem?.whatsapp || '')}</textarea></label>
       ${mods.length > 1 && !p.id ? `<label class="campo">MÓDULO<select name="modulo">${mods.map((m) => `<option value="${m}">${m}</option>`).join('')}</select></label>` : ''}`,
     salvar: async (fd) => {
       const cnpj = (val(fd, 'cnpj') || '').replace(/\D/g, '') || null;
@@ -260,15 +268,15 @@ function novaBusca(recarregar) {
   const { form } = janela({
     titulo: 'Nova busca de empresas', largura: 640,
     corpo: `
-      <p class="aviso" style="margin:0">Gustavo Ramos, o Prospector B2B, procura empresas recém-abertas e inaugurações, confere site, Google e Instagram, pontua e deixa a mensagem pronta. O resultado aparece aqui, em "Para abordar".</p>
-      <div class="campo"><span>REGIÃO <b class="obr">*</b></span>${chips('regiao', REGIOES, ['Serra', 'Vitória', 'Vila Velha'])}</div>
+      <p class="aviso" style="margin:0">Gustavo Ramos, o Prospector B2B, procura empresas recém-abertas e inaugurações, confere site, Google e Instagram, pontua e monta o dossiê de cada uma: mercado, presença digital, dores, serviço indicado e roteiro de contato. O resultado aparece aqui, em "Para abordar".</p>
+      <div class="campo"><span>REGIÃO <b class="obr">*</b></span>${chips('regiao', REGIOES, ['Serra'])}</div>
       <div class="campo"><span>SEGMENTOS</span>${chips('segmentos', SEGMENTOS)}<small class="aviso" style="margin:0">Sem nenhum marcado, vale o que o playbook prioriza.</small></div>
       <div class="linha">
         <label class="campo">ABERTAS HÁ<select name="periodo"><option>até 3 meses</option><option selected>até 6 meses</option><option>até 12 meses</option></select></label>
         <label class="campo" style="max-width:160px">QUANTIDADE<input name="qtd" type="number" min="5" max="40" value="15"></label>
       </div>
       <div class="campo"><span>PERFIL</span>${chips('perfil', ['sem site', 'sem Google', 'Instagram parado', 'inauguração anunciada'], ['sem site'])}</div>
-      <label class="campo">OBSERVAÇÕES<textarea name="obs" rows="2" maxlength="600" placeholder="Ex.: foco em clínicas de Jardim Camburi; evitar lanchonetes"></textarea></label>`,
+      <label class="campo">OBSERVAÇÕES<textarea name="obs" rows="2" maxlength="600" placeholder="Ex.: foco em clínicas de Laranjeiras; evitar lanchonetes"></textarea></label>`,
     botao: 'PEDIR BUSCA',
     salvar: async (fd) => {
       const marcados = (g) => [...form.querySelectorAll(`[data-grupo="${g}"] [aria-pressed="true"]`)].map((b) => b.dataset.op);
@@ -281,7 +289,7 @@ function novaBusca(recarregar) {
         `Quantidade: ${num(fd, 'qtd') || 15}`,
         `Perfil: ${marcados('perfil').join(', ') || 'qualquer'}`,
         val(fd, 'obs') ? `Observações: ${val(fd, 'obs')}` : '',
-        'Preciso de: lista qualificada gravada em Vendas → Prospecção, com pontuação, motivo, serviço sugerido e abordagem pronta (WhatsApp, Instagram, e-mail e dois follow-ups), seguindo o Playbook de prospecção.',
+        'Preciso de: lista qualificada gravada em Vendas → Prospecção, com pontuação, contato da empresa e dossiê completo (resumo, análise de mercado, presença digital, dores prováveis, serviço indicado, roteiro de contato, perguntas, objeções com respostas e fontes), seguindo o Playbook de prospecção.',
       ].filter(Boolean).join('\n');
       checar(await sb.rpc('ia_delegar', { p_funcionario: 'prospector', p_titulo: `Prospecção · ${reg.join(', ')} · ${new Date().toLocaleDateString('pt-BR')}`, p_pedido: pedido, p_prioridade: 'normal' }));
       aviso('Busca pedida. O resultado aparece aqui assim que a fila for trabalhada (de hora em hora, em horário comercial).');
