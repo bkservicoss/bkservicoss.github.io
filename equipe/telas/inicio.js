@@ -14,7 +14,7 @@ export function mostrar(alvo) {
   const caminhos = caminhosVisiveis();
   alvo.innerHTML = `
     <div style="display:flex;flex-direction:column;gap:6px;padding-top:8px">
-      <h1 style="font-size:34px;color:#1A1A1A">${esc(texto('inicio_titulo', 'ÁREA DA EQUIPE'))}</h1>
+      <h1 style="font-size:34px;color:#1A1A1A">${esc(texto('inicio_titulo', 'ÁREA DA EMPRESA DE IA'))}</h1>
       <p style="margin:0;font-size:17px;color:#5E5850">${esc(texto('inicio_subtitulo', 'Escolha uma área para começar.'))}</p>
     </div>
     ${caminhos.length ? `<div class="escudos">${caminhos.map((c) => cartao(c)).join('')}</div>`

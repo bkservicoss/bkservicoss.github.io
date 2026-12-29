@@ -5,10 +5,10 @@ import { ICONES, CORES, escudo } from '../icones.js';
 import { cartao } from './inicio.js';
 
 const TEXTOS = [
-  ['login_titulo', 'Título da tela de entrada', 'ÁREA DA EQUIPE'],
+  ['login_titulo', 'Título da tela de entrada', 'ÁREA DA EMPRESA DE IA'],
   ['login_subtitulo', 'Subtítulo da tela de entrada', 'Entre com seu usuário e senha.'],
   ['login_rodape', 'Rodapé da tela de entrada', 'Acesso liberado pela administração da BK Serviços & Sistemas.'],
-  ['inicio_titulo', 'Título do início', 'ÁREA DA EQUIPE'],
+  ['inicio_titulo', 'Título do início', 'ÁREA DA EMPRESA DE IA'],
   ['inicio_subtitulo', 'Frase do início', 'Escolha uma área para começar.'],
   ['rodape', 'Rodapé das telas', 'BK Serviços & Sistemas · Serviços, Sistemas e Soluções Tecnológicas'],
   ['doc_cabecalho', 'Propostas: texto de abertura (opcional)', ''],

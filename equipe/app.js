@@ -10,8 +10,9 @@ import * as financeiro from './telas/financeiro.js';
 import * as administrativo from './telas/administrativo.js';
 import * as designer from './telas/designer.js';
 import * as wfast from './telas/wfast.js';
+import * as empresa from './telas/empresa.js';
 
-const TELAS = { inicio, vendas, clientes, financeiro, comunicacao, modulos, wfast, administrativo, designer };
+const TELAS = { inicio, empresa, vendas, clientes, financeiro, comunicacao, modulos, wfast, administrativo, designer };
 const raiz = document.getElementById('raiz');
 
 function moldura(rota) {
@@ -26,7 +27,7 @@ function moldura(rota) {
       <div class="usuario"><span>${esc(p.nome)} · <strong>${esc((p.equipes || []).map((e) => MODULOS[e.modulo]?.curto).join(', '))}</strong></span><a href="#/sair">Sair</a></div>
     </header>
     <main class="conteudo" id="tela"></main>
-    <footer class="rodape"><span>${esc(texto('rodape', 'BK Serviços & Sistemas · Serviços, Sistemas e Soluções Tecnológicas'))}</span><span>Área da Equipe</span></footer>
+    <footer class="rodape"><span>${esc(texto('rodape', 'BK Serviços & Sistemas · Serviços, Sistemas e Soluções Tecnológicas'))}</span><span>Área da Empresa de IA</span></footer>
   </div>`;
   return document.getElementById('tela');
 }
@@ -51,7 +52,7 @@ async function navegar() {
     return;
   }
   const alvo = moldura(destino);
-  document.title = `BK Serviços & Sistemas · ${destino === 'inicio' ? 'Início' : AREAS[destino]}`;
+  document.title = `Área da Empresa de IA · ${destino === 'inicio' ? 'Início' : AREAS[destino]}`;
   try {
     await TELAS[destino].mostrar(alvo, { recarregarUI: async () => { await carregarUI(); navegar(); } });
   } catch (e) {
@@ -74,7 +75,7 @@ async function iniciarSessao() {
 }
 
 if (!configurado) {
-  raiz.innerHTML = `<div class="login"><main><img src="img/logo.png" alt="BK Serviços & Sistemas" style="width:260px;height:auto"><h1 style="font-size:22px;text-align:center">Área da Equipe em preparação</h1><p style="margin:0;text-align:center;color:#5E5850">O banco de dados da Área da Equipe ainda não foi ligado. Assim que estiver pronto, o acesso abre aqui.</p><a href="../">← Voltar ao site</a></main></div>`;
+  raiz.innerHTML = `<div class="login"><main><img src="img/logo.png" alt="BK Serviços & Sistemas" style="width:260px;height:auto"><h1 style="font-size:22px;text-align:center">Área da Empresa de IA em preparação</h1><p style="margin:0;text-align:center;color:#5E5850">O banco de dados da Área da Empresa de IA ainda não foi ligado. Assim que estiver pronto, o acesso abre aqui.</p><a href="../">← Voltar ao site</a></main></div>`;
 } else {
   sb.auth.onAuthStateChange((evento) => {
     if (evento === 'SIGNED_OUT') { estado.perfil = null; estado.caminhos = []; estado.membros = null; }

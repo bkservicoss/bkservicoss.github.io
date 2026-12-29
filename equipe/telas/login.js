@@ -8,7 +8,7 @@ export function mostrar(raiz, modo, aoEntrar) {
     <main>
       <img src="img/logo.png" alt="BK Serviços & Sistemas" style="width:260px;height:auto">
       <div style="text-align:center;display:flex;flex-direction:column;gap:6px">
-        <h1 style="font-size:24px">${instalar ? 'PRIMEIRO ACESSO' : esc(texto('login_titulo', 'ÁREA DA EQUIPE'))}</h1>
+        <h1 style="font-size:24px">${instalar ? 'PRIMEIRO ACESSO' : esc(texto('login_titulo', 'ÁREA DA EMPRESA DE IA'))}</h1>
         <p style="margin:0;color:#5E5850">${instalar ? 'Crie o usuário administrador com o código de instalação.' : esc(texto('login_subtitulo', 'Entre com seu usuário e senha.'))}</p>
       </div>
       <div style="width:100%;height:1px;background:#E6DED3"></div>

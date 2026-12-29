@@ -16,6 +16,7 @@ export const ICONES = {
   estrela: '<path d="M20 12 L22.5 20 L30 20.5 L24 25 L26 32.5 L20 28 L14 32.5 L16 25 L10 20.5 L17.5 20 Z" stroke-linejoin="round"/>',
   olho: '<path d="M10 23 Q20 13 30 23 Q20 33 10 23 Z"/><circle cx="20" cy="23" r="3.5"/>',
   calendario: '<rect x="11" y="15" width="18" height="17" rx="2"/><path d="M11 20 H29 M15 12 V17 M25 12 V17"/>',
+  robo: '<rect x="12" y="17" width="16" height="13" rx="3"/><path d="M20 17 V13 M17 35 V30 M23 35 V30 M9 23 H12 M28 23 H31" stroke-linecap="round"/><circle cx="20" cy="12" r="1.4"/><circle cx="16.5" cy="22.5" r="1.6"/><circle cx="23.5" cy="22.5" r="1.6"/><path d="M17 26.5 H23" stroke-linecap="round"/>',
   usuario: '<circle cx="20" cy="18" r="5"/><path d="M11 33 Q11 25 20 25 Q29 25 29 33" stroke-linecap="round"/>',
 };
 

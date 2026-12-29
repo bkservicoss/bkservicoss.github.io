@@ -42,7 +42,7 @@ export function janela({ titulo, corpo, botao = 'SALVAR', largura = 560, salvar,
     <div class="faixa" id="jan-titulo">${esc(titulo)}</div>
     <form class="corpo" autocomplete="off">${corpo}
       <div style="display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap">
-        <button type="button" class="btn" data-fechar>CANCELAR</button>
+        <button type="button" class="btn" data-fechar>${salvar ? 'CANCELAR' : 'FECHAR'}</button>
         ${salvar ? `<button class="btn principal">${esc(botao)}</button>` : ''}
       </div>
     </form></div>`;

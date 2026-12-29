@@ -76,6 +76,7 @@ O **ERP central** da BK Serviços & Sistemas, no visual da BK (laranja e grafite
 
 | Área | O que tem | Quem usa |
 |---|---|---|
+| **Empresa de IA** | O escritório dos **FuncionArIos**: 16 personas internas por andar (Gestão, Comercial, Conteúdo e redes, Audiovisual, Sites e sistemas, Qualidade). Você **delega** uma tarefa, ela entra na fila, uma tarefa agendada do Claude executa com a skill `bk-empresa-ia` de hora em hora e devolve o resultado (texto e links). Você **aprova**, **devolve com comentário** (nova rodada) ou **cancela** | Todos os membros da BK |
 | Vendas | Funil em kanban (arrastar entre etapas, probabilidade, previsão ponderada, motivo de perda), propostas comerciais com itens e impressão em PDF, pedidos de orçamento dos sites (viram oportunidade), catálogo interno de serviços com preço de referência, metas por vendedor com comissão | Administrador e Vendedor |
 | Clientes | CRM com cadastro PF/PJ (CPF/CNPJ, contato, cidade, segmento, origem, etiquetas, responsável), ficha com histórico de contatos, tarefas e follow-ups com prazo, exportação em CSV e a lista de **todos os módulos** (só o administrador da BK) | Administrador, Vendedor e Financeiro |
 | Financeiro | Painel com previsão de 7, 30 e 90 dias, contas a receber e a pagar (parcelas, recorrência mensal, baixa, cancelamento, estorno), fluxo de caixa de 12 meses, DRE gerencial por mês e plano de contas. Soma as vendas da loja da Storyworks e as cobranças pagas do WebBuilder | Administrador e Financeiro |
@@ -85,6 +86,8 @@ O **ERP central** da BK Serviços & Sistemas, no visual da BK (laranja e grafite
 | Administrativo | Membros e equipes, permissões por área, **e-mail, chaves de API e domínio de cada módulo**, dados da empresa (usados nas propostas) e auditoria das mudanças | Só o administrador da BK |
 | Designer | Botões do Início, textos do painel e das propostas, e o **Construtor de Sites** (GrapesJS) | Só o administrador da BK |
 
+- **Nome por dentro:** desde a migração 014 o sistema se chama **Área da Empresa de IA** (título, tela de entrada, início e rodapé). No site público o botão continua **"Área da equipe"**.
+- **Empresa de IA:** tabelas `equipe.ia_funcionarios` e `equipe.ia_tarefas` (só leitura direta; escrita pelas funções `equipe.ia_delegar` e `equipe.ia_decidir`, e pela rotina com service_role), área `empresa` em `acesso_areas` e no `meu_acesso` (migração `014_empresa_ia.sql`). Status: na fila → trabalhando → pronta para aprovar → aprovada (ou cancelada; erro pede ajuda). A rotina nunca envia, publica ou cobra nada.
 - E-mail, chaves de API e domínio de todos os módulos são configurados só aqui; os painéis da Storyworks e do WebBuilder não têm mais essas abas.
 - Redator e Referências saíram da Área da Equipe e continuam na Mesa da Storyworks.
 - Banco: tabelas `equipe.clientes`, `interacoes`, `tarefas`, `oportunidades`, `propostas`, `servicos`, `metas`, `titulos`, `categorias_fin`, `campanhas`, `posts`, `modelos_mensagem`, `avisos`, `empresa`, `auditoria` e `acesso_areas` (migração `009_erp_central.sql`). O acesso por área e módulo é conferido no banco pela função `equipe.pode(area, modulo)`.
