@@ -1,66 +1,72 @@
-// Clientes (CRM): cadastro completo PF/PJ, ficha com histórico de contatos e tarefas, agenda de follow-ups
+// Clientes (CRM): duas bases, Clientes (contrataram: ativo/inativo) e Orçamentários (pediram orçamento: lead).
+// Um orçamentário vira cliente ao contratar (botão VIROU CLIENTE ou proposta ganha em Vendas). Cadastro completo PF/PJ, ficha com histórico de contatos e tarefas, agenda de follow-ups
 // e a lista de todos os módulos (só o administrador da BK).
 import { sb, esc, dataBR, hojeISO, aviso, estado, MODULOS, seloModulo, membros, nomeMembro } from '../nucleo.js';
 import { moldar, seletorFiltro, comFiltro, campoModulo, janela, val, checar, baixarCSV, opcoesMembros, euMesmo } from './comum.js';
 
 const AREA = 'clientes';
-const STATUS = { lead: ['Lead', '#8A5A00'], ativo: ['Ativo', '#2F6B45'], inativo: ['Inativo', '#5E5850'] };
+const STATUS = { lead: ['Orçamentário', '#8A5A00'], ativo: ['Cliente ativo', '#2F6B45'], inativo: ['Cliente inativo', '#5E5850'] };
+const BASES = { clientes: ['ativo', 'inativo'], orcamentarios: ['lead'] };
 const TIPOS_CONTATO = { nota: 'Nota', ligacao: 'Ligação', reuniao: 'Reunião', email: 'E-mail', whatsapp: 'WhatsApp', visita: 'Visita' };
 const ORIGENS = ['Indicação', 'Instagram', 'Site', 'WhatsApp', 'Evento', 'Google', 'Prospecção ativa', 'Cliente antigo', 'Outro'];
 const UFS = 'AC AL AP AM BA CE DF ES GO MA MT MS MG PA PB PR PE PI RJ RN RS RO RR SC SP SE TO'.split(' ');
 
-let aba = 'cadastro';
+let aba = 'clientes';
 let busca = '';
 let filtroStatus = '';
 
 export async function mostrar(alvo) {
-  const abas = { cadastro: 'CADASTRO', tarefas: 'TAREFAS E FOLLOW-UPS' };
+  const abas = { clientes: 'CLIENTES', orcamentarios: 'ORÇAMENTÁRIOS', tarefas: 'TAREFAS E FOLLOW-UPS' };
   if (estado.perfil.admin_bk) abas.todos = 'TODOS OS MÓDULOS';
   const caixa = moldar(alvo, {
-    titulo: 'Clientes', destaque: '· CRM', sub: 'Cadastro, histórico de contatos e próximos passos de cada cliente.',
+    titulo: 'Clientes', destaque: '· CRM', sub: 'Clientes que contrataram e orçamentários que pediram proposta, com histórico e próximos passos. Um orçamentário vira cliente ao contratar.',
     abas, aba, aoTrocar: (a) => { aba = a; mostrar(alvo); },
   });
   await membros();
-  await ({ cadastro, tarefas, todos })[aba](caixa, () => mostrar(alvo));
+  const recarregar = () => mostrar(alvo);
+  if (BASES[aba]) await cadastro(caixa, recarregar, aba);
+  else await ({ tarefas, todos })[aba](caixa, recarregar);
 }
 
 // ---------------- cadastro ----------------
-async function cadastro(caixa, recarregar) {
-  let q = comFiltro(sb.from('clientes').select('*'), AREA).order('nome');
-  if (filtroStatus) q = q.eq('status', filtroStatus);
+async function cadastro(caixa, recarregar, base = 'clientes') {
+  const orc = base === 'orcamentarios';
+  let q = comFiltro(sb.from('clientes').select('*'), AREA).in('status', BASES[base]).order(orc ? 'criado_em' : 'nome', { ascending: !orc });
+  if (filtroStatus && BASES[base].includes(filtroStatus)) q = q.eq('status', filtroStatus);
   const lista = checar(await q);
   const termo = busca.toLowerCase();
-  const vis = termo ? lista.filter((c) => `${c.nome} ${c.empresa || ''} ${c.email || ''} ${c.telefone || ''} ${c.documento || ''} ${(c.tags || []).join(' ')}`.toLowerCase().includes(termo)) : lista;
+  const vis = termo ? lista.filter((c) => `${c.nome} ${c.contato || ''} ${c.empresa || ''} ${c.email || ''} ${c.telefone || ''} ${c.documento || ''} ${(c.tags || []).join(' ')}`.toLowerCase().includes(termo)) : lista;
   const cont = (s) => lista.filter((c) => c.status === s).length;
   caixa.innerHTML = `
-  <div class="kpis">
-    <div class="perg kpi"><span>CLIENTES</span><strong>${lista.length}</strong><small>no filtro atual</small></div>
-    <div class="perg kpi"><span>LEADS</span><strong>${cont('lead')}</strong><small>ainda não compraram</small></div>
+  <div class="kpis">${orc ? `
+    <div class="perg kpi"><span>ORÇAMENTÁRIOS</span><strong>${lista.length}</strong><small>pediram orçamento e ainda não contrataram</small></div>
+    <div class="perg kpi"><span>NOVOS EM 30 DIAS</span><strong>${lista.filter((c) => Date.now() - new Date(c.criado_em) < 30 * 864e5).length}</strong><small>entraram no último mês</small></div>` : `
+    <div class="perg kpi"><span>CLIENTES</span><strong>${lista.length}</strong><small>contrataram um serviço</small></div>
     <div class="perg kpi"><span>ATIVOS</span><strong>${cont('ativo')}</strong><small>com relacionamento em andamento</small></div>
-    <div class="perg kpi"><span>INATIVOS</span><strong>${cont('inativo')}</strong><small>para reativar</small></div>
+    <div class="perg kpi"><span>INATIVOS</span><strong>${cont('inativo')}</strong><small>para reativar</small></div>`}
   </div>
-  <section class="perg moldura"><div class="faixa">CLIENTES <span style="display:flex;gap:8px"><button class="btn" id="exportar">EXPORTAR CSV</button><button class="btn principal" id="novo" style="min-height:36px">+ NOVO CLIENTE</button></span></div>
+  <section class="perg moldura"><div class="faixa">${orc ? 'ORÇAMENTÁRIOS' : 'CLIENTES'} <span style="display:flex;gap:8px"><button class="btn" id="exportar">EXPORTAR CSV</button><button class="btn principal" id="novo" style="min-height:36px">${orc ? '+ NOVO ORÇAMENTÁRIO' : '+ NOVO CLIENTE'}</button></span></div>
   <div class="corpo">
     <div class="linha" style="align-items:flex-end">
       ${seletorFiltro(AREA, recarregar)}
       <label class="campo" style="flex:2 1 260px">BUSCAR<input id="busca" value="${esc(busca)}" placeholder="Nome, empresa, e-mail, telefone, CPF/CNPJ ou etiqueta"></label>
-      <label class="campo" style="max-width:200px">SITUAÇÃO<select id="f-status"><option value="">Todas</option>${Object.entries(STATUS).map(([k, [n]]) => `<option value="${k}" ${k === filtroStatus ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
+      ${orc ? '' : `<label class="campo" style="max-width:200px">SITUAÇÃO<select id="f-status"><option value="">Todas</option>${Object.entries(STATUS).filter(([k]) => BASES[base].includes(k)).map(([k, [n]]) => `<option value="${k}" ${k === filtroStatus ? 'selected' : ''}>${n}</option>`).join('')}</select></label>`}
     </div>
-    <div class="tabela-caixa"><table><thead><tr><th>MÓDULO</th><th>NOME</th><th>EMPRESA</th><th>CONTATO</th><th>CIDADE</th><th>ORIGEM</th><th>SITUAÇÃO</th><th>RESPONSÁVEL</th></tr></thead><tbody>
+    <div class="tabela-caixa"><table><thead><tr><th>MÓDULO</th><th>NOME</th><th>CONTATO</th><th>TELEFONE / E-MAIL</th><th>CIDADE</th><th>${orc ? 'MOMENTO' : 'SERVIÇO CONTRATADO'}</th><th>${orc ? 'DESDE' : 'SITUAÇÃO'}</th><th>RESPONSÁVEL</th></tr></thead><tbody>
     ${vis.map((c) => `<tr class="clicavel" data-id="${c.id}" tabindex="0">
       <td>${seloModulo(c.modulo)}</td><td><strong>${esc(c.nome)}</strong>${(c.tags || []).length ? `<br><small class="sub">${c.tags.map(esc).join(' · ')}</small>` : ''}</td>
-      <td>${esc(c.empresa || '—')}</td><td>${esc([c.email, c.telefone].filter(Boolean).join(' · ') || '—')}</td>
-      <td>${esc([c.cidade, c.uf].filter(Boolean).join('/') || '—')}</td><td>${esc(c.origem || '—')}</td>
-      <td><span class="selo" style="background:${STATUS[c.status][1]}">${STATUS[c.status][0]}</span></td><td>${esc(nomeMembro(c.responsavel))}</td></tr>`).join('')
-      || '<tr><td colspan="8" class="vazio">Nenhum cliente por aqui. Use + NOVO CLIENTE.</td></tr>'}
+      <td>${esc(c.contato || '—')}</td><td>${esc([c.telefone, c.email].filter(Boolean).join(' · ') || '—')}</td>
+      <td>${esc([c.cidade, c.uf].filter(Boolean).join('/') || '—')}</td><td>${esc((orc ? c.momento : c.servico_contratado) || '—')}</td>
+      <td>${orc ? dataBR(c.criado_em) : `<span class="selo" style="background:${STATUS[c.status][1]}">${STATUS[c.status][0]}</span>`}</td><td>${esc(nomeMembro(c.responsavel))}</td></tr>`).join('')
+      || `<tr><td colspan="8" class="vazio">${orc ? 'Nenhum orçamentário. Eles entram aqui ao delegar uma proposta na Empresa de IA ou em + NOVO ORÇAMENTÁRIO.' : 'Nenhum cliente por aqui. Um orçamentário vira cliente ao contratar.'}</td></tr>`}
     </tbody></table></div>
   </div></section>`;
   const b = caixa.querySelector('#busca');
   b.oninput = () => { busca = b.value; clearTimeout(b._t); b._t = setTimeout(() => { cadastro(caixa, recarregar).then(() => { const n = caixa.querySelector('#busca'); n.focus(); n.setSelectionRange(n.value.length, n.value.length); }); }, 300); };
-  caixa.querySelector('#f-status').onchange = (e) => { filtroStatus = e.target.value; recarregar(); };
-  caixa.querySelector('#novo').onclick = () => editar(null, recarregar);
-  caixa.querySelector('#exportar').onclick = () => baixarCSV('clientes', ['Módulo', 'Tipo', 'Nome', 'Empresa', 'CPF/CNPJ', 'E-mail', 'Telefone', 'Cidade', 'UF', 'Segmento', 'Origem', 'Etiquetas', 'Situação', 'Responsável', 'Desde'],
-    vis.map((c) => [MODULOS[c.modulo].nome, c.tipo, c.nome, c.empresa, c.documento, c.email, c.telefone, c.cidade, c.uf, c.segmento, c.origem, (c.tags || []).join(', '), STATUS[c.status][0], nomeMembro(c.responsavel), dataBR(c.criado_em)]));
+  caixa.querySelector('#f-status')?.addEventListener('change', (e) => { filtroStatus = e.target.value; recarregar(); });
+  caixa.querySelector('#novo').onclick = () => editar(null, recarregar, orc ? 'lead' : 'ativo');
+  caixa.querySelector('#exportar').onclick = () => baixarCSV(orc ? 'orcamentarios' : 'clientes', ['Módulo', 'Tipo', 'Nome', 'Contato', 'Empresa', 'CPF/CNPJ', 'E-mail', 'Telefone', 'Cidade', 'UF', 'Segmento', 'Origem', 'Etiquetas', 'Situação', 'Responsável', 'Desde'],
+    vis.map((c) => [MODULOS[c.modulo].nome, c.tipo, c.nome, c.contato, c.empresa, c.documento, c.email, c.telefone, c.cidade, c.uf, c.segmento, c.origem, (c.tags || []).join(', '), STATUS[c.status][0], nomeMembro(c.responsavel), dataBR(c.criado_em)]));
   caixa.querySelectorAll('tr[data-id]').forEach((tr) => {
     const abrir = () => ficha(lista.find((c) => c.id === Number(tr.dataset.id)), recarregar);
     tr.onclick = abrir; tr.onkeydown = (e) => { if (e.key === 'Enter') abrir(); };
@@ -72,7 +78,8 @@ export function formCliente(c = {}) {
     ${campoModulo(AREA, c.modulo)}
     <div class="linha">
       <label class="campo" style="max-width:120px">TIPO<select name="tipo"><option value="PJ" ${c.tipo !== 'PF' ? 'selected' : ''}>Empresa</option><option value="PF" ${c.tipo === 'PF' ? 'selected' : ''}>Pessoa</option></select></label>
-      <label class="campo" style="flex:2 1 220px">NOME<input name="nome" required maxlength="120" value="${esc(c.nome || '')}"></label>
+      <label class="campo" style="flex:2 1 220px">NOME (empresa ou pessoa)<input name="nome" required maxlength="120" value="${esc(c.nome || '')}"></label>
+      <label class="campo" style="flex:2 1 200px">CONTATO (quem decide)<input name="contato" maxlength="120" value="${esc(c.contato || '')}" placeholder="Ex.: Iranildo Lopes"></label>
     </div>
     <div class="linha">
       <label class="campo">EMPRESA / ENTIDADE<input name="empresa" maxlength="120" value="${esc(c.empresa || '')}"></label>
@@ -94,12 +101,21 @@ export function formCliente(c = {}) {
       <label class="campo">SITUAÇÃO<select name="status">${Object.entries(STATUS).map(([k, [n]]) => `<option value="${k}" ${k === (c.status || 'lead') ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
       <label class="campo">RESPONSÁVEL<select name="responsavel">${opcoesMembros(estado.membros || [], c.responsavel || euMesmo())}</select></label>
     </div>
+    <div class="linha">
+      <label class="campo">MOMENTO<input name="momento" maxlength="200" value="${esc(c.momento || '')}" placeholder="Acabou de abrir, vai inaugurar em…"></label>
+      <label class="campo">OBJETIVO<input name="objetivo" maxlength="500" value="${esc(c.objetivo || '')}" placeholder="Aparecer no Google, vender mais…"></label>
+    </div>
+    <div class="linha">
+      <label class="campo">SERVIÇO CONTRATADO<input name="servico_contratado" maxlength="200" value="${esc(c.servico_contratado || '')}" placeholder="Só para clientes. Ex.: Site institucional"></label>
+      <label class="campo" style="max-width:190px">CONTRATOU EM<input name="contratado_em" type="date" value="${esc(c.contratado_em || '')}"></label>
+    </div>
     <label class="campo">ETIQUETAS (separadas por vírgula)<input name="tags" maxlength="200" value="${esc((c.tags || []).join(', '))}" placeholder="vip, recorrente, prefeitura"></label>
     <label class="campo">OBSERVAÇÕES<textarea name="observacoes" rows="3" maxlength="2000">${esc(c.observacoes || '')}</textarea></label>`;
 }
 export function dadosCliente(fd) {
   return {
-    modulo: val(fd, 'modulo'), tipo: val(fd, 'tipo') || 'PJ', nome: val(fd, 'nome'), empresa: val(fd, 'empresa'), documento: val(fd, 'documento'),
+    modulo: val(fd, 'modulo'), tipo: val(fd, 'tipo') || 'PJ', nome: val(fd, 'nome'), contato: val(fd, 'contato'), momento: val(fd, 'momento'), objetivo: val(fd, 'objetivo'),
+    servico_contratado: val(fd, 'servico_contratado'), contratado_em: val(fd, 'contratado_em'), empresa: val(fd, 'empresa'), documento: val(fd, 'documento'),
     email: val(fd, 'email')?.toLowerCase() || null, telefone: val(fd, 'telefone'), cidade: val(fd, 'cidade'), uf: val(fd, 'uf'),
     segmento: val(fd, 'segmento'), origem: val(fd, 'origem'), status: val(fd, 'status') || 'lead', responsavel: val(fd, 'responsavel'),
     tags: String(fd.get('tags') || '').split(',').map((t) => t.trim()).filter(Boolean).slice(0, 12), observacoes: val(fd, 'observacoes'),
@@ -107,14 +123,14 @@ export function dadosCliente(fd) {
   };
 }
 
-function editar(c, recarregar) {
+function editar(c, recarregar, statusNovo = 'lead') {
   janela({
-    titulo: c ? `EDITAR CLIENTE · ${c.nome}` : 'NOVO CLIENTE', largura: 640, corpo: formCliente(c || {}),
+    titulo: c ? `EDITAR · ${c.nome}` : (statusNovo === 'lead' ? 'NOVO ORÇAMENTÁRIO' : 'NOVO CLIENTE'), largura: 680, corpo: formCliente(c || { status: statusNovo }),
     salvar: async (fd) => {
       const dados = dadosCliente(fd);
       if (c) checar(await sb.from('clientes').update(dados).eq('id', c.id));
       else checar(await sb.from('clientes').insert({ ...dados, criado_por: euMesmo() }));
-      aviso(c ? 'Cliente atualizado.' : 'Cliente cadastrado.');
+      aviso(c ? 'Cadastro atualizado.' : 'Cadastrado.');
       return true;
     },
     depois: recarregar,
@@ -123,10 +139,11 @@ function editar(c, recarregar) {
 
 // ---------------- ficha do cliente ----------------
 async function ficha(c, recarregar) {
-  const [hist, tar, ops] = await Promise.all([
+  const [hist, tar, ops, ia] = await Promise.all([
     sb.from('interacoes').select('*').eq('cliente_id', c.id).order('quando', { ascending: false }).limit(50),
     sb.from('tarefas').select('*').eq('cliente_id', c.id).order('feito').order('vence_em'),
     sb.from('oportunidades').select('id, titulo, etapa, valor').eq('cliente_id', c.id).order('criado_em', { ascending: false }),
+    sb.from('ia_tarefas').select('id, titulo, status, criado_em, ia_funcionarios(nome, cargo)').eq('cliente_id', c.id).order('criado_em', { ascending: false }).limit(20),
   ]);
   const zap = (c.telefone || '').replace(/\D/g, '');
   const j = janela({
@@ -135,7 +152,9 @@ async function ficha(c, recarregar) {
       <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">${seloModulo(c.modulo)} <span class="selo" style="background:${STATUS[c.status][1]}">${STATUS[c.status][0]}</span>
         ${c.email ? `<a class="btn" href="mailto:${esc(c.email)}">E-MAIL</a>` : ''}
         ${zap ? `<a class="btn" href="https://wa.me/${zap.length <= 11 ? '55' + zap : zap}" target="_blank" rel="noopener">WHATSAPP</a>` : ''}
-        <button type="button" class="btn" data-editar>EDITAR CADASTRO</button></div>
+        <button type="button" class="btn" data-editar>EDITAR CADASTRO</button>
+        ${c.status === 'lead' ? '<button type="button" class="btn principal" data-virou style="min-height:40px">VIROU CLIENTE</button>' : ''}</div>
+      ${c.contato || c.servico_contratado || c.momento || c.objetivo ? `<p style="margin:0">${[c.contato ? `<strong>Contato:</strong> ${esc(c.contato)}` : '', c.servico_contratado ? `<strong>Contratou:</strong> ${esc(c.servico_contratado)}${c.contratado_em ? ' em ' + dataBR(c.contratado_em) : ''}` : '', c.momento ? `<strong>Momento:</strong> ${esc(c.momento)}` : '', c.objetivo ? `<strong>Objetivo:</strong> ${esc(c.objetivo)}` : ''].filter(Boolean).join(' · ')}</p>` : ''}
       <p class="aviso">${esc([c.documento, c.email, c.telefone, [c.cidade, c.uf].filter(Boolean).join('/'), c.segmento, c.origem ? 'Origem: ' + c.origem : ''].filter(Boolean).join(' · '))}</p>
       ${c.observacoes ? `<p style="margin:0;white-space:pre-wrap">${esc(c.observacoes)}</p>` : ''}
       <fieldset style="border:1px solid var(--linha);border-radius:10px;padding:12px;display:flex;flex-direction:column;gap:10px"><legend style="font-weight:700">REGISTRAR CONTATO</legend>
@@ -147,12 +166,30 @@ async function ficha(c, recarregar) {
       </fieldset>
       <div class="colunas">
         <div style="flex:1 1 300px"><strong>Tarefas</strong>${(tar.data || []).map((t) => `<div style="display:flex;gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid var(--linha)"><input type="checkbox" data-tarefa="${t.id}" ${t.feito ? 'checked' : ''} aria-label="Concluir ${esc(t.titulo)}"><span style="${t.feito ? 'text-decoration:line-through;color:var(--tinta-suave)' : ''}">${esc(t.titulo)}</span><small class="${!t.feito && t.vence_em && t.vence_em < hojeISO() ? 'ruim' : 'sub'}" style="margin-left:auto">${dataBR(t.vence_em)}</small></div>`).join('') || '<p class="aviso">Nenhuma tarefa.</p>'}
+          ${(ia.data || []).length ? `<strong style="display:block;margin-top:14px">Empresa de IA</strong>${ia.data.map((t) => `<div style="padding:4px 0">${esc(t.titulo)} · <small class="sub">${esc(t.ia_funcionarios?.nome || '')} · ${dataBR(t.criado_em)} · ${esc(t.status.replace('_', ' '))}</small></div>`).join('')}` : ''}
           <strong style="display:block;margin-top:14px">Oportunidades</strong>${(ops.data || []).map((o) => `<div style="padding:4px 0">${esc(o.titulo)} · <small class="sub">${esc(o.etapa)} · ${Number(o.valor).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}</small></div>`).join('') || '<p class="aviso">Nenhuma oportunidade.</p>'}</div>
         <div style="flex:1 1 320px"><strong>Histórico</strong>${(hist.data || []).map((h) => `<div style="padding:8px 0;border-bottom:1px solid var(--linha)"><small class="sub">${new Date(h.quando).toLocaleString('pt-BR')} · ${TIPOS_CONTATO[h.tipo]} · ${esc(nomeMembro(h.autor))}</small><div style="white-space:pre-wrap">${esc(h.descricao)}</div></div>`).join('') || '<p class="aviso">Nenhum contato registrado ainda.</p>'}</div>
       </div>`,
   });
   const f = j.form;
   f.querySelector('[data-editar]').onclick = () => { j.fechar(); editar(c, recarregar); };
+  f.querySelector('[data-virou]')?.addEventListener('click', () => {
+    j.fechar();
+    janela({
+      titulo: `${c.nome} VIROU CLIENTE`,
+      corpo: `<label class="campo">SERVIÇO CONTRATADO<input name="servico" required maxlength="200" placeholder="Ex.: Site institucional, Plano Crescimento"></label>
+        <label class="campo" style="max-width:200px">CONTRATOU EM<input name="data" type="date" required value="${hojeISO()}"></label>
+        <p class="aviso">Ele sai de Orçamentários e passa para Clientes, com o serviço e a data registrados no histórico.</p>`,
+      botao: 'CONFIRMAR',
+      salvar: async (fd) => {
+        const servico = val(fd, 'servico'), data = val(fd, 'data');
+        checar(await sb.from('clientes').update({ status: 'ativo', servico_contratado: servico, contratado_em: data, atualizado_em: new Date().toISOString() }).eq('id', c.id));
+        await sb.from('interacoes').insert({ cliente_id: c.id, modulo: c.modulo, tipo: 'nota', descricao: `Virou cliente: contratou ${servico}.`, autor: euMesmo() });
+        aviso(`${c.nome} agora é cliente.`); aba = 'clientes'; return true;
+      },
+      depois: recarregar,
+    });
+  });
   f.querySelector('[data-registrar]').onclick = async () => {
     const descricao = f.elements.descricao.value.trim(), tarefa = f.elements.tarefa.value.trim();
     if (!descricao && !tarefa) return aviso('Escreva o contato ou o próximo passo.', true);

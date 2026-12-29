@@ -136,7 +136,7 @@ insert into equipe.ia_funcionarios (id, nome, cargo, setor, andar, cor, bio, flu
   ('recepcao', 'Bia Rocha', 'Recepcionista', 'comercial', 1, '#A85400', 'Atende o primeiro contato, monta o briefing e escreve respostas rápidas de WhatsApp.', 'Briefing e respostas rápidas', 10),
   ('consultor', 'Rafael Nunes', 'Consultor', 'comercial', 1, '#A85400', 'Faz o diagnóstico do cliente e escolhe o plano certo.', 'Diagnóstico e escolha do plano', 11),
   ('orcamentista', 'Marcos Teles', 'Orçamentista', 'comercial', 1, '#A85400', 'Monta o investimento com a tabela oficial de planos e avulsos.', 'Orçamento e condições', 12),
-  ('propostas', 'Júlia Campos', 'Redatora de propostas', 'comercial', 1, '#A85400', 'Escreve a proposta completa, a mensagem de envio e o follow-up.', 'Proposta para cliente (fluxo completo)', 13),
+  ('propostas', 'Marina Couto', 'Redatora de propostas', 'comercial', 1, '#A85400', 'Escreve a proposta completa, a mensagem de envio e o follow-up.', 'Proposta para cliente (fluxo completo)', 13),
   ('pauteiro', 'Davi Lima', 'Pauteiro', 'conteudo', 2, '#2F6B45', 'Planeja temas, formatos e o calendário do mês.', 'Pauta e calendário', 20),
   ('redatora', 'Lara Mendes', 'Redatora', 'conteudo', 2, '#2F6B45', 'Escreve textos de arte, legendas e carrosséis.', 'Textos e legendas', 21),
   ('designer', 'Theo Alves', 'Designer', 'conteudo', 2, '#2F6B45', 'Monta posts, stories e capas nas cores da marca.', 'Artes para redes', 22),

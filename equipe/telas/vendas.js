@@ -92,7 +92,7 @@ async function moverEtapa(o, etapa, extra = {}) {
   const fechado = ['ganho', 'perdido'].includes(etapa);
   try {
     checar(await sb.from('oportunidades').update({ etapa, probabilidade: ETAPAS[etapa].prob, fechado_em: fechado ? hojeISO() : null, atualizado_em: new Date().toISOString(), ...extra }).eq('id', o.id));
-    if (etapa === 'ganho' && o.cliente_id) await sb.from('clientes').update({ status: 'ativo' }).eq('id', o.cliente_id).eq('status', 'lead');
+    if (etapa === 'ganho' && o.cliente_id) await sb.from('clientes').update({ status: 'ativo', contratado_em: new Date().toISOString().slice(0, 10), servico_contratado: o.titulo }).eq('id', o.cliente_id).eq('status', 'lead');
     aviso(etapa === 'ganho' ? 'Negócio ganho. Que venha o próximo.' : `Movida para ${ETAPAS[etapa].nome}.`);
   } catch (e) { aviso(e.message, true); }
 }

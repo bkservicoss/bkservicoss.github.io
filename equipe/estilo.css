@@ -254,3 +254,8 @@ details summary { cursor: pointer; }
 .ia-padroes textarea { font: 14px/1.5 Inter, sans-serif; }
 @media (max-width: 520px) { .ia-padroes { grid-template-columns: 1fr; } }
 .ia-acoes .selo { align-self: center; }
+
+.ia-cliente { border: 1px solid var(--linha); border-radius: 10px; padding: 12px 14px; display: flex; flex-direction: column; gap: 10px; }
+.ia-cliente legend { font-weight: 700; font-size: 13px; padding: 0 6px; }
+.ia-cliente-campos { display: flex; flex-direction: column; gap: 10px; }
+.ia-cliente-campos[hidden] { display: none; }

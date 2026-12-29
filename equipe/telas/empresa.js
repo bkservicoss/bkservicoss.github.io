@@ -121,7 +121,7 @@ export async function mostrar(alvo) {
   }
 
   async function tarefas(caixa) {
-    let q = sb.from('ia_tarefas').select('*').order('criado_em', { ascending: false }).limit(100);
+    let q = sb.from('ia_tarefas').select('*, clientes(nome, status)').order('criado_em', { ascending: false }).limit(100);
     if (filtro === 'abertas') q = q.in('status', ['na_fila', 'em_andamento', 'pronta', 'erro']);
     else if (filtro !== 'todas') q = q.eq('status', filtro);
     const lista = await q.then(checar);
@@ -137,7 +137,7 @@ export async function mostrar(alvo) {
         const f = func(t.funcionario_id);
         return `<button class="perg moldura ia-tarefa" data-abrir="${t.id}">
           ${avatar(f, 44)}
-          <span class="ia-tarefa-txt"><strong>${esc(t.titulo)}</strong><small>${esc(f.nome)} · ${esc(f.cargo)} · ${quando(t.criado_em)}${t.rodada > 1 ? ` · ${t.rodada}ª rodada` : ''}${t.prioridade === 'urgente' ? ' · <b style="color:#A33A2B">urgente</b>' : ''}</small></span>
+          <span class="ia-tarefa-txt"><strong>${esc(t.titulo)}</strong><small>${t.clientes ? `${esc(t.clientes.nome)} · ` : ''}${esc(f.nome)} · ${esc(f.cargo)} · ${quando(t.criado_em)}${t.rodada > 1 ? ` · ${t.rodada}ª rodada` : ''}${t.prioridade === 'urgente' ? ' · <b style="color:#A33A2B">urgente</b>' : ''}</small></span>
           ${selo(t.status)}
         </button>`;
       }).join('')}</div>` : '<div class="perg"><div class="vazio">Nenhuma tarefa aqui. Delegue a primeira no botão acima.</div></div>'}`;
@@ -160,7 +160,13 @@ export async function mostrar(alvo) {
   }
 }
 
-function delegar(funcId, depois) {
+const COMERCIAL = ['gestora', 'recepcao', 'consultor', 'orcamentista', 'propostas'];
+const ORIGENS = ['WhatsApp', 'Google', 'Instagram', 'Indicação', 'Site', 'Prospecção ativa', 'Evento', 'Outro'];
+
+async function delegar(funcId, depois) {
+  const { data: clientes } = await sb.rpc('ia_lista_clientes');
+  const lista = clientes || [];
+  const rotulo = (c) => `${c.nome}${c.contato ? ' · ' + c.contato : ''} (${c.status === 'lead' ? 'orçamentário' : 'cliente'})`;
   const { form } = janela({
     titulo: 'Delegar tarefa',
     largura: 640,
@@ -171,14 +177,53 @@ function delegar(funcId, depois) {
       <label class="campo">TÍTULO<input name="titulo" required minlength="3" maxlength="140" placeholder="Ex.: Proposta para a LucasCell"></label>
       <label class="campo">PEDIDO<textarea name="pedido" required minlength="3" maxlength="8000" rows="10" placeholder="O que precisa ser feito, para quem, prazo, o que o cliente já tem, links de referência…">${esc(func(funcId).modelo_pedido || '')}</textarea></label>
       <p class="aviso">O pedido já vem com o padrão de quem vai fazer: troque o que está entre [colchetes]. <button type="button" class="btn" data-usar-padrao style="min-height:30px;padding:0 10px">USAR O PADRÃO DE NOVO</button></p>
+      <fieldset class="ia-cliente"><legend>CLIENTE OU ORÇAMENTÁRIO</legend>
+        <label class="campo">VINCULAR A<select name="cliente_sel">
+          <option value="">Sem cliente (uso interno)</option>
+          <option value="novo">+ Novo orçamentário</option>
+          ${lista.map((c) => `<option value="${c.id}">${esc(rotulo(c))}</option>`).join('')}
+        </select></label>
+        <div class="ia-cliente-campos" hidden>
+          <div class="linha">
+            <label class="campo">EMPRESA<input name="c_nome" maxlength="120" placeholder="Nome da empresa"></label>
+            <label class="campo">CONTATO (quem decide)<input name="c_contato" maxlength="120" placeholder="Nome da pessoa"></label>
+          </div>
+          <div class="linha">
+            <label class="campo">WHATSAPP<input name="c_telefone" maxlength="30" placeholder="(27) 90000-0000"></label>
+            <label class="campo">E-MAIL<input name="c_email" type="email" maxlength="200"></label>
+          </div>
+          <div class="linha">
+            <label class="campo">RAMO<input name="c_segmento" maxlength="120" placeholder="Ex.: assistência técnica"></label>
+            <label class="campo">CIDADE<input name="c_cidade" maxlength="120"></label>
+            <label class="campo" style="max-width:90px">UF<input name="c_uf" maxlength="2" value="ES"></label>
+          </div>
+          <div class="linha">
+            <label class="campo">MOMENTO<input name="c_momento" maxlength="200" placeholder="Acabou de abrir, vai inaugurar em…"></label>
+            <label class="campo">ORIGEM<select name="c_origem"><option value=""></option>${ORIGENS.map((o) => `<option>${o}</option>`).join('')}</select></label>
+          </div>
+          <label class="campo">OBJETIVO<input name="c_objetivo" maxlength="500" placeholder="Aparecer no Google, vender mais, encher a inauguração…"></label>
+          <p class="aviso ia-cliente-dica"></p>
+        </div>
+      </fieldset>
       <label class="campo" style="max-width:220px">PRIORIDADE<select name="prioridade">${Object.entries(PRIORIDADE).map(([k, n]) => `<option value="${k}" ${k === 'normal' ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
       <p class="aviso">A fila é trabalhada de hora em hora, em horário comercial. Não coloque senhas nem tokens no pedido.</p>`,
     botao: 'DELEGAR',
     salvar: async (fd) => {
       const pedido = val(fd, 'pedido') || '';
       if (/\[[^\]\n]{2,80}\]/.test(pedido) && pedido === func(val(fd, 'funcionario')).modelo_pedido) throw new Error('Preencha os campos entre [colchetes] antes de delegar.');
-      checar(await sb.rpc('ia_delegar', { p_funcionario: val(fd, 'funcionario'), p_titulo: val(fd, 'titulo'), p_pedido: pedido, p_prioridade: val(fd, 'prioridade') || 'normal' }));
-      aviso(`Tarefa entregue para ${func(val(fd, 'funcionario')).nome}.`);
+      const sel = val(fd, 'cliente_sel');
+      let cliente = null, clienteId = null, bloco = '';
+      if (sel) {
+        cliente = Object.fromEntries(['nome', 'contato', 'telefone', 'email', 'segmento', 'cidade', 'uf', 'momento', 'objetivo', 'origem'].map((k) => [k, val(fd, 'c_' + k)]).filter(([, v]) => v));
+        if (sel === 'novo') { if (!cliente.nome) throw new Error('Informe o nome da empresa do novo orçamentário.'); }
+        else { clienteId = Number(sel); cliente.nome = cliente.nome || lista.find((c) => c.id === clienteId)?.nome; }
+        const rot = { nome: 'Empresa', contato: 'Contato', telefone: 'WhatsApp', email: 'E-mail', segmento: 'Ramo', cidade: 'Cidade', uf: 'UF', momento: 'Momento', objetivo: 'Objetivo', origem: 'Origem' };
+        bloco = '\n\n--- Dados do cadastro (' + (sel === 'novo' ? 'novo orçamentário' : (lista.find((c) => c.id === clienteId)?.status === 'lead' ? 'orçamentário' : 'cliente')) + ') ---\n' + Object.entries(cliente).map(([k, v]) => `${rot[k]}: ${v}`).join('\n');
+      }
+      checar(await sb.rpc('ia_delegar_cliente', { p_funcionario: val(fd, 'funcionario'), p_titulo: val(fd, 'titulo'), p_pedido: (pedido + bloco).slice(0, 8000), p_prioridade: val(fd, 'prioridade') || 'normal', p_cliente_id: clienteId, p_cliente: sel ? cliente : null }));
+      if (sel === 'novo') aviso(`${cliente.nome} salvo em Orçamentários e tarefa entregue para ${func(val(fd, 'funcionario')).nome}.`);
+      else
+        aviso(`Tarefa entregue para ${func(val(fd, 'funcionario')).nome}.`);
       return true;
     },
     depois,
@@ -190,7 +235,14 @@ function delegar(funcId, depois) {
     if (forcar || !ta.value.trim() || ta.value === ultimo) ta.value = novo;
     ultimo = novo;
   };
-  sel.onchange = () => aplicar(false);
+  sel.onchange = () => { aplicar(false); if (COMERCIAL.includes(sel.value) && !cSel.value) { cSel.value = 'novo'; mostrarCampos(); } };
+  const cSel = form.querySelector('[name=cliente_sel]'), campos = form.querySelector('.ia-cliente-campos'), dica = form.querySelector('.ia-cliente-dica');
+  const mostrarCampos = () => {
+    campos.hidden = !cSel.value;
+    dica.textContent = cSel.value === 'novo' ? 'Vai ser salvo em Clientes → Orçamentários.' : cSel.value ? 'Preencha só o que mudou: o resto do cadastro fica como está.' : '';
+  };
+  cSel.onchange = mostrarCampos;
+  if (COMERCIAL.includes(funcId)) { cSel.value = 'novo'; mostrarCampos(); }
   form.querySelector('[data-usar-padrao]').onclick = () => { if (ta.value === ultimo || confirm('Trocar o texto atual pelo padrão?')) aplicar(true); };
 }
 
@@ -202,6 +254,7 @@ function abrir(t, depois) {
     largura: 860,
     corpo: `
       <div class="ia-func-topo">${avatar(f, 48)}<div><h3>${esc(f.nome)}</h3><p class="ia-cargo">${esc(f.cargo)} · ${selo(t.status)}${t.rodada > 1 ? ` · ${t.rodada}ª rodada` : ''}</p></div></div>
+      ${t.clientes ? `<p class="aviso"><strong>${t.clientes.status === 'lead' ? 'Orçamentário' : 'Cliente'}:</strong> ${esc(t.clientes.nome)} · veja o cadastro em Clientes</p>` : ''}
       <details ${t.resultado ? '' : 'open'}><summary><strong>Pedido</strong> · ${quando(t.criado_em)} · ${esc(nomeMembro(t.criado_por))}</summary><div class="ia-texto">${md(t.pedido)}</div></details>
       ${t.comentario ? `<div class="ia-comentario"><strong>Último comentário:</strong> ${esc(t.comentario)}</div>` : ''}
       ${links.length ? `<div class="ia-links">${links.map((l) => `<a class="btn" href="${esc(l.url)}" target="_blank" rel="noopener">${esc(l.titulo || 'Abrir')} ↗</a>`).join('')}</div>` : ''}
