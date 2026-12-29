@@ -139,6 +139,7 @@ export async function editarOp(o, recarregar, preenchido = {}) {
 }
 
 // ---------------- propostas ----------------
+const MOTIVOS = { preco: 'Preço acima do esperado', prazo: 'Prazo de entrega', concorrencia: 'Fechou com a concorrência', escopo: 'Escopo não atendia', sem_orcamento: 'Sem verba no momento', sem_resposta: 'Sem retorno do cliente', adiado: 'Projeto adiado', outro: 'Outro' };
 async function propostas(caixa, recarregar) {
   const lista = checar(await comFiltro(sb.from('propostas').select('*, clientes(nome, empresa)'), AREA).order('criado_em', { ascending: false }));
   const soma = (st) => lista.filter((p) => p.status === st).reduce((s, p) => s + Number(p.total), 0);
@@ -148,6 +149,9 @@ async function propostas(caixa, recarregar) {
     <div class="perg kpi"><span>ACEITAS</span><strong>${reais(soma('aceita'))}</strong><small>${lista.filter((p) => p.status === 'aceita').length} proposta(s)</small></div>
     <div class="perg kpi"><span>RASCUNHOS</span><strong>${lista.filter((p) => p.status === 'rascunho').length}</strong><small>para revisar e enviar</small></div>
   </div>
+  ${(() => { const perdas = lista.filter((p) => p.status === 'recusada' && p.motivo_recusa); if (!perdas.length) return '';
+    const cont = Object.entries(perdas.reduce((a, p) => ((a[p.motivo_recusa] = (a[p.motivo_recusa] || 0) + 1), a), {})).sort((a, b) => b[1] - a[1]);
+    return `<section class="perg moldura"><div class="faixa">MOTIVOS DE PERDA (${perdas.length})</div><div class="corpo" style="display:flex;gap:8px;flex-wrap:wrap">${cont.map(([k, n]) => `<span class="selo" style="background:#5E5850">${esc(MOTIVOS[k])}: ${n}</span>`).join('')}</div></section>`; })()}
   <section class="perg moldura"><div class="faixa">PROPOSTAS COMERCIAIS <button class="btn principal" id="nova" style="min-height:36px">+ NOVA PROPOSTA</button></div><div class="corpo">
     <div class="linha">${seletorFiltro(AREA, recarregar)}</div>
     <div class="tabela-caixa"><table><thead><tr><th>Nº</th><th>MÓDULO</th><th>TÍTULO</th><th>CLIENTE</th><th>TOTAL</th><th>VALIDADE</th><th>SITUAÇÃO</th><th></th></tr></thead><tbody>
@@ -183,6 +187,9 @@ async function editarProposta(p, recarregar, base = {}) {
       <div class="linha"><label class="campo" style="flex:2 1 240px">CLIENTE<select name="cliente_id">${opcoesClientes(clientes, v.cliente_id)}</select></label>
         <label class="campo">VALIDADE<input name="validade" type="date" value="${v.validade || ''}"></label>
         <label class="campo">SITUAÇÃO<select name="status">${Object.entries(ST_PROP).map(([k, [n]]) => `<option value="${k}" ${k === (v.status || 'rascunho') ? 'selected' : ''}>${n}</option>`).join('')}</select></label></div>
+      <div class="linha motivo-perda" ${v.status === 'recusada' ? '' : 'hidden'}>
+        <label class="campo">MOTIVO DA PERDA<select name="motivo_recusa"><option value=""></option>${Object.entries(MOTIVOS).map(([k, n]) => `<option value="${k}" ${k === v.motivo_recusa ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
+        <label class="campo" style="flex:2 1 260px">DETALHE<input name="motivo_detalhe" maxlength="500" value="${esc(v.motivo_detalhe || '')}" placeholder="Ex.: fechou com outra agência por valor menor"></label></div>
       <div id="itens">${(v.itens.length ? v.itens : [{}]).map(linhaItem).join('')}</div>
       <button type="button" class="btn" data-mais style="align-self:flex-start">+ ITEM</button>
       <div class="linha" style="align-items:flex-end"><label class="campo" style="max-width:180px">DESCONTO (R$)<input name="desconto" inputmode="decimal" value="${v.desconto ? String(v.desconto).replace('.', ',') : ''}"></label>
@@ -193,7 +200,8 @@ async function editarProposta(p, recarregar, base = {}) {
       if (!itens.length) throw new Error('Inclua pelo menos um item.');
       const desconto = num(fd, 'desconto') || 0;
       const total = Math.max(0, itens.reduce((s, i) => s + i.qtd * i.valor, 0) - desconto);
-      const dados = { modulo: val(fd, 'modulo'), titulo: val(fd, 'titulo'), cliente_id: val(fd, 'cliente_id') ? Number(val(fd, 'cliente_id')) : null, validade: val(fd, 'validade'), status: val(fd, 'status'), itens, desconto, total, condicoes: val(fd, 'condicoes'), oportunidade_id: v.oportunidade_id || null, atualizado_em: new Date().toISOString() };
+      if (val(fd, 'status') === 'recusada' && !val(fd, 'motivo_recusa')) throw new Error('Informe o motivo da perda.');
+      const dados = { motivo_recusa: val(fd, 'status') === 'recusada' ? val(fd, 'motivo_recusa') : null, motivo_detalhe: val(fd, 'status') === 'recusada' ? val(fd, 'motivo_detalhe') : null, modulo: val(fd, 'modulo'), titulo: val(fd, 'titulo'), cliente_id: val(fd, 'cliente_id') ? Number(val(fd, 'cliente_id')) : null, validade: val(fd, 'validade'), status: val(fd, 'status'), itens, desconto, total, condicoes: val(fd, 'condicoes'), oportunidade_id: v.oportunidade_id || null, atualizado_em: new Date().toISOString() };
       const salvo = p ? checar(await sb.from('propostas').update(dados).eq('id', p.id).select().single()) : checar(await sb.from('propostas').insert({ ...dados, criado_por: euMesmo() }).select().single());
       if (dados.oportunidade_id) {
         const etapa = { enviada: 'proposta', aceita: 'ganho' }[dados.status];
@@ -221,6 +229,7 @@ async function editarProposta(p, recarregar, base = {}) {
   });
   f.querySelector('[data-mais]').onclick = () => { f.querySelector('#itens').insertAdjacentHTML('beforeend', linhaItem()); ligar(); };
   f.addEventListener('input', atualizar);
+  f.elements.status.addEventListener('change', () => { f.querySelector('.motivo-perda').hidden = f.elements.status.value !== 'recusada'; });
   ligar(); atualizar();
 }
 

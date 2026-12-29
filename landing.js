@@ -249,6 +249,7 @@ function iniciarFormulario() {
       });
       const dados = await r.json().catch(() => ({}));
       if (!r.ok) throw new Error(dados.erro || 'Não foi possível enviar agora. Tente de novo em instantes.');
+      contarAcesso('orcamento');
       form.innerHTML = `
         <div class="enviado" tabindex="-1">
           <img src="assets/simbolo_bk.webp" alt="">
@@ -272,3 +273,19 @@ iniciarListas();
 iniciarPacotes();
 iniciarEfeitos();
 iniciarFormulario();
+
+// Medição de acessos (painel em Comunicação → Acessos do site): só somas por período, sem identificar ninguém.
+// Conta só no endereço oficial, fora dos aparelhos logados na Área da Empresa de IA e sem robôs.
+function contarAcesso(tipo) {
+  try {
+    if (!configurado || !/^(www\.)?bkservicoss\.com\.br$/.test(location.hostname) || localStorage.getItem('bk-equipe-sessao')
+      || navigator.webdriver || /bot|crawl|spider|lighthouse|headless|preview/i.test(navigator.userAgent)) return;
+    const hoje = new Date().toLocaleDateString('sv-SE', { timeZone: 'America/Sao_Paulo' }), ultima = localStorage.getItem('bk_visita');
+    if (tipo === 'visita') { if (sessionStorage.getItem('bk_visita')) return; sessionStorage.setItem('bk_visita', '1'); localStorage.setItem('bk_visita', hoje); }
+    fetch(`${SUPABASE_URL}/rest/v1/rpc/site_contar`, { method: 'POST', keepalive: true,
+      headers: { apikey: SUPABASE_CHAVE_PUBLICA, 'Content-Type': 'application/json', 'Content-Profile': AREA },
+      body: JSON.stringify({ p_site: 'bk', p_tipo: tipo, p_ultima: /^\d{4}-\d\d-\d\d$/.test(ultima || '') ? ultima : null }) }).catch(() => {});
+  } catch { /* sem armazenamento no navegador: não conta */ }
+}
+contarAcesso('visita');
+document.addEventListener('click', (e) => { if (e.target.closest('a[href*="wa.me/"], [data-zap]')) contarAcesso('contato'); });

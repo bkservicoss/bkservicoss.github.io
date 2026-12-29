@@ -16,13 +16,13 @@ let aba = 'calendario';
 let mes = hojeISO().slice(0, 7);
 
 export async function mostrar(alvo) {
-  const abas = { calendario: 'CALENDÁRIO EDITORIAL', campanhas: 'CAMPANHAS', modelos: 'MODELOS DE MENSAGEM', divulgacao: 'LINK DE DIVULGAÇÃO', mural: 'MURAL DA EQUIPE' };
+  const abas = { calendario: 'CALENDÁRIO EDITORIAL', campanhas: 'CAMPANHAS', modelos: 'MODELOS DE MENSAGEM', divulgacao: 'LINK DE DIVULGAÇÃO', acessos: 'ACESSOS DO SITE', mural: 'MURAL DA EQUIPE' };
   const caixa = moldar(alvo, {
     titulo: 'Comunicação', destaque: '· marketing', sub: 'Planeje, produza e acompanhe o que cada módulo publica e comunica.',
     abas, aba, aoTrocar: (a) => { aba = a; mostrar(alvo); },
   });
   await membros();
-  await ({ calendario, campanhas, modelos, divulgacao, mural })[aba](caixa, () => mostrar(alvo));
+  await ({ calendario, campanhas, modelos, divulgacao, acessos, mural })[aba](caixa, () => mostrar(alvo));
 }
 
 // ---------------- calendário ----------------
@@ -357,4 +357,43 @@ async function divulgacao(caixa, recarregar) {
       recarregar();
     } catch (err) { aviso(err.message || String(err), true); } finally { bt.disabled = false; }
   });
+}
+
+// ---------------- acessos do site (como no painel do LucasCell) ----------------
+async function acessos(caixa, recarregar) {
+  if (!modulosDe(AREA).includes('bk')) { caixa.innerHTML = '<div class="perg"><div class="vazio">Os acessos do site são da equipe BK.</div></div>'; return; }
+  const N = checar(await sb.rpc('site_numeros', { p_site: 'bk' }));
+  const f = (n) => Number(n || 0).toLocaleString('pt-BR');
+  const q = (n, s1, s2) => `${f(n)} ${Number(n) === 1 ? s1 : s2}`;
+  const dm = (d) => d.split('-').reverse().slice(0, 2).join('/');
+  const R = { dia: ['Hoje', 'Ontem'], semana: ['Esta semana', 'Semana passada'], mes: ['Este mês', 'Mês passado'], semestre: ['Este semestre', 'Semestre passado'], ano: ['Este ano', 'Ano passado'] };
+  const var_ = (a, b) => (!b ? '' : `<small class="${a >= b ? 'ok' : 'ruim'}">${a >= b ? '▲' : '▼'} ${Math.abs(Math.round(((a - b) / b) * 100))}%</small>`);
+  const dias = N.dias || [];
+  const max = Math.max(1, ...dias.map((d) => d.visitas));
+  caixa.innerHTML = `
+  <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
+    <p class="aviso">${N.desde ? `Site bkservicoss.com.br · contagem iniciada em ${N.desde.split('-').reverse().join('/')}.` : 'A contagem começa na próxima visita ao site bkservicoss.com.br.'}</p>
+    <button class="btn" id="atualizar">ATUALIZAR NÚMEROS</button>
+  </div>
+  <div class="acessos-grade">${(N.periodos || []).map(({ periodo: p, inicio, atual: a, antes: b }) => `
+    <section class="perg moldura acesso-card"><div class="corpo">
+      <h3>${R[p][0]} <small>${p === 'dia' ? dm(inicio) : 'desde ' + dm(inicio)}</small></h3>
+      <div class="acesso-nums">
+        <div><strong>${f(a.visitas)}</strong><span>${Number(a.visitas) === 1 ? 'visita' : 'visitas'} ${var_(a.visitas, b.visitas)}</span></div>
+        <div><strong>${f(a.contatos)}</strong><span>WhatsApp ${var_(a.contatos, b.contatos)}</span></div>
+        <div><strong>${f(a.orcamentos)}</strong><span>${Number(a.orcamentos) === 1 ? 'orçamento' : 'orçamentos'}</span></div>
+      </div>
+      <p class="aviso">${q(a.aparelhos, 'aparelho diferente', 'aparelhos diferentes')}${Number(a.visitas) ? ` · conversão em contato ${Math.round((a.contatos / a.visitas) * 100)}%` : ''}<br>${R[p][1]}: ${q(b.visitas, 'visita', 'visitas')}, ${q(b.contatos, 'contato', 'contatos')} e ${q(b.orcamentos, 'orçamento', 'orçamentos')}</p>
+    </div></section>`).join('')}</div>
+  <section class="perg moldura"><div class="faixa">ÚLTIMOS 30 DIAS</div><div class="corpo">
+    <div class="acesso-barras" role="img" aria-label="Visitas por dia nos últimos 30 dias">${dias.map((d) => `<div title="${dm(d.dia)}: ${q(d.visitas, 'visita', 'visitas')}, ${q(d.contatos, 'contato', 'contatos')}"><i style="height:${Math.round((d.visitas / max) * 100)}%"></i><b style="height:${Math.round((d.contatos / max) * 100)}%"></b></div>`).join('')}</div>
+    <div class="acesso-legenda"><span><i class="v"></i>Visitas</span><span><i class="c"></i>Toques no WhatsApp</span><span style="margin-left:auto">${dias.length ? `${dm(dias[0].dia)} a ${dm(dias[dias.length - 1].dia)}` : ''}</span></div>
+  </div></section>
+  <section class="perg moldura"><div class="faixa">COMO A CONTAGEM FUNCIONA</div><div class="corpo"><p class="aviso">
+    <b>Visita:</b> cada vez que alguém abre o site (uma por sessão do navegador).<br>
+    <b>Aparelhos diferentes:</b> quem volta no mesmo período conta uma vez só.<br>
+    <b>WhatsApp:</b> toques nos botões de WhatsApp do site. Não dá para saber se a pessoa enviou a mensagem depois.<br>
+    <b>Orçamento:</b> pedidos enviados pelo formulário de orçamento.<br>
+    Só somas por período: nada de nome, IP ou histórico de quem entrou. Aparelhos logados na Área da Empresa de IA e robôs não entram na conta.</p></div></section>`;
+  caixa.querySelector('#atualizar').onclick = recarregar;
 }

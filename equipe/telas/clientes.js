@@ -1,7 +1,7 @@
 // Clientes (CRM): duas bases, Clientes (contrataram: ativo/inativo) e Orçamentários (pediram orçamento: lead).
 // Um orçamentário vira cliente ao contratar (botão VIROU CLIENTE ou proposta ganha em Vendas). Cadastro completo PF/PJ, ficha com histórico de contatos e tarefas, agenda de follow-ups
 // e a lista de todos os módulos (só o administrador da BK).
-import { sb, esc, dataBR, hojeISO, aviso, estado, MODULOS, seloModulo, membros, nomeMembro, reais } from '../nucleo.js';
+import { sb, esc, dataBR, hojeISO, aviso, estado, MODULOS, seloModulo, membros, nomeMembro, reais, modulosDe } from '../nucleo.js';
 import { moldar, seletorFiltro, comFiltro, campoModulo, janela, val, checar, baixarCSV, opcoesMembros, euMesmo } from './comum.js';
 
 const AREA = 'clientes';
@@ -16,7 +16,7 @@ let busca = '';
 let filtroStatus = '';
 
 export async function mostrar(alvo) {
-  const abas = { clientes: 'CLIENTES', orcamentarios: 'ORÇAMENTÁRIOS', contratos: 'CONTRATOS', tarefas: 'TAREFAS E FOLLOW-UPS' };
+  const abas = { clientes: 'CLIENTES', orcamentarios: 'ORÇAMENTÁRIOS', contratos: 'CONTRATOS', dominios: 'DOMÍNIOS', tarefas: 'TAREFAS E FOLLOW-UPS' };
   if (estado.perfil.admin_bk) abas.todos = 'TODOS OS MÓDULOS';
   const caixa = moldar(alvo, {
     titulo: 'Clientes', destaque: '· CRM', sub: 'Clientes que contrataram e orçamentários que pediram proposta, com histórico e próximos passos. Um orçamentário vira cliente ao contratar.',
@@ -25,7 +25,7 @@ export async function mostrar(alvo) {
   await membros();
   const recarregar = () => mostrar(alvo);
   if (BASES[aba]) await cadastro(caixa, recarregar, aba);
-  else await ({ contratos, tarefas, todos })[aba](caixa, recarregar);
+  else await ({ contratos, dominios, tarefas, todos })[aba](caixa, recarregar);
 }
 
 // ---------------- cadastro ----------------
@@ -85,6 +85,7 @@ export function formCliente(c = {}) {
       <label class="campo">EMPRESA / ENTIDADE<input name="empresa" maxlength="120" value="${esc(c.empresa || '')}"></label>
       <label class="campo">CPF / CNPJ<input name="documento" maxlength="20" value="${esc(c.documento || '')}"></label>
     </div>
+    <label class="campo">RAZÃO SOCIAL (para contrato e nota fiscal)<input name="razao_social" maxlength="160" value="${esc(c.razao_social || '')}"></label>
     <div class="linha">
       <label class="campo">E-MAIL<input name="email" type="email" maxlength="200" value="${esc(c.email || '')}"></label>
       <label class="campo">TELEFONE / WHATSAPP<input name="telefone" maxlength="30" value="${esc(c.telefone || '')}" placeholder="(27) 90000-0000"></label>
@@ -92,6 +93,15 @@ export function formCliente(c = {}) {
     <div class="linha">
       <label class="campo" style="flex:2 1 200px">CIDADE<input name="cidade" maxlength="80" value="${esc(c.cidade || '')}"></label>
       <label class="campo" style="max-width:110px">UF<select name="uf"><option value=""></option>${UFS.map((u) => `<option ${u === (c.uf || 'ES') ? 'selected' : ''}>${u}</option>`).join('')}</select></label>
+    </div>
+    <div class="linha">
+      <label class="campo" style="max-width:150px">CEP<input name="cep" maxlength="9" value="${esc(c.cep || '')}" placeholder="00000-000"></label>
+      <label class="campo" style="flex:3 1 240px">ENDEREÇO<input name="logradouro" maxlength="160" value="${esc(c.logradouro || '')}" placeholder="Rua, avenida…"></label>
+      <label class="campo" style="max-width:110px">NÚMERO<input name="numero" maxlength="20" value="${esc(c.numero || '')}"></label>
+    </div>
+    <div class="linha">
+      <label class="campo">COMPLEMENTO<input name="complemento" maxlength="80" value="${esc(c.complemento || '')}"></label>
+      <label class="campo">BAIRRO<input name="bairro" maxlength="80" value="${esc(c.bairro || '')}"></label>
     </div>
     <div class="linha">
       <label class="campo">SEGMENTO<input name="segmento" maxlength="80" value="${esc(c.segmento || '')}" placeholder="Comércio, entidade, evento…"></label>
@@ -115,7 +125,8 @@ export function formCliente(c = {}) {
 export function dadosCliente(fd) {
   return {
     modulo: val(fd, 'modulo'), tipo: val(fd, 'tipo') || 'PJ', nome: val(fd, 'nome'), contato: val(fd, 'contato'), momento: val(fd, 'momento'), objetivo: val(fd, 'objetivo'),
-    servico_contratado: val(fd, 'servico_contratado'), contratado_em: val(fd, 'contratado_em'), empresa: val(fd, 'empresa'), documento: val(fd, 'documento'),
+    servico_contratado: val(fd, 'servico_contratado'), contratado_em: val(fd, 'contratado_em'), razao_social: val(fd, 'razao_social'), cep: val(fd, 'cep'), logradouro: val(fd, 'logradouro'),
+    numero: val(fd, 'numero'), complemento: val(fd, 'complemento'), bairro: val(fd, 'bairro'), empresa: val(fd, 'empresa'), documento: val(fd, 'documento'),
     email: val(fd, 'email')?.toLowerCase() || null, telefone: val(fd, 'telefone'), cidade: val(fd, 'cidade'), uf: val(fd, 'uf'),
     segmento: val(fd, 'segmento'), origem: val(fd, 'origem'), status: val(fd, 'status') || 'lead', responsavel: val(fd, 'responsavel'),
     tags: String(fd.get('tags') || '').split(',').map((t) => t.trim()).filter(Boolean).slice(0, 12), observacoes: val(fd, 'observacoes'),
@@ -146,6 +157,7 @@ async function ficha(c, recarregar) {
     sb.from('ia_tarefas').select('id, titulo, status, criado_em, ia_funcionarios(nome, cargo)').eq('cliente_id', c.id).order('criado_em', { ascending: false }).limit(20),
     sb.rpc('cliente_resumo', { p_cliente: c.id }),
   ]);
+  const { data: doms } = await sb.from('dominios').select('*').eq('cliente_id', c.id).order('vencimento');
   const zap = (c.telefone || '').replace(/\D/g, '');
   const j = janela({
     titulo: `${c.nome}${c.empresa ? ' · ' + c.empresa : ''}`, largura: 760,
@@ -156,9 +168,11 @@ async function ficha(c, recarregar) {
         <button type="button" class="btn" data-editar>EDITAR CADASTRO</button>
         ${c.status === 'lead' ? '<button type="button" class="btn principal" data-virou style="min-height:40px">VIROU CLIENTE</button>' : ''}</div>
       ${c.contato || c.servico_contratado || c.momento || c.objetivo ? `<p style="margin:0">${[c.contato ? `<strong>Contato:</strong> ${esc(c.contato)}` : '', c.servico_contratado ? `<strong>Contratou:</strong> ${esc(c.servico_contratado)}${c.contratado_em ? ' em ' + dataBR(c.contratado_em) : ''}` : '', c.momento ? `<strong>Momento:</strong> ${esc(c.momento)}` : '', c.objetivo ? `<strong>Objetivo:</strong> ${esc(c.objetivo)}` : ''].filter(Boolean).join(' · ')}</p>` : ''}
+      ${c.logradouro || c.cep ? `<p class="aviso">${esc([c.razao_social, [c.logradouro, c.numero].filter(Boolean).join(', '), c.complemento, c.bairro, [c.cidade, c.uf].filter(Boolean).join('/'), c.cep ? 'CEP ' + c.cep : ''].filter(Boolean).join(' · '))}</p>` : ''}
       <p class="aviso">${esc([c.documento, c.email, c.telefone, [c.cidade, c.uf].filter(Boolean).join('/'), c.segmento, c.origem ? 'Origem: ' + c.origem : ''].filter(Boolean).join(' · '))}</p>
       ${c.observacoes ? `<p style="margin:0;white-space:pre-wrap">${esc(c.observacoes)}</p>` : ''}
       ${visao360(res.data)}
+      ${(doms || []).length ? `<div class="c360-vig"><strong>Domínios:</strong> ${doms.map((d) => `${esc(d.dominio)} · vence ${dataBR(d.vencimento)} ${seloDom(d)}`).join(' · ')}</div>` : ''}
       <fieldset style="border:1px solid var(--linha);border-radius:10px;padding:12px;display:flex;flex-direction:column;gap:10px"><legend style="font-weight:700">REGISTRAR CONTATO</legend>
         <div class="linha" style="align-items:flex-end"><label class="campo" style="max-width:160px">TIPO<select name="tipo">${Object.entries(TIPOS_CONTATO).map(([k, n]) => `<option value="${k}">${n}</option>`).join('')}</select></label>
         <label class="campo" style="flex:3 1 260px">O QUE ACONTECEU<input name="descricao" maxlength="1000" placeholder="Ex.: liguei, pediu proposta para o evento de março"></label></div>
@@ -366,7 +380,7 @@ async function editarContrato(k, depois, cliente = null) {
   let propostas = [];
   try { propostas = checar(await sb.from('propostas').select('id, titulo, total, cliente_id').order('criado_em', { ascending: false }).limit(200)); } catch { /* sem acesso a Vendas */ }
   const v = { tipo: 'projeto', periodicidade: 'unico', status: 'vigente', aviso_previo_dias: 30, inicio: hojeISO(), cliente_id: cliente?.id, modulo: cliente?.modulo, ...(k || {}) };
-  janela({
+  const jc = janela({
     titulo: k ? `CONTRATO ${k.numero}` : 'NOVO CONTRATO', largura: 700,
     corpo: `${k ? `<input type="hidden" name="modulo" value="${esc(k.modulo)}">` : campoModulo(AREA, v.modulo)}
       <label class="campo">CONTRATANTE<select name="cliente_id" required><option value=""></option>${clientes.map((c) => `<option value="${c.id}" ${c.id === v.cliente_id ? 'selected' : ''}>${esc(c.nome)} (${STATUS[c.status][0].toLowerCase()})</option>`).join('')}</select></label>
@@ -391,7 +405,8 @@ async function editarContrato(k, depois, cliente = null) {
       ${propostas.length ? `<label class="campo">ORÇAMENTO DE ORIGEM (opcional)<select name="proposta_id"><option value="">—</option>${propostas.map((p) => `<option value="${p.id}" ${p.id === v.proposta_id ? 'selected' : ''}>${esc(p.titulo)} · ${reais(p.total)}</option>`).join('')}</select></label>` : ''}
       <label class="campo">LINK DO CONTRATO ASSINADO (opcional)<input name="documento_url" type="url" maxlength="500" value="${esc(v.documento_url || '')}" placeholder="https://… (Drive, Docs, assinatura digital)"></label>
       <label class="campo">OBSERVAÇÕES / CLÁUSULAS RELEVANTES<textarea name="observacoes" rows="3" maxlength="2000">${esc(v.observacoes || '')}</textarea></label>
-      <p class="aviso">Deixe o fim da vigência em branco para prazo indeterminado. Um contrato vigente transforma o orçamentário em cliente automaticamente.</p>`,
+      <p class="aviso">Deixe o fim da vigência em branco para prazo indeterminado. Um contrato vigente transforma o orçamentário em cliente automaticamente.</p>
+      ${k ? `<div class="ia-acoes"><button type="button" class="btn" data-doc>GERAR DOCUMENTO DO CONTRATO</button>${modulosDe('financeiro').includes(k.modulo) ? '<button type="button" class="btn" data-cobrar>GERAR COBRANÇAS NO FINANCEIRO</button>' : ''}</div>` : ''}`,
     salvar: async (fd) => {
       const n = (x) => { const t = val(fd, x); return t ? Number(t.replace(/\./g, '').replace(',', '.')) || 0 : 0; };
       const url = val(fd, 'documento_url');
@@ -404,6 +419,121 @@ async function editarContrato(k, depois, cliente = null) {
       if (k) checar(await sb.from('contratos').update(dados).eq('id', k.id));
       else checar(await sb.from('contratos').insert(dados));
       aviso(k ? 'Contrato atualizado.' : 'Contrato registrado.');
+      return true;
+    },
+    depois,
+  });
+  const m = jc.fundo;
+    m?.querySelector('[data-doc]')?.addEventListener('click', () => documentoContrato(k));
+    m?.querySelector('[data-cobrar]')?.addEventListener('click', async (e) => {
+      if (!confirm('Gerar os títulos a receber deste contrato no Financeiro? Parcelas já geradas não se repetem.')) return;
+      e.target.disabled = true;
+      try { const n = checar(await sb.rpc('contrato_gerar_cobrancas', { p_contrato: k.id })); aviso(n ? `${n} cobrança${n === 1 ? '' : 's'} lançada${n === 1 ? '' : 's'} em Contas a receber.` : 'Nenhuma cobrança nova: as parcelas já existem.'); }
+      catch (err) { aviso(err.message, true); } finally { e.target.disabled = false; }
+    });
+}
+
+// ---------------- documento do contrato (modelo para impressão / PDF) ----------------
+async function documentoContrato(k) {
+  const [{ data: emp }, { data: cli }] = await Promise.all([
+    sb.from('empresa').select('dados').eq('modulo', k.modulo).maybeSingle(),
+    sb.from('clientes').select('*').eq('id', k.cliente_id).maybeSingle(),
+  ]);
+  const e = emp?.dados || {}, c = cli || {};
+  const end = [[c.logradouro, c.numero].filter(Boolean).join(', '), c.complemento, c.bairro, [c.cidade, c.uf].filter(Boolean).join('/'), c.cep ? 'CEP ' + c.cep : ''].filter(Boolean).join(', ');
+  const doc = (c.documento || '').replace(/\D/g, '').length > 11 ? 'CNPJ' : 'CPF';
+  const prazo = k.fim ? `de ${dataBR(k.inicio)} a ${dataBR(k.fim)}` : `a partir de ${dataBR(k.inicio)}, por prazo indeterminado`;
+  const pag = k.periodicidade === 'unico' ? `${reais(k.valor_total)} (valor total), em pagamento único` : `${reais(k.valor_mensal || k.valor_total)} por mês, com cobrança ${PERIODOS[k.periodicidade].toLowerCase()}${Number(k.valor_total) ? `, totalizando ${reais(k.valor_total)} no período contratado` : ''}`;
+  const w = window.open('', '_blank');
+  if (!w) return aviso('Libere as janelas pop-up para gerar o documento.', true);
+  w.document.write(`<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><title>Contrato ${esc(k.numero)}</title>
+  <link href="https://fonts.googleapis.com/css2?family=Montserrat:ital,wght@1,800&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+  <style>body{font-family:Inter,sans-serif;color:#1A1A1A;padding:40px;max-width:820px;margin:auto;font-size:11pt;line-height:1.55}
+  header{border-bottom:4px solid #E47800;padding-bottom:12px;margin-bottom:18px}h1{font-family:Montserrat,sans-serif;font-style:italic;font-weight:800;font-size:18pt;margin:0}
+  h2{font-size:11pt;margin:18px 0 4px;text-transform:uppercase}p{margin:0 0 8px;text-align:justify}.ass{display:flex;gap:40px;margin-top:60px}.ass div{flex:1;border-top:1px solid #1A1A1A;padding-top:6px;text-align:center;font-size:10pt}
+  .nota{font-size:9pt;color:#5E5850;border:1px dashed #C8BFB3;padding:8px;margin-top:30px}@media print{body{padding:0}.nota,button{display:none}}</style></head><body>
+  <header><h1>Contrato de Prestação de Serviços nº ${esc(k.numero)}</h1><div>${esc(TIPOS_CONTRATO[k.tipo])}</div></header>
+  <h2>1. Partes</h2>
+  <p><strong>CONTRATADA:</strong> ${esc(e.razao_social || e.nome_fantasia || 'BK Serviços & Sistemas')}${e.cnpj ? `, inscrita no CNPJ sob o nº ${esc(e.cnpj)}` : ''}${e.nome_fantasia && e.razao_social ? `, nome fantasia ${esc(e.nome_fantasia)}` : ''}${e.email ? `, e-mail ${esc(e.email)}` : ''}${e.whatsapp ? `, telefone ${esc(e.whatsapp)}` : ''}.</p>
+  <p><strong>CONTRATANTE:</strong> ${esc(c.razao_social || c.nome || '[nome do contratante]')}${c.documento ? `, inscrito(a) no ${doc} sob o nº ${esc(c.documento)}` : ', [CPF/CNPJ]'}${end ? `, com endereço em ${esc(end)}` : ', [endereço]'}${c.contato ? `, neste ato representado(a) por ${esc(c.contato)}` : ''}.</p>
+  <h2>2. Objeto</h2><p>${esc(k.objeto)}${k.observacoes ? `. ${esc(k.observacoes)}` : '.'}</p>
+  <h2>3. Vigência</h2><p>Este contrato vigora ${prazo}${k.renovacao_automatica ? ', renovando-se automaticamente por igual período, salvo manifestação contrária de qualquer das partes' : ''}. Qualquer das partes pode solicitar o encerramento mediante aviso prévio por escrito de ${k.aviso_previo_dias} dias.</p>
+  <h2>4. Valor e forma de pagamento</h2><p>Pelos serviços, a CONTRATANTE pagará ${pag}${e.pix ? `, por Pix (chave ${esc(e.pix)}) ou boleto` : ''}. O atraso no pagamento poderá implicar multa de 2% e juros de 1% ao mês sobre o valor devido.</p>
+  <h2>5. Obrigações da CONTRATADA</h2><p>Executar os serviços descritos no objeto com qualidade técnica e dentro dos prazos combinados, manter sigilo sobre as informações da CONTRATANTE e comunicar com antecedência qualquer fato que possa afetar a entrega.</p>
+  <h2>6. Obrigações da CONTRATANTE</h2><p>Fornecer as informações, conteúdos, acessos e aprovações necessários à execução dos serviços, e efetuar os pagamentos nas datas acordadas.</p>
+  <h2>7. Propriedade e uso do material</h2><p>Após a quitação, os materiais entregues dentro do objeto passam a ser de uso da CONTRATANTE. A CONTRATADA poderá citar o trabalho em seu portfólio, salvo pedido contrário por escrito.</p>
+  <h2>8. Rescisão</h2><p>O descumprimento de qualquer cláusula permite a rescisão do contrato pela parte prejudicada, mediante notificação por escrito, ficando a CONTRATANTE responsável pelos valores dos serviços já executados.</p>
+  <h2>9. Foro</h2><p>Fica eleito o foro da comarca de [cidade]/ES para dirimir questões oriundas deste contrato.</p>
+  <p style="margin-top:24px">[cidade]/ES, ${new Date().toLocaleDateString('pt-BR', { day: 'numeric', month: 'long', year: 'numeric' })}.</p>
+  <div class="ass"><div>CONTRATADA<br>${esc(e.razao_social || e.nome_fantasia || 'BK Serviços & Sistemas')}</div><div>CONTRATANTE<br>${esc(c.razao_social || c.nome || '')}</div></div>
+  <div class="nota">Modelo gerado pela Área da Empresa de IA. Revise as cláusulas e os campos entre [colchetes] antes de enviar; para segurança jurídica, valide com um advogado. Para assinar digitalmente, salve em PDF e use a assinatura do gov.br (assinador.iti.br) ou a plataforma de sua preferência.</div>
+  <p style="text-align:center;margin-top:20px"><button onclick="print()">Imprimir ou salvar em PDF</button></p></body></html>`);
+  w.document.close();
+}
+
+// ---------------- domínios (Registro.br) ----------------
+const MARCOS_DOM = [[180, '6 meses'], [30, '1 mês'], [7, '7 dias'], [1, '1 dia']];
+function seloDom(d) {
+  if (d.status !== 'ativo') return `<span class="selo" style="background:#5E5850">${esc({ expirado: 'Expirado', transferido: 'Transferido', cancelado: 'Cancelado' }[d.status])}</span>`;
+  const n = diasAte(d.vencimento);
+  if (n < 0) return `<span class="selo" style="background:#A33A2B">Vencido há ${-n} dia${n === -1 ? '' : 's'}</span>`;
+  if (n <= 30) return `<span class="selo" style="background:#A33A2B">Vence em ${n} dia${n === 1 ? '' : 's'}</span>`;
+  if (n <= 180) return `<span class="selo" style="background:#A85400">Vence em ${n} dias</span>`;
+  return `<span class="selo" style="background:#2F6B45">${n} dias para vencer</span>`;
+}
+
+async function dominios(caixa, recarregar) {
+  const lista = checar(await comFiltro(sb.from('dominios').select('*, clientes(nome)'), AREA).order('vencimento'));
+  const ativos = lista.filter((d) => d.status === 'ativo');
+  const ate = (n) => ativos.filter((d) => { const x = diasAte(d.vencimento); return x >= 0 && x <= n; }).length;
+  caixa.innerHTML = `
+  <div class="kpis">
+    <div class="perg kpi"><span>DOMÍNIOS ATIVOS</span><strong>${ativos.length}</strong><small>monitorados</small></div>
+    <div class="perg kpi"><span>EM 30 DIAS</span><strong class="${ate(30) ? 'ruim' : ''}">${ate(30)}</strong><small>renovar com urgência</small></div>
+    <div class="perg kpi"><span>EM 6 MESES</span><strong class="${ate(180) ? 'alerta' : ''}">${ate(180)}</strong><small>avisar o cliente</small></div>
+    <div class="perg kpi"><span>VENCIDOS</span><strong class="${ativos.filter((d) => diasAte(d.vencimento) < 0).length ? 'ruim' : ''}">${ativos.filter((d) => diasAte(d.vencimento) < 0).length}</strong><small>risco de perder o endereço</small></div>
+  </div>
+  <section class="perg moldura"><div class="faixa">DOMÍNIOS <span style="display:flex;gap:8px"><a class="btn" href="https://registro.br/painel/" target="_blank" rel="noopener" style="display:inline-flex;align-items:center;text-decoration:none">PAINEL DO REGISTRO.BR ↗</a><button class="btn principal" id="novo" style="min-height:36px">+ NOVO DOMÍNIO</button></span></div><div class="corpo">
+    <div class="tabela-caixa"><table><thead><tr><th>DOMÍNIO</th><th>CLIENTE</th><th>REGISTRADOR</th><th>TITULAR</th><th>EXPIRAÇÃO</th><th>SITUAÇÃO</th></tr></thead><tbody>
+    ${lista.map((d) => `<tr class="clicavel" data-id="${d.id}" tabindex="0"><td><strong>${esc(d.dominio)}</strong>${d.renovacao_automatica ? '<br><small class="sub">renovação automática</small>' : ''}</td><td>${esc(d.clientes?.nome || 'BK Serviços & Sistemas (próprio)')}</td>
+      <td>${esc(d.registrador)}</td><td>${esc(d.titular || '—')}</td><td>${dataBR(d.vencimento)}</td><td>${seloDom(d)}</td></tr>`).join('') || '<tr><td colspan="6" class="vazio">Nenhum domínio monitorado.</td></tr>'}
+    </tbody></table></div>
+    <p class="aviso">Você recebe uma notificação no celular quando faltarem 6 meses, 1 mês, 7 dias e 1 dia para a expiração de cada domínio ativo. Depois de renovar no Registro.br, atualize aqui a nova data de expiração.</p>
+  </div></section>`;
+  caixa.querySelector('#novo').onclick = () => editarDominio(null, recarregar);
+  caixa.querySelectorAll('tr[data-id]').forEach((tr) => {
+    const abrir = () => editarDominio(lista.find((d) => d.id === Number(tr.dataset.id)), recarregar);
+    tr.onclick = abrir; tr.onkeydown = (e) => { if (e.key === 'Enter') abrir(); };
+  });
+}
+
+async function editarDominio(d, depois) {
+  const clientes = checar(await comFiltro(sb.from('clientes').select('id, nome, modulo'), AREA).order('nome'));
+  const v = { registrador: 'Registro.br', status: 'ativo', modulo: 'bk', ...(d || {}) };
+  janela({
+    titulo: d ? `DOMÍNIO · ${d.dominio}` : 'NOVO DOMÍNIO',
+    corpo: `${d ? `<input type="hidden" name="modulo" value="${esc(d.modulo)}">` : campoModulo(AREA, v.modulo)}
+      <label class="campo">DOMÍNIO<input name="dominio" required maxlength="253" value="${esc(v.dominio || '')}" placeholder="exemplo.com.br" autocapitalize="off"></label>
+      <label class="campo">CLIENTE<select name="cliente_id"><option value="">BK Serviços & Sistemas (domínio próprio)</option>${clientes.map((c) => `<option value="${c.id}" ${c.id === v.cliente_id ? 'selected' : ''}>${esc(c.nome)}</option>`).join('')}</select></label>
+      <div class="linha">
+        <label class="campo">REGISTRADOR<input name="registrador" maxlength="60" value="${esc(v.registrador)}"></label>
+        <label class="campo">TITULAR<input name="titular" maxlength="160" value="${esc(v.titular || '')}"></label>
+      </div>
+      <div class="linha" style="align-items:flex-end">
+        <label class="campo">DATA DE EXPIRAÇÃO<input name="vencimento" type="date" required value="${esc(v.vencimento || '')}"></label>
+        <label class="campo">SITUAÇÃO<select name="status">${[['ativo', 'Ativo'], ['expirado', 'Expirado'], ['transferido', 'Transferido'], ['cancelado', 'Cancelado']].map(([a, n]) => `<option value="${a}" ${a === v.status ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
+        <label class="campo" style="flex-direction:row;align-items:center;gap:8px;min-height:44px"><input type="checkbox" name="renovacao_automatica" ${v.renovacao_automatica ? 'checked' : ''} style="width:auto"> Renovação automática</label>
+      </div>
+      <label class="campo">OBSERVAÇÕES<textarea name="observacoes" rows="2" maxlength="1000">${esc(v.observacoes || '')}</textarea></label>
+      <p class="aviso">Avisos: ${MARCOS_DOM.map(([, n]) => n).join(', ')} antes da expiração.</p>`,
+    salvar: async (fd) => {
+      const dom = String(val(fd, 'dominio') || '').toLowerCase().replace(/^https?:\/\//, '').replace(/^www\./, '').replace(/\/.*$/, '');
+      if (!/^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+$/.test(dom)) throw new Error('Domínio inválido. Ex.: exemplo.com.br');
+      const dados = { modulo: val(fd, 'modulo'), dominio: dom, cliente_id: val(fd, 'cliente_id') ? Number(val(fd, 'cliente_id')) : null, registrador: val(fd, 'registrador') || 'Registro.br',
+        titular: val(fd, 'titular'), vencimento: val(fd, 'vencimento'), status: val(fd, 'status'), renovacao_automatica: fd.get('renovacao_automatica') === 'on', observacoes: val(fd, 'observacoes'), atualizado_em: new Date().toISOString() };
+      if (d) checar(await sb.from('dominios').update(dados).eq('id', d.id));
+      else checar(await sb.from('dominios').insert(dados));
+      aviso(d ? 'Domínio atualizado.' : 'Domínio cadastrado.');
       return true;
     },
     depois,

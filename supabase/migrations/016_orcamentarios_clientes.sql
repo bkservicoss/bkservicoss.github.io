@@ -64,11 +64,7 @@ end $$;
 revoke all on function equipe.ia_delegar_cliente(text, text, text, text, bigint, jsonb) from public, anon;
 grant execute on function equipe.ia_delegar_cliente(text, text, text, text, bigint, jsonb) to authenticated;
 
--- Primeiro cliente: LucasCell (site institucional), contato Iranildo Lopes.
-insert into equipe.clientes (modulo, tipo, nome, empresa, contato, segmento, cidade, uf, status, servico_contratado, observacoes)
-select 'bk', 'PJ', 'LucasCell', 'LucasCell', 'Iranildo Lopes', 'Assistência técnica de celulares e tablets', 'Vitória', 'ES', 'ativo',
-       'Site institucional', 'Lojas em Jardim Camburi (Vitória) e Jardim Carapina (Serra). Site: https://lucascell.com.br/'
-where not exists (select 1 from equipe.clientes where lower(nome) = 'lucascell' and modulo = 'bk');
+-- O primeiro cliente (LucasCell) foi cadastrado direto no banco: dados de clientes não ficam neste repositório público.
 
 -- A Redatora de propostas passa a se chamar Marina Couto.
 update equipe.ia_funcionarios set nome = 'Marina Couto' where id = 'propostas';

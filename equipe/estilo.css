@@ -271,3 +271,20 @@ details summary { cursor: pointer; }
 .c360-item { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; width: 100%; text-align: left; background: none; border: 0; border-bottom: 1px solid var(--linha); padding: 8px 0; font: inherit; color: inherit; }
 button.c360-item { cursor: pointer; } button.c360-item:hover strong { color: var(--laranja-prof); }
 .c360-item small { color: var(--tinta-suave); }
+
+/* Acessos do site */
+.acessos-grade { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 14px; }
+.acesso-card .corpo { display: flex; flex-direction: column; gap: 10px; }
+.acesso-card h3 { font-size: 16px; color: var(--grafite); margin: 0; display: flex; justify-content: space-between; align-items: baseline; }
+.acesso-card h3 small { font-size: 12px; font-weight: 500; color: var(--tinta-suave); }
+.acesso-nums { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.acesso-nums div { display: flex; flex-direction: column; }
+.acesso-nums strong { font-family: Montserrat, sans-serif; font-weight: 800; font-style: italic; font-size: 26px; color: var(--grafite); line-height: 1.1; }
+.acesso-nums span { font-size: 12px; color: var(--tinta-suave); display: flex; gap: 4px; flex-wrap: wrap; align-items: baseline; }
+.acesso-barras { display: grid; grid-template-columns: repeat(30, 1fr); gap: 3px; height: 160px; align-items: end; }
+.acesso-barras div { position: relative; height: 100%; display: flex; align-items: flex-end; justify-content: center; }
+.acesso-barras i { display: block; width: 100%; background: var(--laranja); border-radius: 3px 3px 0 0; min-height: 2px; }
+.acesso-barras b { position: absolute; bottom: 0; left: 25%; width: 50%; background: var(--grafite); border-radius: 2px 2px 0 0; }
+.acesso-legenda { display: flex; gap: 16px; flex-wrap: wrap; font-size: 12px; color: var(--tinta-suave); margin-top: 8px; align-items: center; }
+.acesso-legenda i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 6px; vertical-align: middle; }
+.acesso-legenda i.v { background: var(--laranja); } .acesso-legenda i.c { background: var(--grafite); }

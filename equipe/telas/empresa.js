@@ -256,6 +256,7 @@ function abrir(t, depois) {
       <div class="ia-func-topo">${avatar(f, 48)}<div><h3>${esc(f.nome)}</h3><p class="ia-cargo">${esc(f.cargo)} · ${selo(t.status)}${t.rodada > 1 ? ` · ${t.rodada}ª rodada` : ''}</p></div></div>
       ${t.clientes ? `<p class="aviso"><strong>${t.clientes.status === 'lead' ? 'Orçamentário' : 'Cliente'}:</strong> ${esc(t.clientes.nome)} · veja o cadastro em Clientes</p>` : ''}
       <details ${t.resultado ? '' : 'open'}><summary><strong>Pedido</strong> · ${quando(t.criado_em)} · ${esc(nomeMembro(t.criado_por))}</summary><div class="ia-texto">${md(t.pedido)}</div></details>
+      ${t.proposta_id ? `<p class="aviso"><strong>Virou o orçamento nº ${String(t.proposta_id).padStart(4, '0')}</strong> em Vendas → Propostas, ligado ao cadastro do cliente.</p>` : (t.dados?.orcamento && t.status === 'pronta' && t.cliente_id ? '<p class="aviso">Ao aprovar, esta proposta vira um orçamento em Vendas → Propostas, já ligado ao cliente.</p>' : '')}
       ${t.comentario ? `<div class="ia-comentario"><strong>Último comentário:</strong> ${esc(t.comentario)}</div>` : ''}
       ${links.length ? `<div class="ia-links">${links.map((l) => `<a class="btn" href="${esc(l.url)}" target="_blank" rel="noopener">${esc(l.titulo || 'Abrir')} ↗</a>`).join('')}</div>` : ''}
       ${t.resultado ? `<div class="ia-texto ia-resultado">${md(t.resultado)}</div>` : `<p class="aviso">${t.status === 'em_andamento' ? `${esc(f.nome)} está trabalhando nesta tarefa agora.` : 'Ainda sem resultado. A fila é trabalhada de hora em hora.'}</p>`}
