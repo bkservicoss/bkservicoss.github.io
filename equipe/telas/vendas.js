@@ -139,7 +139,7 @@ export async function editarOp(o, recarregar, preenchido = {}) {
 }
 
 // ---------------- propostas ----------------
-const MOTIVOS = { preco: 'Preço acima do esperado', prazo: 'Prazo de entrega', concorrencia: 'Fechou com a concorrência', escopo: 'Escopo não atendia', sem_orcamento: 'Sem verba no momento', sem_resposta: 'Sem retorno do cliente', adiado: 'Projeto adiado', outro: 'Outro' };
+const MOTIVOS_RECUSA = { preco: 'Preço acima do esperado', prazo: 'Prazo de entrega', concorrencia: 'Fechou com a concorrência', escopo: 'Escopo não atendia', sem_orcamento: 'Sem verba no momento', sem_resposta: 'Sem retorno do cliente', adiado: 'Projeto adiado', outro: 'Outro' };
 async function propostas(caixa, recarregar) {
   const lista = checar(await comFiltro(sb.from('propostas').select('*, clientes(nome, empresa)'), AREA).order('criado_em', { ascending: false }));
   const soma = (st) => lista.filter((p) => p.status === st).reduce((s, p) => s + Number(p.total), 0);
@@ -151,7 +151,7 @@ async function propostas(caixa, recarregar) {
   </div>
   ${(() => { const perdas = lista.filter((p) => p.status === 'recusada' && p.motivo_recusa); if (!perdas.length) return '';
     const cont = Object.entries(perdas.reduce((a, p) => ((a[p.motivo_recusa] = (a[p.motivo_recusa] || 0) + 1), a), {})).sort((a, b) => b[1] - a[1]);
-    return `<section class="perg moldura"><div class="faixa">MOTIVOS DE PERDA (${perdas.length})</div><div class="corpo" style="display:flex;gap:8px;flex-wrap:wrap">${cont.map(([k, n]) => `<span class="selo" style="background:#5E5850">${esc(MOTIVOS[k])}: ${n}</span>`).join('')}</div></section>`; })()}
+    return `<section class="perg moldura"><div class="faixa">MOTIVOS DE PERDA (${perdas.length})</div><div class="corpo" style="display:flex;gap:8px;flex-wrap:wrap">${cont.map(([k, n]) => `<span class="selo" style="background:#5E5850">${esc(MOTIVOS_RECUSA[k])}: ${n}</span>`).join('')}</div></section>`; })()}
   <section class="perg moldura"><div class="faixa">PROPOSTAS COMERCIAIS <button class="btn principal" id="nova" style="min-height:36px">+ NOVA PROPOSTA</button></div><div class="corpo">
     <div class="linha">${seletorFiltro(AREA, recarregar)}</div>
     <div class="tabela-caixa"><table><thead><tr><th>Nº</th><th>MÓDULO</th><th>TÍTULO</th><th>CLIENTE</th><th>TOTAL</th><th>VALIDADE</th><th>SITUAÇÃO</th><th></th></tr></thead><tbody>
@@ -188,7 +188,7 @@ async function editarProposta(p, recarregar, base = {}) {
         <label class="campo">VALIDADE<input name="validade" type="date" value="${v.validade || ''}"></label>
         <label class="campo">SITUAÇÃO<select name="status">${Object.entries(ST_PROP).map(([k, [n]]) => `<option value="${k}" ${k === (v.status || 'rascunho') ? 'selected' : ''}>${n}</option>`).join('')}</select></label></div>
       <div class="linha motivo-perda" ${v.status === 'recusada' ? '' : 'hidden'}>
-        <label class="campo">MOTIVO DA PERDA<select name="motivo_recusa"><option value=""></option>${Object.entries(MOTIVOS).map(([k, n]) => `<option value="${k}" ${k === v.motivo_recusa ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
+        <label class="campo">MOTIVO DA PERDA<select name="motivo_recusa"><option value=""></option>${Object.entries(MOTIVOS_RECUSA).map(([k, n]) => `<option value="${k}" ${k === v.motivo_recusa ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
         <label class="campo" style="flex:2 1 260px">DETALHE<input name="motivo_detalhe" maxlength="500" value="${esc(v.motivo_detalhe || '')}" placeholder="Ex.: fechou com outra agência por valor menor"></label></div>
       <div id="itens">${(v.itens.length ? v.itens : [{}]).map(linhaItem).join('')}</div>
       <button type="button" class="btn" data-mais style="align-self:flex-start">+ ITEM</button>
