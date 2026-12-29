@@ -326,3 +326,7 @@ footer .logo{width:min(100%,300px);justify-self:center}
 .bk-social-txt b { font: italic 800 19px/1 Montserrat, 'Arial Narrow', Arial, sans-serif; text-transform: uppercase; letter-spacing: .01em; }
 .bk-social-txt small { font: 700 14px/1.05 Inter, Arial, sans-serif; }
 @media (prefers-reduced-motion: reduce) { .bk-social { transition: none; } .bk-social:hover { transform: none; } }
+
+/* Clientes: cartões com a imagem do site */
+.app .vis.foto{padding:0;background:var(--grafite)}
+.app .vis.foto img{display:block;width:100%;height:100%;object-fit:cover}
