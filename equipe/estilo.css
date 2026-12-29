@@ -259,3 +259,15 @@ details summary { cursor: pointer; }
 .ia-cliente legend { font-weight: 700; font-size: 13px; padding: 0 6px; }
 .ia-cliente-campos { display: flex; flex-direction: column; gap: 10px; }
 .ia-cliente-campos[hidden] { display: none; }
+
+/* Visão 360° do cliente */
+.c360 { border: 1px solid var(--linha); border-radius: 10px; padding: 12px 14px; display: flex; flex-direction: column; gap: 12px; }
+.c360 legend { font-weight: 700; font-size: 13px; padding: 0 6px; }
+.c360-kpis { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
+.c360-kpis div { background: var(--cartao-2); border: 1px solid var(--linha); border-radius: 8px; padding: 8px 10px; display: flex; flex-direction: column; gap: 2px; }
+.c360-kpis strong { font-family: Montserrat, sans-serif; font-weight: 800; font-style: italic; font-size: 17px; color: var(--grafite); }
+.c360-kpis small { font-size: 12px; color: var(--tinta-suave); }
+.c360-vig { font-size: 14px; display: flex; gap: 6px; flex-wrap: wrap; align-items: center; background: var(--cartao-2); border-left: 4px solid var(--laranja); padding: 8px 12px; border-radius: 6px; }
+.c360-item { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; width: 100%; text-align: left; background: none; border: 0; border-bottom: 1px solid var(--linha); padding: 8px 0; font: inherit; color: inherit; }
+button.c360-item { cursor: pointer; } button.c360-item:hover strong { color: var(--laranja-prof); }
+.c360-item small { color: var(--tinta-suave); }

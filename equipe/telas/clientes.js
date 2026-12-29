@@ -1,7 +1,7 @@
 // Clientes (CRM): duas bases, Clientes (contrataram: ativo/inativo) e Orçamentários (pediram orçamento: lead).
 // Um orçamentário vira cliente ao contratar (botão VIROU CLIENTE ou proposta ganha em Vendas). Cadastro completo PF/PJ, ficha com histórico de contatos e tarefas, agenda de follow-ups
 // e a lista de todos os módulos (só o administrador da BK).
-import { sb, esc, dataBR, hojeISO, aviso, estado, MODULOS, seloModulo, membros, nomeMembro } from '../nucleo.js';
+import { sb, esc, dataBR, hojeISO, aviso, estado, MODULOS, seloModulo, membros, nomeMembro, reais } from '../nucleo.js';
 import { moldar, seletorFiltro, comFiltro, campoModulo, janela, val, checar, baixarCSV, opcoesMembros, euMesmo } from './comum.js';
 
 const AREA = 'clientes';
@@ -16,7 +16,7 @@ let busca = '';
 let filtroStatus = '';
 
 export async function mostrar(alvo) {
-  const abas = { clientes: 'CLIENTES', orcamentarios: 'ORÇAMENTÁRIOS', tarefas: 'TAREFAS E FOLLOW-UPS' };
+  const abas = { clientes: 'CLIENTES', orcamentarios: 'ORÇAMENTÁRIOS', contratos: 'CONTRATOS', tarefas: 'TAREFAS E FOLLOW-UPS' };
   if (estado.perfil.admin_bk) abas.todos = 'TODOS OS MÓDULOS';
   const caixa = moldar(alvo, {
     titulo: 'Clientes', destaque: '· CRM', sub: 'Clientes que contrataram e orçamentários que pediram proposta, com histórico e próximos passos. Um orçamentário vira cliente ao contratar.',
@@ -25,7 +25,7 @@ export async function mostrar(alvo) {
   await membros();
   const recarregar = () => mostrar(alvo);
   if (BASES[aba]) await cadastro(caixa, recarregar, aba);
-  else await ({ tarefas, todos })[aba](caixa, recarregar);
+  else await ({ contratos, tarefas, todos })[aba](caixa, recarregar);
 }
 
 // ---------------- cadastro ----------------
@@ -139,11 +139,12 @@ function editar(c, recarregar, statusNovo = 'lead') {
 
 // ---------------- ficha do cliente ----------------
 async function ficha(c, recarregar) {
-  const [hist, tar, ops, ia] = await Promise.all([
+  const [hist, tar, ops, ia, res] = await Promise.all([
     sb.from('interacoes').select('*').eq('cliente_id', c.id).order('quando', { ascending: false }).limit(50),
     sb.from('tarefas').select('*').eq('cliente_id', c.id).order('feito').order('vence_em'),
     sb.from('oportunidades').select('id, titulo, etapa, valor').eq('cliente_id', c.id).order('criado_em', { ascending: false }),
     sb.from('ia_tarefas').select('id, titulo, status, criado_em, ia_funcionarios(nome, cargo)').eq('cliente_id', c.id).order('criado_em', { ascending: false }).limit(20),
+    sb.rpc('cliente_resumo', { p_cliente: c.id }),
   ]);
   const zap = (c.telefone || '').replace(/\D/g, '');
   const j = janela({
@@ -157,6 +158,7 @@ async function ficha(c, recarregar) {
       ${c.contato || c.servico_contratado || c.momento || c.objetivo ? `<p style="margin:0">${[c.contato ? `<strong>Contato:</strong> ${esc(c.contato)}` : '', c.servico_contratado ? `<strong>Contratou:</strong> ${esc(c.servico_contratado)}${c.contratado_em ? ' em ' + dataBR(c.contratado_em) : ''}` : '', c.momento ? `<strong>Momento:</strong> ${esc(c.momento)}` : '', c.objetivo ? `<strong>Objetivo:</strong> ${esc(c.objetivo)}` : ''].filter(Boolean).join(' · ')}</p>` : ''}
       <p class="aviso">${esc([c.documento, c.email, c.telefone, [c.cidade, c.uf].filter(Boolean).join('/'), c.segmento, c.origem ? 'Origem: ' + c.origem : ''].filter(Boolean).join(' · '))}</p>
       ${c.observacoes ? `<p style="margin:0;white-space:pre-wrap">${esc(c.observacoes)}</p>` : ''}
+      ${visao360(res.data)}
       <fieldset style="border:1px solid var(--linha);border-radius:10px;padding:12px;display:flex;flex-direction:column;gap:10px"><legend style="font-weight:700">REGISTRAR CONTATO</legend>
         <div class="linha" style="align-items:flex-end"><label class="campo" style="max-width:160px">TIPO<select name="tipo">${Object.entries(TIPOS_CONTATO).map(([k, n]) => `<option value="${k}">${n}</option>`).join('')}</select></label>
         <label class="campo" style="flex:3 1 260px">O QUE ACONTECEU<input name="descricao" maxlength="1000" placeholder="Ex.: liguei, pediu proposta para o evento de março"></label></div>
@@ -173,6 +175,8 @@ async function ficha(c, recarregar) {
   });
   const f = j.form;
   f.querySelector('[data-editar]').onclick = () => { j.fechar(); editar(c, recarregar); };
+  f.querySelector('[data-novo-contrato]')?.addEventListener('click', () => { j.fechar(); editarContrato(null, () => ficha(c, recarregar), c); });
+  f.querySelectorAll('[data-contrato]').forEach((b) => (b.onclick = () => { j.fechar(); editarContrato((res.data?.lista_contratos || []).find((k) => k.id === Number(b.dataset.contrato)), () => ficha(c, recarregar), c); }));
   f.querySelector('[data-virou]')?.addEventListener('click', () => {
     j.fechar();
     janela({
@@ -275,4 +279,133 @@ async function todos(caixa) {
   caixa.querySelector('#b').oninput = filtrar;
   caixa.querySelector('#m').onchange = filtrar;
   caixa.querySelector('#exp').onclick = () => baixarCSV('todos-os-clientes', ['Módulo', 'Origem', 'Nome', 'Contato', 'Detalhes', 'Desde'], lista.map((x) => [x.modulo, x.origem, x.nome, x.contato, x.detalhe, dataBR(x.criado_em)]));
+}
+
+// ---------------- contratos e visão 360° ----------------
+const TIPOS_CONTRATO = { projeto: 'Projeto (escopo fechado)', recorrente: 'Serviço recorrente', manutencao: 'Manutenção', suporte: 'Suporte técnico' };
+const PERIODOS = { unico: 'Pagamento único', mensal: 'Mensal', trimestral: 'Trimestral', semestral: 'Semestral', anual: 'Anual' };
+const ST_CONTRATO = { rascunho: ['Em elaboração', '#8C857C'], vigente: ['Vigente', '#2F6B45'], suspenso: ['Suspenso', '#A85400'], encerrado: ['Encerrado', '#5E5850'], cancelado: ['Rescindido', '#A33A2B'] };
+const ST_ORC = { rascunho: ['Em elaboração', '#8C857C'], enviada: ['Enviado', '#23415E'], aceita: ['Aprovado', '#2F6B45'], recusada: ['Recusado', '#A33A2B'] };
+const diasAte = (d) => (d ? Math.round((new Date(d + 'T12:00:00') - new Date(hojeISO() + 'T12:00:00')) / 864e5) : null);
+
+/** Situação da vigência: vigente, a vencer (dentro do aviso prévio), vencido ou prazo indeterminado. */
+export function vigencia(k) {
+  if (k.status !== 'vigente') return { texto: ST_CONTRATO[k.status][0], cor: ST_CONTRATO[k.status][1], dias: null };
+  const d = diasAte(k.fim);
+  if (d === null) return { texto: 'Vigente · prazo indeterminado', cor: '#2F6B45', dias: null };
+  if (d < 0) return { texto: `Vencido há ${-d} dia${d === -1 ? '' : 's'}`, cor: '#A33A2B', dias: d };
+  if (d <= (k.aviso_previo_dias ?? 30)) return { texto: `A vencer em ${d} dia${d === 1 ? '' : 's'}`, cor: '#A85400', dias: d };
+  return { texto: `Vigente · ${d} dias restantes`, cor: '#2F6B45', dias: d };
+}
+const seloVig = (k) => { const v = vigencia(k); return `<span class="selo" style="background:${v.cor}">${esc(v.texto)}</span>`; };
+
+function visao360(r) {
+  if (!r) return '';
+  const conv = r.orcamentos_emitidos ? Math.round((r.orcamentos_aceitos / r.orcamentos_emitidos) * 100) : 0;
+  const ticket = r.contratos ? r.valor_contratado / r.contratos : 0;
+  const vig = (r.lista_contratos || []).filter((k) => k.status === 'vigente').sort((a, b) => (a.fim || '9999') < (b.fim || '9999') ? -1 : 1);
+  const atual = vig[0];
+  return `
+  <fieldset class="c360"><legend>VISÃO 360° DO CLIENTE</legend>
+    <div class="c360-kpis">
+      <div><strong>${r.contratos}</strong><small>serviços contratados</small></div>
+      <div><strong>${reais(r.valor_contratado)}</strong><small>valor total contratado (TCV)</small></div>
+      <div><strong>${reais(r.receita_realizada)}</strong><small>faturamento realizado (LTV)</small></div>
+      <div><strong>${reais(ticket)}</strong><small>ticket médio por contrato</small></div>
+      <div><strong>${reais(r.receita_recorrente_mensal)}</strong><small>receita recorrente mensal (MRR)</small></div>
+      <div><strong>${r.orcamentos_emitidos}</strong><small>orçamentos emitidos</small></div>
+      <div><strong>${reais(r.valor_orcado)}</strong><small>valor total orçado</small></div>
+      <div><strong>${conv}%</strong><small>taxa de conversão (${r.orcamentos_aceitos} aprovado${r.orcamentos_aceitos === 1 ? '' : 's'})</small></div>
+      <div><strong class="${r.em_atraso > 0 ? 'ruim' : ''}">${reais(r.a_receber)}</strong><small>a receber${r.em_atraso > 0 ? ` · ${reais(r.em_atraso)} em atraso` : ''}</small></div>
+      <div><strong>${r.cliente_desde ? dataBR(r.cliente_desde) : '—'}</strong><small>cliente desde</small></div>
+    </div>
+    <div class="c360-vig">${atual
+      ? `<strong>Contrato vigente:</strong> ${esc(atual.numero)} · ${esc(atual.objeto)} · ${esc(TIPOS_CONTRATO[atual.tipo])} · vigência ${dataBR(atual.inicio)} a ${atual.fim ? dataBR(atual.fim) : 'indeterminada'} ${seloVig(atual)}${atual.renovacao_automatica ? ' <span class="selo" style="background:#23415E">Renovação automática</span>' : ''}`
+      : '<strong>Sem contrato ou manutenção vigente.</strong>'}</div>
+    <div class="colunas">
+      <div style="flex:1 1 320px"><strong>Contratos</strong> <button type="button" class="btn" data-novo-contrato style="min-height:30px;padding:0 10px;margin-left:6px">+ CONTRATO</button>
+        ${(r.lista_contratos || []).map((k) => `<button type="button" class="c360-item" data-contrato="${k.id}"><span><strong>${esc(k.numero)}</strong> · ${esc(k.objeto)}</span><small>${esc(TIPOS_CONTRATO[k.tipo])} · ${dataBR(k.inicio)} a ${k.fim ? dataBR(k.fim) : 'indeterminado'} · ${reais(k.valor_total)}${Number(k.valor_mensal) ? ` (${reais(k.valor_mensal)}/mês)` : ''}</small>${seloVig(k)}</button>`).join('') || '<p class="aviso">Nenhum contrato registrado.</p>'}</div>
+      <div style="flex:1 1 320px"><strong>Orçamentos (propostas comerciais)</strong>
+        ${(r.orcamentos || []).map((o) => `<div class="c360-item"><span><strong>${esc(o.titulo)}</strong></span><small>${esc(o.itens || '—')} · emitido em ${dataBR(o.criado_em)}${o.validade ? ` · validade ${dataBR(o.validade)}` : ''} · <b>${reais(o.total)}</b></small><span class="selo" style="background:${ST_ORC[o.status]?.[1] || '#5E5850'}">${esc(ST_ORC[o.status]?.[0] || o.status)}</span></div>`).join('') || '<p class="aviso">Nenhum orçamento emitido. Crie em Vendas → Propostas.</p>'}</div>
+    </div>
+  </fieldset>`;
+}
+
+async function contratos(caixa, recarregar) {
+  const lista = checar(await comFiltro(sb.from('contratos').select('*, clientes(nome, contato)'), AREA).order('inicio', { ascending: false }));
+  const vig = lista.filter((k) => k.status === 'vigente');
+  const aVencer = vig.filter((k) => { const d = diasAte(k.fim); return d !== null && d >= 0 && d <= (k.aviso_previo_dias ?? 30); });
+  const vencidos = vig.filter((k) => { const d = diasAte(k.fim); return d !== null && d < 0; });
+  const mrr = vig.filter((k) => !k.fim || diasAte(k.fim) >= 0).reduce((s, k) => s + Number(k.valor_mensal || 0), 0);
+  caixa.innerHTML = `
+  <div class="kpis">
+    <div class="perg kpi"><span>VIGENTES</span><strong>${vig.length}</strong><small>contratos e manutenções ativos</small></div>
+    <div class="perg kpi"><span>A VENCER</span><strong class="${aVencer.length ? 'alerta' : ''}">${aVencer.length}</strong><small>dentro do aviso prévio</small></div>
+    <div class="perg kpi"><span>VENCIDOS</span><strong class="${vencidos.length ? 'ruim' : ''}">${vencidos.length}</strong><small>renovar ou encerrar</small></div>
+    <div class="perg kpi"><span>MRR</span><strong>${reais(mrr)}</strong><small>receita recorrente mensal</small></div>
+  </div>
+  <section class="perg moldura"><div class="faixa">CONTRATOS <span style="display:flex;gap:8px"><button class="btn" id="exp">EXPORTAR CSV</button><button class="btn principal" id="novo" style="min-height:36px">+ NOVO CONTRATO</button></span></div><div class="corpo">
+    <div class="linha" style="align-items:flex-end">${seletorFiltro(AREA, recarregar)}</div>
+    <div class="tabela-caixa"><table><thead><tr><th>Nº</th><th>CLIENTE</th><th>OBJETO</th><th>MODALIDADE</th><th>VIGÊNCIA</th><th>VALOR</th><th>SITUAÇÃO</th></tr></thead><tbody>
+    ${lista.map((k) => `<tr class="clicavel" data-id="${k.id}" tabindex="0"><td><strong>${esc(k.numero)}</strong></td><td>${esc(k.clientes?.nome || '—')}${k.clientes?.contato ? `<br><small class="sub">${esc(k.clientes.contato)}</small>` : ''}</td>
+      <td>${esc(k.objeto)}</td><td>${esc(TIPOS_CONTRATO[k.tipo])}<br><small class="sub">${esc(PERIODOS[k.periodicidade])}</small></td>
+      <td>${dataBR(k.inicio)} a ${k.fim ? dataBR(k.fim) : 'indeterminado'}</td><td>${reais(k.valor_total)}${Number(k.valor_mensal) ? `<br><small class="sub">${reais(k.valor_mensal)}/mês</small>` : ''}</td><td>${seloVig(k)}</td></tr>`).join('')
+      || '<tr><td colspan="7" class="vazio">Nenhum contrato registrado. Use + NOVO CONTRATO ou a ficha do cliente.</td></tr>'}
+    </tbody></table></div></div></section>`;
+  caixa.querySelector('#novo').onclick = () => editarContrato(null, recarregar);
+  caixa.querySelector('#exp').onclick = () => baixarCSV('contratos', ['Nº', 'Cliente', 'Objeto', 'Modalidade', 'Periodicidade', 'Início', 'Fim', 'Valor total', 'Valor mensal', 'Renovação automática', 'Situação'],
+    lista.map((k) => [k.numero, k.clientes?.nome, k.objeto, TIPOS_CONTRATO[k.tipo], PERIODOS[k.periodicidade], dataBR(k.inicio), k.fim ? dataBR(k.fim) : 'Indeterminado', String(k.valor_total).replace('.', ','), String(k.valor_mensal).replace('.', ','), k.renovacao_automatica ? 'Sim' : 'Não', vigencia(k).texto]));
+  caixa.querySelectorAll('tr[data-id]').forEach((tr) => {
+    const abrir = () => editarContrato(lista.find((k) => k.id === Number(tr.dataset.id)), recarregar);
+    tr.onclick = abrir; tr.onkeydown = (e) => { if (e.key === 'Enter') abrir(); };
+  });
+}
+
+async function editarContrato(k, depois, cliente = null) {
+  const clientes = checar(await comFiltro(sb.from('clientes').select('id, nome, modulo, status'), AREA).order('nome'));
+  let propostas = [];
+  try { propostas = checar(await sb.from('propostas').select('id, titulo, total, cliente_id').order('criado_em', { ascending: false }).limit(200)); } catch { /* sem acesso a Vendas */ }
+  const v = { tipo: 'projeto', periodicidade: 'unico', status: 'vigente', aviso_previo_dias: 30, inicio: hojeISO(), cliente_id: cliente?.id, modulo: cliente?.modulo, ...(k || {}) };
+  janela({
+    titulo: k ? `CONTRATO ${k.numero}` : 'NOVO CONTRATO', largura: 700,
+    corpo: `${k ? `<input type="hidden" name="modulo" value="${esc(k.modulo)}">` : campoModulo(AREA, v.modulo)}
+      <label class="campo">CONTRATANTE<select name="cliente_id" required><option value=""></option>${clientes.map((c) => `<option value="${c.id}" ${c.id === v.cliente_id ? 'selected' : ''}>${esc(c.nome)} (${STATUS[c.status][0].toLowerCase()})</option>`).join('')}</select></label>
+      <label class="campo">OBJETO DO CONTRATO<input name="objeto" required minlength="3" maxlength="200" value="${esc(v.objeto || '')}" placeholder="Ex.: Desenvolvimento e manutenção do site institucional"></label>
+      <div class="linha">
+        <label class="campo">MODALIDADE<select name="tipo">${Object.entries(TIPOS_CONTRATO).map(([a, n]) => `<option value="${a}" ${a === v.tipo ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
+        <label class="campo">PERIODICIDADE DE COBRANÇA<select name="periodicidade">${Object.entries(PERIODOS).map(([a, n]) => `<option value="${a}" ${a === v.periodicidade ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
+      </div>
+      <div class="linha">
+        <label class="campo">VALOR TOTAL DO CONTRATO (R$)<input name="valor_total" inputmode="decimal" value="${esc(String(v.valor_total ?? '').replace('.', ','))}" placeholder="0,00"></label>
+        <label class="campo">VALOR MENSAL (R$, se recorrente)<input name="valor_mensal" inputmode="decimal" value="${esc(String(v.valor_mensal ?? '').replace('.', ','))}" placeholder="0,00"></label>
+      </div>
+      <div class="linha">
+        <label class="campo">INÍCIO DA VIGÊNCIA<input name="inicio" type="date" required value="${esc(v.inicio)}"></label>
+        <label class="campo">FIM DA VIGÊNCIA<input name="fim" type="date" value="${esc(v.fim || '')}"></label>
+        <label class="campo" style="max-width:170px">AVISO PRÉVIO (dias)<input name="aviso_previo_dias" type="number" min="0" max="365" value="${esc(v.aviso_previo_dias)}"></label>
+      </div>
+      <div class="linha" style="align-items:flex-end">
+        <label class="campo">SITUAÇÃO<select name="status">${Object.entries(ST_CONTRATO).map(([a, [n]]) => `<option value="${a}" ${a === v.status ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
+        <label class="campo" style="flex-direction:row;align-items:center;gap:8px;min-height:44px"><input type="checkbox" name="renovacao_automatica" ${v.renovacao_automatica ? 'checked' : ''} style="width:auto"> Renovação automática</label>
+      </div>
+      ${propostas.length ? `<label class="campo">ORÇAMENTO DE ORIGEM (opcional)<select name="proposta_id"><option value="">—</option>${propostas.map((p) => `<option value="${p.id}" ${p.id === v.proposta_id ? 'selected' : ''}>${esc(p.titulo)} · ${reais(p.total)}</option>`).join('')}</select></label>` : ''}
+      <label class="campo">LINK DO CONTRATO ASSINADO (opcional)<input name="documento_url" type="url" maxlength="500" value="${esc(v.documento_url || '')}" placeholder="https://… (Drive, Docs, assinatura digital)"></label>
+      <label class="campo">OBSERVAÇÕES / CLÁUSULAS RELEVANTES<textarea name="observacoes" rows="3" maxlength="2000">${esc(v.observacoes || '')}</textarea></label>
+      <p class="aviso">Deixe o fim da vigência em branco para prazo indeterminado. Um contrato vigente transforma o orçamentário em cliente automaticamente.</p>`,
+    salvar: async (fd) => {
+      const n = (x) => { const t = val(fd, x); return t ? Number(t.replace(/\./g, '').replace(',', '.')) || 0 : 0; };
+      const url = val(fd, 'documento_url');
+      if (url && !/^https:\/\//i.test(url)) throw new Error('O link do contrato precisa começar com https://');
+      const dados = { modulo: val(fd, 'modulo'), cliente_id: Number(val(fd, 'cliente_id')), objeto: val(fd, 'objeto'), tipo: val(fd, 'tipo'), periodicidade: val(fd, 'periodicidade'),
+        valor_total: n('valor_total'), valor_mensal: n('valor_mensal'), inicio: val(fd, 'inicio'), fim: val(fd, 'fim'), aviso_previo_dias: Number(val(fd, 'aviso_previo_dias') || 30),
+        status: val(fd, 'status'), renovacao_automatica: fd.get('renovacao_automatica') === 'on', proposta_id: val(fd, 'proposta_id') ? Number(val(fd, 'proposta_id')) : null,
+        documento_url: url, observacoes: val(fd, 'observacoes') };
+      if (dados.fim && dados.fim < dados.inicio) throw new Error('O fim da vigência não pode ser antes do início.');
+      if (k) checar(await sb.from('contratos').update(dados).eq('id', k.id));
+      else checar(await sb.from('contratos').insert(dados));
+      aviso(k ? 'Contrato atualizado.' : 'Contrato registrado.');
+      return true;
+    },
+    depois,
+  });
 }
