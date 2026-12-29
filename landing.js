@@ -275,7 +275,7 @@ iniciarEfeitos();
 iniciarFormulario();
 
 // Medição de acessos (painel em Comunicação → Acessos do site): só somas por período, sem identificar ninguém.
-// Conta só no endereço oficial, fora dos aparelhos logados na Área da Empresa de IA e sem robôs.
+// Conta só no endereço oficial, fora dos aparelhos logados na Área da equipe e sem robôs.
 function contarAcesso(tipo) {
   try {
     if (!configurado || !/^(www\.)?bkservicoss\.com\.br$/.test(location.hostname) || localStorage.getItem('bk-equipe-sessao')
