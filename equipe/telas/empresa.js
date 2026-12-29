@@ -2,6 +2,7 @@
 // fila a cada hora, executa com a skill bk-empresa-ia e grava o resultado aqui. Nada sai para cliente sem aprovação.
 import { sb, esc, aviso, nomeMembro, membros, estado } from '../nucleo.js';
 import { moldar, janela, val, checar } from './comum.js';
+import { agenda } from './agenda.js';
 
 const SETORES = {
   gestao: 'Térreo · Gestão', comercial: '1º andar · Comercial', conteudo: '2º andar · Conteúdo e redes',
@@ -12,7 +13,7 @@ const STATUS = {
   aprovada: ['Aprovada', '#2F6B45'], cancelada: ['Cancelada', '#8C857C'], erro: ['Precisa de ajuda', '#A33A2B'],
 };
 const PRIORIDADE = { baixa: 'Baixa', normal: 'Normal', urgente: 'Urgente' };
-let aba = 'escritorio';
+let aba = 'agenda';
 let filtro = 'abertas';
 let funcs = [];
 let foco = null;
@@ -50,10 +51,10 @@ export async function mostrar(alvo) {
     const caixa = moldar(alvo, {
       titulo: 'Empresa de IA', destaque: '· BK Serviços & Sistemas',
       sub: 'Delegue uma tarefa a um FuncionArIo. A fila é trabalhada de hora em hora, e nada sai para o cliente sem a sua aprovação.',
-      abas: { escritorio: 'Escritório', tarefas: 'Tarefas', padroes: 'Padrões dos pedidos', como: 'Como funciona' }, aba,
+      abas: { agenda: '🗓️ Agenda da semana', escritorio: 'Escritório', tarefas: 'Tarefas', padroes: 'Padrões dos pedidos', como: 'Como funciona' }, aba,
       aoTrocar: (a) => { aba = a; desenhar(); },
     });
-    ({ escritorio, tarefas, padroes, como })[aba](caixa).catch((e) => { console.error(e); caixa.innerHTML = `<div class="perg"><div class="vazio">${esc(e.message)}</div></div>`; });
+    ({ agenda, escritorio, tarefas, padroes, como })[aba](caixa).catch((e) => { console.error(e); caixa.innerHTML = `<div class="perg"><div class="vazio">${esc(e.message)}</div></div>`; });
   };
   funcs = await sb.from('ia_funcionarios').select('*').eq('ativo', true).order('ordem').then(checar);
   membros().catch(() => {});
