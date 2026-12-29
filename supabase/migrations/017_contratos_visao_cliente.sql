@@ -88,3 +88,7 @@ begin
 end $$;
 revoke all on function equipe.cliente_resumo(bigint) from public, anon;
 grant execute on function equipe.cliente_resumo(bigint) to authenticated;
+
+-- Funções de gatilho não ficam expostas na API.
+revoke all on function equipe.contratos_antes() from public, anon, authenticated;
+revoke all on function equipe.ia_tocar() from public, anon, authenticated;
