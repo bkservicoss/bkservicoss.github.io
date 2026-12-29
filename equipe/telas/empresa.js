@@ -99,11 +99,23 @@ export async function mostrar(alvo) {
   async function padroes(caixa) {
     const admin = !!estado.perfil?.admin_bk;
     caixa.innerHTML = `
-      <p class="aviso">Cada FuncionArIo tem um modelo de pedido que já aparece preenchido quando você delega. Troque os trechos entre [colchetes] pelo que vale para a tarefa. ${admin ? 'Aqui você muda o modelo de cada um; "Restaurar original" volta ao texto de fábrica.' : 'Só o administrador da BK edita os modelos.'}</p>
+      <p class="aviso">Cada FuncionArIo tem um padrão que vira o formulário do pedido quando você delega. ${admin ? 'Aqui você muda o padrão de cada um e vê ao lado como fica; "Restaurar original" volta ao padrão de fábrica.' : 'Só o administrador da BK edita os padrões.'}</p>
+      ${admin ? `<details class="perg moldura ia-sintaxe"><summary>Como escrever um padrão</summary><div class="corpo"><table class="tabela"><tbody>
+        <tr><td><code>Campo: [dica]</code></td><td>Caixa de texto, com a dica dentro. Dicas que começam com "cole aqui" ou "descreva" viram caixa grande.</td></tr>
+        <tr><td><code>Campo: [A / B / C]</code></td><td>Botões para escolher uma opção (dá para escrever outra). Uma opção "outro" abre a caixa.</td></tr>
+        <tr><td><code>Campo: [+ A / B / C]</code></td><td>Botões para escolher várias.</td></tr>
+        <tr><td><code>Prazo: [data]</code></td><td>Calendário. <code>[meses]</code> ou um campo que começa com "Quantidade" viram número.</td></tr>
+        <tr><td><code>Campo*: [dica]</code></td><td>Obrigatório.</td></tr>
+        <tr><td><code>Preciso de: texto</code></td><td>Linha sem colchetes: instrução fixa que vai junto no pedido.</td></tr>
+        <tr><td><code>Cliente</code>, <code>Marca</code>, <code>Cidade</code>, <code>Ramo</code>, <code>Momento</code>, <code>Objetivo</code>, <code>Como chegou</code>, <code>Contato que decide</code></td><td>Preenchem sozinhos com os dados do cliente escolhido.</td></tr>
+      </tbody></table></div></details>` : ''}
       <div class="ia-padroes">${funcs.map((f) => `
         <section class="perg moldura" id="padrao-${esc(f.id)}"><div class="corpo">
           <div class="ia-func-topo">${avatar(f, 44)}<div><h3>${esc(f.nome)}</h3><p class="ia-cargo">${esc(f.cargo)} · ${esc(f.fluxo)}</p></div></div>
-          <label class="campo">MODELO DO PEDIDO<textarea rows="8" maxlength="4000" data-modelo="${esc(f.id)}" ${admin ? '' : 'readonly'}>${esc(f.modelo_pedido || '')}</textarea></label>
+          <div class="ia-padrao-grade">
+            ${admin ? `<label class="campo">MODELO DO PEDIDO<textarea rows="9" maxlength="4000" data-modelo="${esc(f.id)}">${esc(f.modelo_pedido || '')}</textarea></label>` : ''}
+            <div class="campo"><span>COMO APARECE AO DELEGAR</span><div class="ia-previa" data-previa="${esc(f.id)}">${htmlCampos(camposDoModelo(f.modelo_pedido))}</div></div>
+          </div>
           ${admin ? `<div class="ia-acoes"><button class="btn principal" data-salvar="${esc(f.id)}">SALVAR PADRÃO</button><button class="btn" data-restaurar="${esc(f.id)}">RESTAURAR ORIGINAL</button>${f.modelo_pedido !== f.modelo_padrao ? '<span class="selo" style="background:#A85400">Personalizado</span>' : ''}</div>` : ''}
         </div></section>`).join('')}</div>`;
     const salvar = async (id, restaurar) => {
@@ -115,6 +127,8 @@ export async function mostrar(alvo) {
         foco = id; desenhar();
       } catch (e) { aviso(e.message, true); }
     };
+    caixa.querySelectorAll('[data-previa]').forEach((p) => ligarChips(p));
+    caixa.querySelectorAll('[data-modelo]').forEach((ta) => (ta.oninput = () => { const p = caixa.querySelector(`[data-previa="${ta.dataset.modelo}"]`); p.innerHTML = htmlCampos(camposDoModelo(ta.value)); ligarChips(p); }));
     caixa.querySelectorAll('[data-salvar]').forEach((b) => (b.onclick = () => salvar(b.dataset.salvar, false)));
     caixa.querySelectorAll('[data-restaurar]').forEach((b) => (b.onclick = () => { if (confirm('Voltar ao modelo original?')) salvar(b.dataset.restaurar, true); }));
     if (foco) { const el = caixa.querySelector(`#padrao-${CSS.escape(foco)}`); foco = null; el?.scrollIntoView({ block: 'center' }); el?.querySelector('textarea')?.focus(); }
@@ -150,7 +164,7 @@ export async function mostrar(alvo) {
   async function como(caixa) {
     caixa.innerHTML = `<section class="perg moldura"><div class="faixa">COMO A EMPRESA DE IA TRABALHA</div><div class="corpo ia-texto">
       <ol>
-        <li><strong>Você delega.</strong> Escolha um FuncionArIo (ou deixe com a Helena, que decide quem faz), escreva o pedido com o máximo de detalhes e envie.</li>
+        <li><strong>Você delega.</strong> Escolha um FuncionArIo (ou deixe com a Helena, que decide quem faz), preencha os campos do pedido (os dados do cliente entram sozinhos) e envie.</li>
         <li><strong>A tarefa entra na fila.</strong> De hora em hora, em horário comercial, uma tarefa agendada do Claude pega o que está na fila e executa com a skill <code>bk-empresa-ia</code>, seguindo o fluxo do setor.</li>
         <li><strong>O resultado volta aqui.</strong> A tarefa fica <em>Pronta para aprovar</em>, com o texto e os links (doc da proposta, arte, roteiro).</li>
         <li><strong>Você decide.</strong> Aprovar fecha a tarefa. Devolver com um comentário manda de volta para a fila numa nova rodada. Cancelar tira da fila.</li>
@@ -163,20 +177,98 @@ export async function mostrar(alvo) {
 const COMERCIAL = ['gestora', 'recepcao', 'consultor', 'orcamentista', 'propostas'];
 const ORIGENS = ['WhatsApp', 'Google', 'Instagram', 'Indicação', 'Site', 'Prospecção ativa', 'Evento', 'Outro'];
 
+// ---------- pedido em campos ----------
+// Cada linha do padrão no formato "Campo: [dica]" vira uma caixa. Sintaxe (editável em Padrões dos pedidos):
+//   Campo: [dica]                    caixa de texto (dicas como "cole aqui…" viram caixa grande)
+//   Campo: [opção A / opção B]       escolha uma (botões; dá para escrever outra opção)
+//   Campo: [+ opção A / opção B]     escolha várias
+//   Campo: [data] · Prazo…           calendário      Campo: [meses] · Quantidade…   número
+//   Campo*: [...]                    obrigatório
+//   Linha sem [colchetes]            instrução fixa, vai junto no pedido
+const norm = (t) => (t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+const cap = (t) => (t ? t[0].toUpperCase() + t.slice(1) : '');
+export function camposDoModelo(txt) {
+  return (txt || '').split('\n').map((l) => l.trim()).filter(Boolean).map((l, i) => {
+    const m = l.match(/^([^:[\]]{1,80}?)(\*)?\s*:\s*\[(.*)\]\s*$/);
+    if (!m) return { tipo: 'fixo', texto: l };
+    const rot = m[1].trim(), obr = !!m[2];
+    let dica = m[3].trim(), multi = false;
+    if (dica.startsWith('+')) { multi = true; dica = dica.slice(1).trim(); }
+    let partes = dica.split(/\s+[|/]\s+/).map((x) => x.trim()).filter(Boolean);
+    if (multi && partes.length < 2) partes = dica.split(/\s*,\s*/).filter(Boolean);
+    const opcoes = (multi || (partes.length >= 2 && partes.every((x) => x.length <= 40) && !/^ex\.?:/i.test(dica))) ? partes : [];
+    const r = norm(rot), d = norm(dica);
+    let tipo = 'texto';
+    if (opcoes.length) tipo = multi ? 'varios' : 'um';
+    else if (d === 'data' || /^prazo/.test(r)) tipo = 'data';
+    else if (d === 'meses' || /^quantidade/.test(r) || /^n[º°] /.test(d)) tipo = 'numero';
+    else if (/^(cole|descreva)/.test(d) || /mensagem|transcri|informac|conversa|texto|observa|o que mudou|o que revisar|o que precisa|briefing/.test(r)) tipo = 'longo';
+    else if (/whatsapp|telefone/.test(r)) tipo = 'tel';
+    return { tipo, rot, obr, dica, opcoes, id: 'p' + i };
+  });
+}
+function htmlCampos(campos) {
+  return campos.map((c) => {
+    if (c.tipo === 'fixo') return `<p class="ia-fixo"><span>ENTREGA</span>${esc(c.texto.replace(/^preciso de:\s*/i, ''))}</p>`;
+    const nome = `name="${c.id}" data-rot="${esc(c.rot)}" ${c.obr ? 'required' : ''}`;
+    const rot = `<span>${esc(c.rot.toUpperCase())}${c.obr ? ' <b class="obr">*</b>' : ''}</span>`;
+    let campo;
+    if (c.tipo === 'longo') campo = `<textarea ${nome} rows="3" maxlength="4000" placeholder="${esc(cap(c.dica))}"></textarea>`;
+    else if (c.tipo === 'data') campo = `<input type="date" ${nome}>`;
+    else if (c.tipo === 'numero') campo = `<input type="number" min="0" inputmode="numeric" ${nome} placeholder="${esc(c.dica)}">`;
+    else campo = `<input ${c.tipo === 'tel' ? 'type="tel" inputmode="tel"' : ''} ${nome} maxlength="400" placeholder="${esc(c.opcoes.length ? (c.tipo === 'varios' ? 'Escolha acima ou escreva (separe por vírgula)' : 'Escolha acima ou escreva outra opção') : cap(c.dica))}">`;
+    const chips = c.opcoes.length ? `<div class="ia-chips" role="group" aria-label="${esc(c.rot)}" data-multi="${c.tipo === 'varios' ? 1 : 0}">${c.opcoes.map((o) => `<button type="button" class="ia-chip" data-op="${esc(o)}" aria-pressed="false">${esc(o)}</button>`).join('')}</div>` : '';
+    const largo = c.tipo === 'longo' || c.opcoes.length;
+    return `<div class="campo ia-campo${largo ? ' largo' : ''}">${chips ? rot : `<label for="${c.id}">${rot.replace('<span>', '<span>')}</label>`}${chips}${campo.replace('name=', `id="${c.id}" name=`)}</div>`;
+  }).join('');
+}
+function ligarChips(caixa) {
+  const lista = (v) => v.split(',').map((x) => x.trim()).filter(Boolean);
+  caixa.querySelectorAll('.ia-chips').forEach((g) => {
+    const inp = g.nextElementSibling, multi = g.dataset.multi === '1';
+    const marcar = () => {
+      const v = multi ? lista(inp.value).map(norm) : [norm(inp.value)];
+      g.querySelectorAll('.ia-chip').forEach((b) => b.setAttribute('aria-pressed', String(v.includes(norm(b.dataset.op)))));
+    };
+    g.querySelectorAll('.ia-chip').forEach((b) => (b.onclick = () => {
+      const op = b.dataset.op;
+      if (multi) {
+        const v = lista(inp.value), i = v.map(norm).indexOf(norm(op));
+        if (i >= 0) v.splice(i, 1); else v.push(op);
+        inp.value = v.join(', ');
+      } else if (/^outr/i.test(op)) { inp.value = ''; inp.focus(); }
+      else inp.value = norm(inp.value) === norm(op) ? '' : op;
+      delete inp.dataset.auto;
+      marcar();
+    }));
+    inp.addEventListener('input', marcar);
+    inp._marcar = marcar;
+  });
+}
+function textoDoPedido(campos, caixa) {
+  const linhas = [];
+  for (const c of campos) {
+    if (c.tipo === 'fixo') { linhas.push(c.texto); continue; }
+    let v = (caixa.querySelector(`[name="${c.id}"]`)?.value || '').trim();
+    if (c.tipo === 'data' && v) v = v.split('-').reverse().join('/');
+    if (v) linhas.push(`${c.rot}: ${v}`);
+  }
+  return linhas.join('\n');
+}
+const TITULO_BASE = { gestora: 'Pedido', recepcao: 'Briefing', consultor: 'Diagnóstico', orcamentista: 'Orçamento', propostas: 'Proposta', pauteiro: 'Calendário de conteúdo', redatora: 'Post', designer: 'Arte', social: 'Publicação', roteirista: 'Roteiro', decupagem: 'Decupagem', cortes: 'Cortes', analista: 'Briefing do site', 'redator-web': 'Textos do site', 'revisor-codigo': 'Revisão de código', revisora: 'Revisão' };
+
 async function delegar(funcId, depois) {
   const { data: clientes } = await sb.rpc('ia_lista_clientes');
   const lista = clientes || [];
   const rotulo = (c) => `${c.nome}${c.contato ? ' · ' + c.contato : ''} (${c.status === 'lead' ? 'orçamentário' : 'cliente'})`;
+  let campos = [], livre = false;
   const { form } = janela({
     titulo: 'Delegar tarefa',
-    largura: 640,
+    largura: 680,
     corpo: `
       <label class="campo">FUNCIONÁRIO<select name="funcionario" required>
         ${funcs.map((f) => `<option value="${esc(f.id)}" ${f.id === funcId ? 'selected' : ''}>${esc(f.nome)} · ${esc(f.cargo)}${f.id === 'gestora' ? ' (decide quem faz)' : ''}</option>`).join('')}
       </select></label>
-      <label class="campo">TÍTULO<input name="titulo" required minlength="3" maxlength="140" placeholder="Ex.: Proposta para a LucasCell"></label>
-      <label class="campo">PEDIDO<textarea name="pedido" required minlength="3" maxlength="8000" rows="10" placeholder="O que precisa ser feito, para quem, prazo, o que o cliente já tem, links de referência…">${esc(func(funcId).modelo_pedido || '')}</textarea></label>
-      <p class="aviso">O pedido já vem com o padrão de quem vai fazer: troque o que está entre [colchetes]. <button type="button" class="btn" data-usar-padrao style="min-height:30px;padding:0 10px">USAR O PADRÃO DE NOVO</button></p>
       <fieldset class="ia-cliente"><legend>CLIENTE OU ORÇAMENTÁRIO</legend>
         <label class="campo">VINCULAR A<select name="cliente_sel">
           <option value="">Sem cliente (uso interno)</option>
@@ -189,28 +281,39 @@ async function delegar(funcId, depois) {
             <label class="campo">CONTATO (quem decide)<input name="c_contato" maxlength="120" placeholder="Nome da pessoa"></label>
           </div>
           <div class="linha">
-            <label class="campo">WHATSAPP<input name="c_telefone" maxlength="30" placeholder="(27) 90000-0000"></label>
-            <label class="campo">E-MAIL<input name="c_email" type="email" maxlength="200"></label>
+            <label class="campo">WHATSAPP<input name="c_telefone" type="tel" inputmode="tel" maxlength="30" placeholder="(27) 90000-0000"></label>
+            <label class="campo">E-MAIL<input name="c_email" type="email" maxlength="200" placeholder="contato@empresa.com.br"></label>
           </div>
           <div class="linha">
             <label class="campo">RAMO<input name="c_segmento" maxlength="120" placeholder="Ex.: assistência técnica"></label>
-            <label class="campo">CIDADE<input name="c_cidade" maxlength="120"></label>
+            <label class="campo">CIDADE<input name="c_cidade" maxlength="120" placeholder="Serra"></label>
             <label class="campo" style="max-width:90px">UF<input name="c_uf" maxlength="2" value="ES"></label>
           </div>
-          <div class="linha">
-            <label class="campo">MOMENTO<input name="c_momento" maxlength="200" placeholder="Acabou de abrir, vai inaugurar em…"></label>
-            <label class="campo">ORIGEM<select name="c_origem"><option value=""></option>${ORIGENS.map((o) => `<option>${o}</option>`).join('')}</select></label>
-          </div>
+          <div class="campo"><span>MOMENTO</span><div class="ia-chips" data-multi="0">${['Acabou de abrir', 'Já funciona', 'Vai inaugurar'].map((o) => `<button type="button" class="ia-chip" data-op="${o}" aria-pressed="false">${o}</button>`).join('')}</div><input name="c_momento" maxlength="200" placeholder="Escolha acima ou escreva (ex.: vai inaugurar em 15/02)"></div>
+          <div class="campo"><span>ORIGEM</span><div class="ia-chips" data-multi="0">${ORIGENS.map((o) => `<button type="button" class="ia-chip" data-op="${o}" aria-pressed="false">${o}</button>`).join('')}</div><input name="c_origem" maxlength="60" placeholder="Por onde o cliente chegou"></div>
           <label class="campo">OBJETIVO<input name="c_objetivo" maxlength="500" placeholder="Aparecer no Google, vender mais, encher a inauguração…"></label>
           <p class="aviso ia-cliente-dica"></p>
         </div>
       </fieldset>
-      <label class="campo" style="max-width:220px">PRIORIDADE<select name="prioridade">${Object.entries(PRIORIDADE).map(([k, n]) => `<option value="${k}" ${k === 'normal' ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
+      <fieldset class="ia-pedido"><legend>PEDIDO</legend>
+        <div class="ia-pedido-campos"></div>
+        <label class="campo ia-extra">MAIS DETALHES (opcional)<textarea name="extra" rows="2" maxlength="3000" placeholder="Algo que não coube nos campos acima: links, restrições, o que evitar…"></textarea></label>
+        <label class="campo ia-livre" hidden>PEDIDO EM TEXTO LIVRE<textarea name="pedido_livre" rows="10" maxlength="8000"></textarea></label>
+        <div class="ia-pedido-rodape"><span class="aviso">Os campos vêm do padrão de quem vai fazer e se preenchem com os dados do cliente.</span><button type="button" class="btn" data-modo style="min-height:30px;padding:0 10px">ESCREVER EM TEXTO LIVRE</button></div>
+      </fieldset>
+      <div class="linha">
+        <label class="campo">TÍTULO<input name="titulo" required minlength="3" maxlength="140" placeholder="Preenchido sozinho, pode trocar"></label>
+        <label class="campo" style="max-width:200px">PRIORIDADE<select name="prioridade">${Object.entries(PRIORIDADE).map(([k, n]) => `<option value="${k}" ${k === 'normal' ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
+      </div>
       <p class="aviso">A fila é trabalhada de hora em hora, em horário comercial. Não coloque senhas nem tokens no pedido.</p>`,
     botao: 'DELEGAR',
     salvar: async (fd) => {
-      const pedido = val(fd, 'pedido') || '';
-      if (/\[[^\]\n]{2,80}\]/.test(pedido) && pedido === func(val(fd, 'funcionario')).modelo_pedido) throw new Error('Preencha os campos entre [colchetes] antes de delegar.');
+      const caixaP = form.querySelector('.ia-pedido-campos');
+      let pedido = livre ? (val(fd, 'pedido_livre') || '') : textoDoPedido(campos, caixaP);
+      const extra = livre ? '' : (val(fd, 'extra') || '');
+      if (!livre && !campos.some((c) => c.tipo !== 'fixo' && caixaP.querySelector(`[name="${c.id}"]`)?.value.trim()) && !extra) throw new Error('Preencha pelo menos um campo do pedido.');
+      if (livre && pedido.trim().length < 3) throw new Error('Escreva o pedido.');
+      if (extra) pedido += `\nMais detalhes: ${extra}`;
       const sel = val(fd, 'cliente_sel');
       let cliente = null, clienteId = null, bloco = '';
       if (sel) {
@@ -222,28 +325,79 @@ async function delegar(funcId, depois) {
       }
       checar(await sb.rpc('ia_delegar_cliente', { p_funcionario: val(fd, 'funcionario'), p_titulo: val(fd, 'titulo'), p_pedido: (pedido + bloco).slice(0, 8000), p_prioridade: val(fd, 'prioridade') || 'normal', p_cliente_id: clienteId, p_cliente: sel ? cliente : null }));
       if (sel === 'novo') aviso(`${cliente.nome} salvo em Orçamentários e tarefa entregue para ${func(val(fd, 'funcionario')).nome}.`);
-      else
-        aviso(`Tarefa entregue para ${func(val(fd, 'funcionario')).nome}.`);
+      else aviso(`Tarefa entregue para ${func(val(fd, 'funcionario')).nome}.`);
       return true;
     },
     depois,
   });
-  const sel = form.querySelector('[name=funcionario]'), ta = form.querySelector('[name=pedido]');
-  let ultimo = func(funcId).modelo_pedido || '';
-  const aplicar = (forcar) => {
-    const novo = func(sel.value).modelo_pedido || '';
-    if (forcar || !ta.value.trim() || ta.value === ultimo) ta.value = novo;
-    ultimo = novo;
+  const sel = form.querySelector('[name=funcionario]'), caixaP = form.querySelector('.ia-pedido-campos');
+  const cSel = form.querySelector('[name=cliente_sel]'), camposC = form.querySelector('.ia-cliente-campos'), dica = form.querySelector('.ia-cliente-dica');
+  const titulo = form.querySelector('[name=titulo]');
+  ligarChips(camposC);
+
+  // Dados do cliente que preenchem sozinhos os campos do pedido de mesmo nome.
+  const doCliente = () => {
+    const g = (k) => (form.querySelector(`[name=c_${k}]`)?.value || '').trim();
+    const escolhido = lista.find((c) => String(c.id) === cSel.value);
+    const nome = g('nome') || escolhido?.nome || '', contato = g('contato') || escolhido?.contato || '';
+    const jun = (...v) => v.filter(Boolean).join(', ');
+    return { cliente: nome, marca: nome, 'contato que decide': contato, contato, cidade: g('cidade'), ramo: g('segmento'), 'ramo e cidade': jun(g('segmento'), g('cidade')), 'cidade e bairro': g('cidade'), momento: g('momento'), objetivo: g('objetivo'), 'momento e objetivo': [g('momento'), g('objetivo')].filter(Boolean).join(' · '), 'como chegou': g('origem'), 'para quem': nome };
   };
-  sel.onchange = () => { aplicar(false); if (COMERCIAL.includes(sel.value) && !cSel.value) { cSel.value = 'novo'; mostrarCampos(); } };
-  const cSel = form.querySelector('[name=cliente_sel]'), campos = form.querySelector('.ia-cliente-campos'), dica = form.querySelector('.ia-cliente-dica');
+  const autoPreencher = () => {
+    if (!cSel.value) return;
+    const m = doCliente();
+    caixaP.querySelectorAll('[data-rot]').forEach((el) => {
+      const k = norm(el.dataset.rot).replace(/\*$/, '');
+      const chave = Object.keys(m).find((x) => norm(x) === k || (x === 'cliente' && k.startsWith('cliente')));
+      if (!chave || !m[chave]) return;
+      if (!el.value || el.dataset.auto === el.value) { el.value = m[chave]; el.dataset.auto = m[chave]; el._marcar?.(); }
+    });
+    const nome = m.cliente, base = TITULO_BASE[sel.value] || 'Tarefa';
+    const t = nome ? `${base} · ${nome}` : base;
+    if (!titulo.value || titulo.dataset.auto === titulo.value) { titulo.value = t; titulo.dataset.auto = t; }
+  };
+  const tituloSemCliente = () => {
+    const base = TITULO_BASE[sel.value] || 'Tarefa';
+    if (!cSel.value && (!titulo.value || titulo.dataset.auto === titulo.value)) { titulo.value = ''; delete titulo.dataset.auto; titulo.placeholder = `Ex.: ${base} · nome do cliente`; }
+  };
+
+  const montar = () => {
+    const antes = {};
+    caixaP.querySelectorAll('[data-rot]').forEach((el) => { if (el.value && el.dataset.auto !== el.value) antes[norm(el.dataset.rot)] = el.value; });
+    campos = camposDoModelo(func(sel.value).modelo_pedido);
+    caixaP.innerHTML = htmlCampos(campos) || '<p class="aviso">Este FuncionArIo não tem padrão: escreva em Mais detalhes.</p>';
+    caixaP.querySelectorAll('[data-rot]').forEach((el) => { const v = antes[norm(el.dataset.rot)]; if (v) el.value = v; });
+    ligarChips(caixaP);
+    caixaP.querySelectorAll('.ia-chips + input').forEach((i) => i._marcar?.());
+    autoPreencher(); tituloSemCliente();
+  };
   const mostrarCampos = () => {
-    campos.hidden = !cSel.value;
+    camposC.hidden = !cSel.value;
     dica.textContent = cSel.value === 'novo' ? 'Vai ser salvo em Clientes → Orçamentários.' : cSel.value ? 'Preencha só o que mudou: o resto do cadastro fica como está.' : '';
+    autoPreencher(); tituloSemCliente();
   };
+  sel.onchange = () => { if (COMERCIAL.includes(sel.value) && !cSel.value) { cSel.value = 'novo'; camposC.hidden = false; } montar(); mostrarCampos(); };
   cSel.onchange = mostrarCampos;
-  if (COMERCIAL.includes(funcId)) { cSel.value = 'novo'; mostrarCampos(); }
-  form.querySelector('[data-usar-padrao]').onclick = () => { if (ta.value === ultimo || confirm('Trocar o texto atual pelo padrão?')) aplicar(true); };
+  camposC.addEventListener('input', autoPreencher);
+  camposC.addEventListener('click', (e) => { if (e.target.closest('.ia-chip')) autoPreencher(); });
+  titulo.addEventListener('input', () => delete titulo.dataset.auto);
+  caixaP.addEventListener('input', (e) => { if (e.target.dataset) delete e.target.dataset.auto; });
+
+  // Texto livre: transforma os campos em texto (e volta, se quiser).
+  const btnModo = form.querySelector('[data-modo]'), blocoLivre = form.querySelector('.ia-livre'), extra = form.querySelector('.ia-extra');
+  btnModo.onclick = () => {
+    livre = !livre;
+    if (livre) {
+      const ex = form.querySelector('[name=extra]').value.trim();
+      form.querySelector('[name=pedido_livre]').value = textoDoPedido(campos, caixaP) + (ex ? `\nMais detalhes: ${ex}` : '');
+    }
+    caixaP.hidden = livre; extra.hidden = livre; blocoLivre.hidden = !livre;
+    caixaP.querySelectorAll('[required]').forEach((el) => (el.disabled = livre));
+    btnModo.textContent = livre ? 'VOLTAR AOS CAMPOS' : 'ESCREVER EM TEXTO LIVRE';
+  };
+
+  if (COMERCIAL.includes(funcId)) { cSel.value = 'novo'; }
+  montar(); mostrarCampos();
 }
 
 function abrir(t, depois) {

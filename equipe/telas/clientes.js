@@ -8,6 +8,7 @@ const AREA = 'clientes';
 const STATUS = { lead: ['Orçamentário', '#8A5A00'], ativo: ['Cliente ativo', '#2F6B45'], inativo: ['Cliente inativo', '#5E5850'] };
 const BASES = { clientes: ['ativo', 'inativo'], orcamentarios: ['lead'] };
 const TIPOS_CONTATO = { nota: 'Nota', ligacao: 'Ligação', reuniao: 'Reunião', email: 'E-mail', whatsapp: 'WhatsApp', visita: 'Visita' };
+const AQUISICAO = { paga: ['Paga', '#2F6B45'], cortesia: ['Cortesia', '#8A5A00'], permuta: ['Permuta', '#23415E'] };
 const ORIGENS = ['Indicação', 'Instagram', 'Site', 'WhatsApp', 'Evento', 'Google', 'Prospecção ativa', 'Cliente antigo', 'Outro'];
 const UFS = 'AC AL AP AM BA CE DF ES GO MA MT MS MG PA PB PR PE PI RJ RN RS RO RR SC SP SE TO'.split(' ');
 
@@ -118,6 +119,7 @@ export function formCliente(c = {}) {
     <div class="linha">
       <label class="campo">SERVIÇO CONTRATADO<input name="servico_contratado" maxlength="200" value="${esc(c.servico_contratado || '')}" placeholder="Só para clientes. Ex.: Site institucional"></label>
       <label class="campo" style="max-width:190px">CONTRATOU EM<input name="contratado_em" type="date" value="${esc(c.contratado_em || '')}"></label>
+      <label class="campo" style="max-width:190px">AQUISIÇÃO<select name="aquisicao">${Object.entries(AQUISICAO).map(([k, [n]]) => `<option value="${k}" ${(c.aquisicao || 'paga') === k ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
     </div>
     <label class="campo">ETIQUETAS (separadas por vírgula)<input name="tags" maxlength="200" value="${esc((c.tags || []).join(', '))}" placeholder="vip, recorrente, prefeitura"></label>
     <label class="campo">OBSERVAÇÕES<textarea name="observacoes" rows="3" maxlength="2000">${esc(c.observacoes || '')}</textarea></label>`;
@@ -125,7 +127,7 @@ export function formCliente(c = {}) {
 export function dadosCliente(fd) {
   return {
     modulo: val(fd, 'modulo'), tipo: val(fd, 'tipo') || 'PJ', nome: val(fd, 'nome'), contato: val(fd, 'contato'), momento: val(fd, 'momento'), objetivo: val(fd, 'objetivo'),
-    servico_contratado: val(fd, 'servico_contratado'), contratado_em: val(fd, 'contratado_em'), razao_social: val(fd, 'razao_social'), cep: val(fd, 'cep'), logradouro: val(fd, 'logradouro'),
+    servico_contratado: val(fd, 'servico_contratado'), aquisicao: val(fd, 'aquisicao') || 'paga', contratado_em: val(fd, 'contratado_em'), razao_social: val(fd, 'razao_social'), cep: val(fd, 'cep'), logradouro: val(fd, 'logradouro'),
     numero: val(fd, 'numero'), complemento: val(fd, 'complemento'), bairro: val(fd, 'bairro'), empresa: val(fd, 'empresa'), documento: val(fd, 'documento'),
     email: val(fd, 'email')?.toLowerCase() || null, telefone: val(fd, 'telefone'), cidade: val(fd, 'cidade'), uf: val(fd, 'uf'),
     segmento: val(fd, 'segmento'), origem: val(fd, 'origem'), status: val(fd, 'status') || 'lead', responsavel: val(fd, 'responsavel'),
@@ -162,16 +164,16 @@ async function ficha(c, recarregar) {
   const j = janela({
     titulo: `${c.nome}${c.empresa ? ' · ' + c.empresa : ''}`, largura: 760,
     corpo: `
-      <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">${seloModulo(c.modulo)} <span class="selo" style="background:${STATUS[c.status][1]}">${STATUS[c.status][0]}</span>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">${seloModulo(c.modulo)} <span class="selo" style="background:${STATUS[c.status][1]}">${STATUS[c.status][0]}</span>${c.aquisicao && c.aquisicao !== 'paga' ? ` <span class="selo" style="background:${AQUISICAO[c.aquisicao][1]}" title="Controle interno">${AQUISICAO[c.aquisicao][0]}</span>` : ''}
         ${c.email ? `<a class="btn" href="mailto:${esc(c.email)}">E-MAIL</a>` : ''}
-        ${zap ? `<a class="btn" href="https://wa.me/${zap.length <= 11 ? '55' + zap : zap}" target="_blank" rel="noopener">WHATSAPP</a>` : ''}
+        ${zap ? `<a class="btn" href="https://wa.me/${zap.length <= 11 ? '55' + zap : zap}" target="_blank" rel="noopener" title="Abrir conversa no WhatsApp">WHATSAPP ↗</a>` : ''}
         <button type="button" class="btn" data-editar>EDITAR CADASTRO</button>
         ${c.status === 'lead' ? '<button type="button" class="btn principal" data-virou style="min-height:40px">VIROU CLIENTE</button>' : ''}</div>
       ${c.contato || c.servico_contratado || c.momento || c.objetivo ? `<p style="margin:0">${[c.contato ? `<strong>Contato:</strong> ${esc(c.contato)}` : '', c.servico_contratado ? `<strong>Contratou:</strong> ${esc(c.servico_contratado)}${c.contratado_em ? ' em ' + dataBR(c.contratado_em) : ''}` : '', c.momento ? `<strong>Momento:</strong> ${esc(c.momento)}` : '', c.objetivo ? `<strong>Objetivo:</strong> ${esc(c.objetivo)}` : ''].filter(Boolean).join(' · ')}</p>` : ''}
       ${c.logradouro || c.cep ? `<p class="aviso">${esc([c.razao_social, [c.logradouro, c.numero].filter(Boolean).join(', '), c.complemento, c.bairro, [c.cidade, c.uf].filter(Boolean).join('/'), c.cep ? 'CEP ' + c.cep : ''].filter(Boolean).join(' · '))}</p>` : ''}
       <p class="aviso">${esc([c.documento, c.email, c.telefone, [c.cidade, c.uf].filter(Boolean).join('/'), c.segmento, c.origem ? 'Origem: ' + c.origem : ''].filter(Boolean).join(' · '))}</p>
       ${c.observacoes ? `<p style="margin:0;white-space:pre-wrap">${esc(c.observacoes)}</p>` : ''}
-      ${visao360(res.data)}
+      ${visao360(res.data, c, doms || [])}
       ${(doms || []).length ? `<div class="c360-vig"><strong>Domínios:</strong> ${doms.map((d) => `${esc(d.dominio)} · vence ${dataBR(d.vencimento)} ${seloDom(d)}`).join(' · ')}</div>` : ''}
       <fieldset style="border:1px solid var(--linha);border-radius:10px;padding:12px;display:flex;flex-direction:column;gap:10px"><legend style="font-weight:700">REGISTRAR CONTATO</legend>
         <div class="linha" style="align-items:flex-end"><label class="campo" style="max-width:160px">TIPO<select name="tipo">${Object.entries(TIPOS_CONTATO).map(([k, n]) => `<option value="${k}">${n}</option>`).join('')}</select></label>
@@ -313,7 +315,7 @@ export function vigencia(k) {
 }
 const seloVig = (k) => { const v = vigencia(k); return `<span class="selo" style="background:${v.cor}">${esc(v.texto)}</span>`; };
 
-function visao360(r) {
+function visao360(r, c = {}, doms = []) {
   if (!r) return '';
   const conv = r.orcamentos_emitidos ? Math.round((r.orcamentos_aceitos / r.orcamentos_emitidos) * 100) : 0;
   const ticket = r.contratos ? r.valor_contratado / r.contratos : 0;
@@ -335,7 +337,9 @@ function visao360(r) {
     </div>
     <div class="c360-vig">${atual
       ? `<strong>Contrato vigente:</strong> ${esc(atual.numero)} · ${esc(atual.objeto)} · ${esc(TIPOS_CONTRATO[atual.tipo])} · vigência ${dataBR(atual.inicio)} a ${atual.fim ? dataBR(atual.fim) : 'indeterminada'} ${seloVig(atual)}${atual.renovacao_automatica ? ' <span class="selo" style="background:#23415E">Renovação automática</span>' : ''}`
-      : '<strong>Sem contrato ou manutenção vigente.</strong>'}</div>
+      : c.aquisicao && c.aquisicao !== 'paga'
+        ? `<strong>Sem contrato ativo.</strong> ${esc(c.servico_contratado || 'Serviço')} em ${c.aquisicao === 'cortesia' ? 'cortesia (aquisição gratuita)' : 'permuta'}${c.contratado_em ? ', entregue em ' + dataBR(c.contratado_em) : ''}: não gera receita nem contrato. Controle interno.${doms.filter((d) => d.status === 'ativo').map((d) => ` Domínio ${esc(d.dominio)} monitorado, expira em ${dataBR(d.vencimento)}.`).join('')}`
+        : '<strong>Sem contrato ou manutenção vigente.</strong>'}</div>
     <div class="colunas">
       <div style="flex:1 1 320px"><strong>Contratos</strong> <button type="button" class="btn" data-novo-contrato style="min-height:30px;padding:0 10px;margin-left:6px">+ CONTRATO</button>
         ${(r.lista_contratos || []).map((k) => `<button type="button" class="c360-item" data-contrato="${k.id}"><span><strong>${esc(k.numero)}</strong> · ${esc(k.objeto)}</span><small>${esc(TIPOS_CONTRATO[k.tipo])} · ${dataBR(k.inicio)} a ${k.fim ? dataBR(k.fim) : 'indeterminado'} · ${reais(k.valor_total)}${Number(k.valor_mensal) ? ` (${reais(k.valor_mensal)}/mês)` : ''}</small>${seloVig(k)}</button>`).join('') || '<p class="aviso">Nenhum contrato registrado.</p>'}</div>
