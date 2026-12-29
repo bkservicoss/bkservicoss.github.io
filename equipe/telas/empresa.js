@@ -1,6 +1,6 @@
 // Empresa de IA: o escritório dos FuncionArIos. A equipe delega tarefas; uma tarefa agendada do Claude passa pela
 // fila a cada hora, executa com a skill bk-empresa-ia e grava o resultado aqui. Nada sai para cliente sem aprovação.
-import { sb, esc, aviso, nomeMembro, membros } from '../nucleo.js';
+import { sb, esc, aviso, nomeMembro, membros, estado } from '../nucleo.js';
 import { moldar, janela, val, checar } from './comum.js';
 
 const SETORES = {
@@ -15,6 +15,7 @@ const PRIORIDADE = { baixa: 'Baixa', normal: 'Normal', urgente: 'Urgente' };
 let aba = 'escritorio';
 let filtro = 'abertas';
 let funcs = [];
+let foco = null;
 
 const iniciais = (n) => String(n).split(/\s+/).map((p) => p[0]).slice(0, 2).join('').toUpperCase();
 const avatar = (f, tam = 56) => `<span class="ia-avatar" style="--c:${esc(f.cor)};width:${tam}px;height:${tam}px;font-size:${Math.round(tam * 0.36)}px" aria-hidden="true">${esc(iniciais(f.nome))}</span>`;
@@ -49,10 +50,10 @@ export async function mostrar(alvo) {
     const caixa = moldar(alvo, {
       titulo: 'Empresa de IA', destaque: '· BK Serviços & Sistemas',
       sub: 'Delegue uma tarefa a um FuncionArIo. A fila é trabalhada de hora em hora, e nada sai para o cliente sem a sua aprovação.',
-      abas: { escritorio: 'Escritório', tarefas: 'Tarefas', como: 'Como funciona' }, aba,
+      abas: { escritorio: 'Escritório', tarefas: 'Tarefas', padroes: 'Padrões dos pedidos', como: 'Como funciona' }, aba,
       aoTrocar: (a) => { aba = a; desenhar(); },
     });
-    ({ escritorio, tarefas, como })[aba](caixa).catch((e) => { console.error(e); caixa.innerHTML = `<div class="perg"><div class="vazio">${esc(e.message)}</div></div>`; });
+    ({ escritorio, tarefas, padroes, como })[aba](caixa).catch((e) => { console.error(e); caixa.innerHTML = `<div class="perg"><div class="vazio">${esc(e.message)}</div></div>`; });
   };
   funcs = await sb.from('ia_funcionarios').select('*').eq('ativo', true).order('ordem').then(checar);
   membros().catch(() => {});
@@ -85,12 +86,38 @@ export async function mostrar(alvo) {
                 <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:auto">
                   <button class="btn principal" data-delegar="${esc(f.id)}">DELEGAR</button>
                   ${pr ? `<button class="btn" data-ver-func="${esc(f.id)}">${pr} PARA APROVAR</button>` : ''}
+                  ${estado.perfil?.admin_bk ? `<button class="btn" data-padrao="${esc(f.id)}">EDITAR PADRÃO</button>` : ''}
                 </div>
               </div></article>`;
           }).join('')}</div>
         </section>`).join('')}`;
     caixa.querySelectorAll('[data-delegar]').forEach((b) => (b.onclick = () => delegar(b.dataset.delegar, desenhar)));
     caixa.querySelectorAll('[data-ver-func]').forEach((b) => (b.onclick = () => { aba = 'tarefas'; filtro = 'pronta'; desenhar(); }));
+    caixa.querySelectorAll('[data-padrao]').forEach((b) => (b.onclick = () => { aba = 'padroes'; foco = b.dataset.padrao; desenhar(); }));
+  }
+
+  async function padroes(caixa) {
+    const admin = !!estado.perfil?.admin_bk;
+    caixa.innerHTML = `
+      <p class="aviso">Cada FuncionArIo tem um modelo de pedido que já aparece preenchido quando você delega. Troque os trechos entre [colchetes] pelo que vale para a tarefa. ${admin ? 'Aqui você muda o modelo de cada um; "Restaurar original" volta ao texto de fábrica.' : 'Só o administrador da BK edita os modelos.'}</p>
+      <div class="ia-padroes">${funcs.map((f) => `
+        <section class="perg moldura" id="padrao-${esc(f.id)}"><div class="corpo">
+          <div class="ia-func-topo">${avatar(f, 44)}<div><h3>${esc(f.nome)}</h3><p class="ia-cargo">${esc(f.cargo)} · ${esc(f.fluxo)}</p></div></div>
+          <label class="campo">MODELO DO PEDIDO<textarea rows="8" maxlength="4000" data-modelo="${esc(f.id)}" ${admin ? '' : 'readonly'}>${esc(f.modelo_pedido || '')}</textarea></label>
+          ${admin ? `<div class="ia-acoes"><button class="btn principal" data-salvar="${esc(f.id)}">SALVAR PADRÃO</button><button class="btn" data-restaurar="${esc(f.id)}">RESTAURAR ORIGINAL</button>${f.modelo_pedido !== f.modelo_padrao ? '<span class="selo" style="background:#A85400">Personalizado</span>' : ''}</div>` : ''}
+        </div></section>`).join('')}</div>`;
+    const salvar = async (id, restaurar) => {
+      const ta = caixa.querySelector(`[data-modelo="${id}"]`);
+      try {
+        const novo = checar(await sb.rpc('ia_salvar_modelo', { p_id: id, p_texto: ta.value, p_restaurar: restaurar }));
+        const f = funcs.find((x) => x.id === id); f.modelo_pedido = novo ?? ta.value;
+        aviso(restaurar ? `Padrão original de ${f.nome} restaurado.` : `Padrão de ${f.nome} salvo.`);
+        foco = id; desenhar();
+      } catch (e) { aviso(e.message, true); }
+    };
+    caixa.querySelectorAll('[data-salvar]').forEach((b) => (b.onclick = () => salvar(b.dataset.salvar, false)));
+    caixa.querySelectorAll('[data-restaurar]').forEach((b) => (b.onclick = () => { if (confirm('Voltar ao modelo original?')) salvar(b.dataset.restaurar, true); }));
+    if (foco) { const el = caixa.querySelector(`#padrao-${CSS.escape(foco)}`); foco = null; el?.scrollIntoView({ block: 'center' }); el?.querySelector('textarea')?.focus(); }
   }
 
   async function tarefas(caixa) {
@@ -134,7 +161,7 @@ export async function mostrar(alvo) {
 }
 
 function delegar(funcId, depois) {
-  janela({
+  const { form } = janela({
     titulo: 'Delegar tarefa',
     largura: 640,
     corpo: `
@@ -142,17 +169,29 @@ function delegar(funcId, depois) {
         ${funcs.map((f) => `<option value="${esc(f.id)}" ${f.id === funcId ? 'selected' : ''}>${esc(f.nome)} · ${esc(f.cargo)}${f.id === 'gestora' ? ' (decide quem faz)' : ''}</option>`).join('')}
       </select></label>
       <label class="campo">TÍTULO<input name="titulo" required minlength="3" maxlength="140" placeholder="Ex.: Proposta para a LucasCell"></label>
-      <label class="campo">PEDIDO<textarea name="pedido" required minlength="3" maxlength="8000" rows="8" placeholder="O que precisa ser feito, para quem, prazo, o que o cliente já tem, links de referência…"></textarea></label>
+      <label class="campo">PEDIDO<textarea name="pedido" required minlength="3" maxlength="8000" rows="10" placeholder="O que precisa ser feito, para quem, prazo, o que o cliente já tem, links de referência…">${esc(func(funcId).modelo_pedido || '')}</textarea></label>
+      <p class="aviso">O pedido já vem com o padrão de quem vai fazer: troque o que está entre [colchetes]. <button type="button" class="btn" data-usar-padrao style="min-height:30px;padding:0 10px">USAR O PADRÃO DE NOVO</button></p>
       <label class="campo" style="max-width:220px">PRIORIDADE<select name="prioridade">${Object.entries(PRIORIDADE).map(([k, n]) => `<option value="${k}" ${k === 'normal' ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
       <p class="aviso">A fila é trabalhada de hora em hora, em horário comercial. Não coloque senhas nem tokens no pedido.</p>`,
     botao: 'DELEGAR',
     salvar: async (fd) => {
-      checar(await sb.rpc('ia_delegar', { p_funcionario: val(fd, 'funcionario'), p_titulo: val(fd, 'titulo'), p_pedido: val(fd, 'pedido'), p_prioridade: val(fd, 'prioridade') || 'normal' }));
+      const pedido = val(fd, 'pedido') || '';
+      if (/\[[^\]\n]{2,80}\]/.test(pedido) && pedido === func(val(fd, 'funcionario')).modelo_pedido) throw new Error('Preencha os campos entre [colchetes] antes de delegar.');
+      checar(await sb.rpc('ia_delegar', { p_funcionario: val(fd, 'funcionario'), p_titulo: val(fd, 'titulo'), p_pedido: pedido, p_prioridade: val(fd, 'prioridade') || 'normal' }));
       aviso(`Tarefa entregue para ${func(val(fd, 'funcionario')).nome}.`);
       return true;
     },
     depois,
   });
+  const sel = form.querySelector('[name=funcionario]'), ta = form.querySelector('[name=pedido]');
+  let ultimo = func(funcId).modelo_pedido || '';
+  const aplicar = (forcar) => {
+    const novo = func(sel.value).modelo_pedido || '';
+    if (forcar || !ta.value.trim() || ta.value === ultimo) ta.value = novo;
+    ultimo = novo;
+  };
+  sel.onchange = () => aplicar(false);
+  form.querySelector('[data-usar-padrao]').onclick = () => { if (ta.value === ultimo || confirm('Trocar o texto atual pelo padrão?')) aplicar(true); };
 }
 
 function abrir(t, depois) {

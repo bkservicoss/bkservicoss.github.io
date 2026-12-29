@@ -248,3 +248,9 @@ tr.clicavel { cursor: pointer; } tr.clicavel:hover td { background: var(--cartao
 .ia-links, .ia-acoes { display: flex; gap: 8px; flex-wrap: wrap; }
 .ia-links a { text-decoration: none; display: inline-flex; align-items: center; }
 details summary { cursor: pointer; }
+
+.ia-padroes { display: grid; grid-template-columns: repeat(auto-fill, minmax(420px, 1fr)); gap: 16px; }
+.ia-padroes .corpo { display: flex; flex-direction: column; gap: 10px; }
+.ia-padroes textarea { font: 14px/1.5 Inter, sans-serif; }
+@media (max-width: 520px) { .ia-padroes { grid-template-columns: 1fr; } }
+.ia-acoes .selo { align-self: center; }
