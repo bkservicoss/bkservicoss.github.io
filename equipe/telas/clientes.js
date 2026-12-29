@@ -161,38 +161,64 @@ async function ficha(c, recarregar) {
   ]);
   const { data: doms } = await sb.from('dominios').select('*').eq('cliente_id', c.id).order('vencimento');
   const zap = (c.telefone || '').replace(/\D/g, '');
+  // Par rótulo/valor da ficha; campo vazio não aparece.
+  const dado = (rotulo, valor, largo = false) => (valor ? `<div class="fc-dado${largo ? ' fc-largo' : ''}"><dt>${rotulo}</dt><dd>${esc(valor)}</dd></div>` : '');
+  const endereco = [[c.logradouro, c.numero].filter(Boolean).join(', '), c.complemento, c.bairro].filter(Boolean).join(' · ');
+  const cidade = [c.cidade, c.uf].filter(Boolean).join('/');
+  const blocoCadastro = [dado('Contato', c.contato), dado('Telefone', c.telefone), dado('E-mail', c.email), dado('CPF/CNPJ', c.documento), dado('Razão social', c.razao_social), dado('Segmento', c.segmento), dado('Endereço', endereco, true), dado('Cidade', cidade), dado('CEP', c.cep), dado('Origem', c.origem)].join('');
+  const blocoNegocio = [dado('Serviço contratado', c.servico_contratado), dado('Contratado em', c.contratado_em ? dataBR(c.contratado_em) : ''), dado('Momento', c.momento), dado('Objetivo', c.objetivo, true)].join('');
+  const tarefasHtml = (tar.data || []).map((t) => `<li class="fc-tarefa${t.feito ? ' feita' : ''}"><label><input type="checkbox" data-tarefa="${t.id}" ${t.feito ? 'checked' : ''} aria-label="Concluir ${esc(t.titulo)}"><span>${esc(t.titulo)}</span></label><time class="fc-num ${!t.feito && t.vence_em && t.vence_em < hojeISO() ? 'ruim' : ''}">${dataBR(t.vence_em)}</time></li>`).join('');
   const j = janela({
-    titulo: `${c.nome}${c.empresa ? ' · ' + c.empresa : ''}`, largura: 760,
+    titulo: `${c.nome}${c.empresa ? ' · ' + c.empresa : ''}`, largura: 1000,
     corpo: `
-      <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">${seloModulo(c.modulo)} <span class="selo" style="background:${STATUS[c.status][1]}">${STATUS[c.status][0]}</span>${c.aquisicao && c.aquisicao !== 'paga' ? ` <span class="selo" style="background:${AQUISICAO[c.aquisicao][1]}" title="Controle interno">${AQUISICAO[c.aquisicao][0]}</span>` : ''}
-        ${c.email ? `<a class="btn" href="mailto:${esc(c.email)}">E-MAIL</a>` : ''}
-        ${zap ? `<a class="btn" href="https://wa.me/${zap.length <= 11 ? '55' + zap : zap}" target="_blank" rel="noopener" title="Abrir conversa no WhatsApp">WHATSAPP ↗</a>` : ''}
-        <button type="button" class="btn" data-editar>EDITAR CADASTRO</button>
-        ${c.status === 'lead' ? '<button type="button" class="btn principal" data-virou style="min-height:40px">VIROU CLIENTE</button>' : ''}</div>
-      ${c.contato || c.servico_contratado || c.momento || c.objetivo ? `<p style="margin:0">${[c.contato ? `<strong>Contato:</strong> ${esc(c.contato)}` : '', c.servico_contratado ? `<strong>Contratou:</strong> ${esc(c.servico_contratado)}${c.contratado_em ? ' em ' + dataBR(c.contratado_em) : ''}` : '', c.momento ? `<strong>Momento:</strong> ${esc(c.momento)}` : '', c.objetivo ? `<strong>Objetivo:</strong> ${esc(c.objetivo)}` : ''].filter(Boolean).join(' · ')}</p>` : ''}
-      ${c.logradouro || c.cep ? `<p class="aviso">${esc([c.razao_social, [c.logradouro, c.numero].filter(Boolean).join(', '), c.complemento, c.bairro, [c.cidade, c.uf].filter(Boolean).join('/'), c.cep ? 'CEP ' + c.cep : ''].filter(Boolean).join(' · '))}</p>` : ''}
-      <p class="aviso">${esc([c.documento, c.email, c.telefone, [c.cidade, c.uf].filter(Boolean).join('/'), c.segmento, c.origem ? 'Origem: ' + c.origem : ''].filter(Boolean).join(' · '))}</p>
-      ${c.observacoes ? `<p style="margin:0;white-space:pre-wrap">${esc(c.observacoes)}</p>` : ''}
+    <div class="fc">
+      <header class="fc-topo">
+        <div class="fc-selos">${seloModulo(c.modulo)} <span class="selo" style="background:${STATUS[c.status][1]}">${STATUS[c.status][0]}</span>${c.aquisicao && c.aquisicao !== 'paga' ? ` <span class="selo" style="background:${AQUISICAO[c.aquisicao][1]}" title="Controle interno">${AQUISICAO[c.aquisicao][0]}</span>` : ''}</div>
+        <div class="fc-acoes">
+          ${c.email ? `<a class="fc-btn fantasma" href="mailto:${esc(c.email)}">E-mail</a>` : ''}
+          ${zap ? `<a class="fc-btn fantasma" href="https://wa.me/${zap.length <= 11 ? '55' + zap : zap}" target="_blank" rel="noopener" title="Abrir conversa no WhatsApp">WhatsApp ↗</a>` : ''}
+          <button type="button" class="fc-btn contorno" data-editar>Editar cadastro</button>
+          ${c.status === 'lead' ? '<button type="button" class="fc-btn destaque" data-virou>Virou cliente</button>' : ''}
+        </div>
+      </header>
+
+      <div class="fc-grade2">
+        <section class="fc-card"><h3>Cadastro</h3>${blocoCadastro ? `<dl class="fc-dados">${blocoCadastro}</dl>` : '<p class="fc-vazio">Sem dados de cadastro.</p>'}</section>
+        <section class="fc-card"><h3>Negócio</h3>${blocoNegocio ? `<dl class="fc-dados">${blocoNegocio}</dl>` : '<p class="fc-vazio">Ainda não contratou.</p>'}
+          ${c.observacoes ? `<div class="fc-obs"><span>Observações internas</span><p>${esc(c.observacoes)}</p></div>` : ''}</section>
+      </div>
+
       ${visao360(res.data, c, doms || [])}
-      ${(doms || []).length ? `<div class="c360-vig"><strong>Domínios:</strong> ${doms.map((d) => `${esc(d.dominio)} · vence ${dataBR(d.vencimento)} ${seloDom(d)}`).join(' · ')}</div>` : ''}
-      <fieldset style="border:1px solid var(--linha);border-radius:10px;padding:12px;display:flex;flex-direction:column;gap:10px"><legend style="font-weight:700">REGISTRAR CONTATO</legend>
-        <div class="linha" style="align-items:flex-end"><label class="campo" style="max-width:160px">TIPO<select name="tipo">${Object.entries(TIPOS_CONTATO).map(([k, n]) => `<option value="${k}">${n}</option>`).join('')}</select></label>
-        <label class="campo" style="flex:3 1 260px">O QUE ACONTECEU<input name="descricao" maxlength="1000" placeholder="Ex.: liguei, pediu proposta para o evento de março"></label></div>
-        <div class="linha" style="align-items:flex-end"><label class="campo" style="flex:3 1 260px">PRÓXIMO PASSO (opcional)<input name="tarefa" maxlength="200" placeholder="Ex.: enviar proposta"></label>
-        <label class="campo" style="max-width:170px">PARA QUANDO<input name="vence_em" type="date"></label>
-        <button type="button" class="btn principal" data-registrar style="min-height:42px">REGISTRAR</button></div>
-      </fieldset>
-      <div class="colunas">
-        <div style="flex:1 1 300px"><strong>Tarefas</strong>${(tar.data || []).map((t) => `<div style="display:flex;gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid var(--linha)"><input type="checkbox" data-tarefa="${t.id}" ${t.feito ? 'checked' : ''} aria-label="Concluir ${esc(t.titulo)}"><span style="${t.feito ? 'text-decoration:line-through;color:var(--tinta-suave)' : ''}">${esc(t.titulo)}</span><small class="${!t.feito && t.vence_em && t.vence_em < hojeISO() ? 'ruim' : 'sub'}" style="margin-left:auto">${dataBR(t.vence_em)}</small></div>`).join('') || '<p class="aviso">Nenhuma tarefa.</p>'}
-          ${(ia.data || []).length ? `<strong style="display:block;margin-top:14px">Empresa de IA</strong>${ia.data.map((t) => `<div style="padding:4px 0">${esc(t.titulo)} · <small class="sub">${esc(t.ia_funcionarios?.nome || '')} · ${dataBR(t.criado_em)} · ${esc(t.status.replace('_', ' '))}</small></div>`).join('')}` : ''}
-          <strong style="display:block;margin-top:14px">Oportunidades</strong>${(ops.data || []).map((o) => `<div style="padding:4px 0">${esc(o.titulo)} · <small class="sub">${esc(o.etapa)} · ${Number(o.valor).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}</small></div>`).join('') || '<p class="aviso">Nenhuma oportunidade.</p>'}</div>
-        <div style="flex:1 1 320px"><strong>Histórico</strong>${(hist.data || []).map((h) => `<div style="padding:8px 0;border-bottom:1px solid var(--linha)"><small class="sub">${new Date(h.quando).toLocaleString('pt-BR')} · ${TIPOS_CONTATO[h.tipo]} · ${esc(nomeMembro(h.autor))}</small><div style="white-space:pre-wrap">${esc(h.descricao)}</div></div>`).join('') || '<p class="aviso">Nenhum contato registrado ainda.</p>'}</div>
-      </div>`,
+
+      ${(doms || []).length ? `<section class="fc-card"><h3>Domínios</h3>
+        <table class="fc-tab fc-recolhe"><thead><tr><th>Domínio</th><th class="num">Vencimento</th><th class="num">Situação</th></tr></thead>
+        <tbody>${doms.map((d) => `<tr><td>${esc(d.dominio)}</td><td class="num">${dataBR(d.vencimento)}</td><td class="num">${seloDom(d)}</td></tr>`).join('')}</tbody></table></section>` : ''}
+
+      <section class="fc-card"><h3>Registrar contato</h3>
+        <div class="fc-form">
+          <label class="fc-campo"><span>Tipo</span><select name="tipo">${Object.entries(TIPOS_CONTATO).map(([k, n]) => `<option value="${k}">${n}</option>`).join('')}</select></label>
+          <label class="fc-campo fc-span2"><span>O que aconteceu</span><input name="descricao" maxlength="1000" placeholder="Ex.: liguei, pediu proposta para o evento de março"></label>
+          <label class="fc-campo fc-span2"><span>Próximo passo <em>(opcional)</em></span><input name="tarefa" maxlength="200" placeholder="Ex.: enviar proposta"></label>
+          <label class="fc-campo"><span>Para quando</span><input name="vence_em" type="date"></label>
+        </div>
+        <div class="fc-rodape-form"><button type="button" class="fc-btn primario" data-registrar>Registrar</button></div>
+      </section>
+
+      <div class="fc-grade2">
+        <section class="fc-card"><h3>Tarefas</h3>${tarefasHtml ? `<ul class="fc-lista">${tarefasHtml}</ul>` : '<p class="fc-vazio">Nenhuma tarefa.</p>'}
+          <h3>Oportunidades</h3>${(ops.data || []).length ? `<table class="fc-tab"><tbody>${ops.data.map((o) => `<tr><td>${esc(o.titulo)}<small>${esc(o.etapa)}</small></td><td class="num">${reais(o.valor)}</td></tr>`).join('')}</tbody></table>` : '<p class="fc-vazio">Nenhuma oportunidade.</p>'}
+          ${(ia.data || []).length ? `<h3>Empresa de IA</h3><ul class="fc-lista">${ia.data.map((t) => `<li class="fc-hist"><div>${esc(t.titulo)}</div><small>${esc([t.ia_funcionarios?.nome, dataBR(t.criado_em), t.status.replace('_', ' ')].filter((x) => x && x !== '—').join(' · '))}</small></li>`).join('')}</ul>` : ''}</section>
+        <section class="fc-card"><h3>Histórico</h3>${(hist.data || []).length ? `<ul class="fc-lista">${hist.data.map((h) => `<li class="fc-hist"><small class="fc-num">${new Date(h.quando).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })} · ${TIPOS_CONTATO[h.tipo]} · ${esc(nomeMembro(h.autor))}</small><div>${esc(h.descricao)}</div></li>`).join('')}</ul>` : '<p class="fc-vazio">Nenhum contato registrado ainda.</p>'}</section>
+      </div>
+    </div>`,
   });
   const f = j.form;
   f.querySelector('[data-editar]').onclick = () => { j.fechar(); editar(c, recarregar); };
   f.querySelector('[data-novo-contrato]')?.addEventListener('click', () => { j.fechar(); editarContrato(null, () => ficha(c, recarregar), c); });
-  f.querySelectorAll('[data-contrato]').forEach((b) => (b.onclick = () => { j.fechar(); editarContrato((res.data?.lista_contratos || []).find((k) => k.id === Number(b.dataset.contrato)), () => ficha(c, recarregar), c); }));
+  f.querySelectorAll('[data-contrato]').forEach((b) => {
+    b.onclick = () => { j.fechar(); editarContrato((res.data?.lista_contratos || []).find((k) => k.id === Number(b.dataset.contrato)), () => ficha(c, recarregar), c); };
+    b.onkeydown = (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); b.onclick(); } };
+  });
   f.querySelector('[data-virou]')?.addEventListener('click', () => {
     j.fechar();
     janela({
@@ -321,32 +347,30 @@ function visao360(r, c = {}, doms = []) {
   const ticket = r.contratos ? r.valor_contratado / r.contratos : 0;
   const vig = (r.lista_contratos || []).filter((k) => k.status === 'vigente').sort((a, b) => (a.fim || '9999') < (b.fim || '9999') ? -1 : 1);
   const atual = vig[0];
+  const kpi = (valor, rotulo, extra = '') => `<div class="fc-kpi"><span>${rotulo}</span><strong class="fc-num ${extra}">${valor}</strong></div>`;
+  const situacao = atual
+    ? { tom: 'ok', titulo: `Contrato vigente · ${esc(atual.numero)}`, texto: `${esc(atual.objeto)} · ${esc(TIPOS_CONTRATO[atual.tipo])} · ${dataBR(atual.inicio)} a ${atual.fim ? dataBR(atual.fim) : 'indeterminado'}`, selos: seloVig(atual) + (atual.renovacao_automatica ? ' <span class="selo" style="background:#23415E">Renovação automática</span>' : '') }
+    : c.aquisicao && c.aquisicao !== 'paga'
+      ? { tom: 'info', titulo: 'Sem contrato ativo', texto: `${esc(c.servico_contratado || 'Serviço')} em ${c.aquisicao === 'cortesia' ? 'cortesia' : 'permuta'}${c.contratado_em ? ', entregue em ' + dataBR(c.contratado_em) : ''}. Não gera receita nem contrato (controle interno).`, selos: '' }
+      : { tom: 'alerta', titulo: 'Sem contrato ou manutenção vigente', texto: '', selos: '' };
   return `
-  <fieldset class="c360"><legend>VISÃO 360° DO CLIENTE</legend>
-    <div class="c360-kpis">
-      <div><strong>${r.contratos}</strong><small>serviços contratados</small></div>
-      <div><strong>${reais(r.valor_contratado)}</strong><small>valor total contratado (TCV)</small></div>
-      <div><strong>${reais(r.receita_realizada)}</strong><small>faturamento realizado (LTV)</small></div>
-      <div><strong>${reais(ticket)}</strong><small>ticket médio por contrato</small></div>
-      <div><strong>${reais(r.receita_recorrente_mensal)}</strong><small>receita recorrente mensal (MRR)</small></div>
-      <div><strong>${r.orcamentos_emitidos}</strong><small>orçamentos emitidos</small></div>
-      <div><strong>${reais(r.valor_orcado)}</strong><small>valor total orçado</small></div>
-      <div><strong>${conv}%</strong><small>taxa de conversão (${r.orcamentos_aceitos} aprovado${r.orcamentos_aceitos === 1 ? '' : 's'})</small></div>
-      <div><strong class="${r.em_atraso > 0 ? 'ruim' : ''}">${reais(r.a_receber)}</strong><small>a receber${r.em_atraso > 0 ? ` · ${reais(r.em_atraso)} em atraso` : ''}</small></div>
-      <div><strong>${r.cliente_desde ? dataBR(r.cliente_desde) : '—'}</strong><small>cliente desde</small></div>
+  <section class="fc-card"><h3>Visão 360°</h3>
+    <div class="fc-situacao ${situacao.tom}"><div><strong>${situacao.titulo}</strong>${situacao.texto ? `<p>${situacao.texto}</p>` : ''}</div>${situacao.selos ? `<div class="fc-selos">${situacao.selos}</div>` : ''}</div>
+    <div class="fc-kpis">
+      <div class="fc-grupo"><h4>Receita</h4>
+        ${kpi(reais(r.valor_contratado), 'Total contratado (TCV)')}${kpi(reais(r.receita_realizada), 'Faturado (LTV)')}${kpi(reais(r.receita_recorrente_mensal), 'Recorrente mensal (MRR)')}${kpi(reais(r.a_receber), r.em_atraso > 0 ? `A receber · ${reais(r.em_atraso)} em atraso` : 'A receber', r.em_atraso > 0 ? 'ruim' : '')}</div>
+      <div class="fc-grupo"><h4>Comercial</h4>
+        ${kpi(r.orcamentos_emitidos, 'Orçamentos emitidos')}${kpi(reais(r.valor_orcado), 'Valor orçado')}${kpi(`${conv}%`, `Conversão (${r.orcamentos_aceitos} aprovado${r.orcamentos_aceitos === 1 ? '' : 's'})`)}</div>
+      <div class="fc-grupo"><h4>Relacionamento</h4>
+        ${kpi(r.contratos, 'Serviços contratados')}${kpi(reais(ticket), 'Ticket médio')}${kpi(r.cliente_desde ? dataBR(r.cliente_desde) : '—', 'Cliente desde')}</div>
     </div>
-    <div class="c360-vig">${atual
-      ? `<strong>Contrato vigente:</strong> ${esc(atual.numero)} · ${esc(atual.objeto)} · ${esc(TIPOS_CONTRATO[atual.tipo])} · vigência ${dataBR(atual.inicio)} a ${atual.fim ? dataBR(atual.fim) : 'indeterminada'} ${seloVig(atual)}${atual.renovacao_automatica ? ' <span class="selo" style="background:#23415E">Renovação automática</span>' : ''}`
-      : c.aquisicao && c.aquisicao !== 'paga'
-        ? `<strong>Sem contrato ativo.</strong> ${esc(c.servico_contratado || 'Serviço')} em ${c.aquisicao === 'cortesia' ? 'cortesia (aquisição gratuita)' : 'permuta'}${c.contratado_em ? ', entregue em ' + dataBR(c.contratado_em) : ''}: não gera receita nem contrato. Controle interno.${doms.filter((d) => d.status === 'ativo').map((d) => ` Domínio ${esc(d.dominio)} monitorado, expira em ${dataBR(d.vencimento)}.`).join('')}`
-        : '<strong>Sem contrato ou manutenção vigente.</strong>'}</div>
-    <div class="colunas">
-      <div style="flex:1 1 320px"><strong>Contratos</strong> <button type="button" class="btn" data-novo-contrato style="min-height:30px;padding:0 10px;margin-left:6px">+ CONTRATO</button>
-        ${(r.lista_contratos || []).map((k) => `<button type="button" class="c360-item" data-contrato="${k.id}"><span><strong>${esc(k.numero)}</strong> · ${esc(k.objeto)}</span><small>${esc(TIPOS_CONTRATO[k.tipo])} · ${dataBR(k.inicio)} a ${k.fim ? dataBR(k.fim) : 'indeterminado'} · ${reais(k.valor_total)}${Number(k.valor_mensal) ? ` (${reais(k.valor_mensal)}/mês)` : ''}</small>${seloVig(k)}</button>`).join('') || '<p class="aviso">Nenhum contrato registrado.</p>'}</div>
-      <div style="flex:1 1 320px"><strong>Orçamentos (propostas comerciais)</strong>
-        ${(r.orcamentos || []).map((o) => `<div class="c360-item"><span><strong>${esc(o.titulo)}</strong></span><small>${esc(o.itens || '—')} · emitido em ${dataBR(o.criado_em)}${o.validade ? ` · validade ${dataBR(o.validade)}` : ''} · <b>${reais(o.total)}</b></small><span class="selo" style="background:${ST_ORC[o.status]?.[1] || '#5E5850'}">${esc(ST_ORC[o.status]?.[0] || o.status)}</span></div>`).join('') || '<p class="aviso">Nenhum orçamento emitido. Crie em Vendas → Propostas.</p>'}</div>
-    </div>
-  </fieldset>`;
+    <div class="fc-subtitulo"><h4>Contratos</h4><button type="button" class="fc-btn contorno pequeno" data-novo-contrato>+ Contrato</button></div>
+    ${(r.lista_contratos || []).length ? `<table class="fc-tab fc-recolhe fc-clicavel"><thead><tr><th>Contrato</th><th>Vigência</th><th class="num">Valor</th><th class="num">Situação</th></tr></thead><tbody>
+      ${r.lista_contratos.map((k) => `<tr data-contrato="${k.id}" tabindex="0" role="button"><td><strong>${esc(k.numero)}</strong> · ${esc(k.objeto)}<small>${esc(TIPOS_CONTRATO[k.tipo])}</small></td><td class="fc-num">${dataBR(k.inicio)} a ${k.fim ? dataBR(k.fim) : 'indeterminado'}</td><td class="num">${reais(k.valor_total)}${Number(k.valor_mensal) ? `<small>${reais(k.valor_mensal)}/mês</small>` : ''}</td><td class="num">${seloVig(k)}</td></tr>`).join('')}</tbody></table>` : '<p class="fc-vazio">Nenhum contrato registrado.</p>'}
+    <div class="fc-subtitulo"><h4>Orçamentos</h4></div>
+    ${(r.orcamentos || []).length ? `<table class="fc-tab fc-recolhe"><thead><tr><th>Proposta</th><th>Emitido</th><th class="num">Total</th><th class="num">Situação</th></tr></thead><tbody>
+      ${r.orcamentos.map((o) => `<tr><td><strong>${esc(o.titulo)}</strong><small>${esc(o.itens || '—')}</small></td><td class="fc-num">${dataBR(o.criado_em)}${o.validade ? `<small>validade ${dataBR(o.validade)}</small>` : ''}</td><td class="num">${reais(o.total)}</td><td class="num"><span class="selo" style="background:${ST_ORC[o.status]?.[1] || '#5E5850'}">${esc(ST_ORC[o.status]?.[0] || o.status)}</span></td></tr>`).join('')}</tbody></table>` : '<p class="fc-vazio">Nenhum orçamento emitido. Crie em Vendas → Propostas.</p>'}
+  </section>`;
 }
 
 async function contratos(caixa, recarregar) {
