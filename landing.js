@@ -223,7 +223,9 @@ function iniciarFormulario() {
       return;
     }
     const fd = new FormData(form);
+    const origemTxt = ORIGEM.primeira ? `\n\n— Como chegou ao site: ${ORIGEM.primeira}${ORIGEM.agora && ORIGEM.agora !== ORIGEM.primeira ? ` (nesta visita: ${ORIGEM.agora})` : ''}` : '';
     const corpo = { acao: 'enviar', ...Object.fromEntries(['nome', 'email', 'whatsapp', 'servico', 'cenario', 'servidor', 'prazo', 'descricao', 'site'].map((k) => [k, String(fd.get(k) || '').trim()])), adicionais: fd.getAll('adicionais'), aceite: true };
+    if (origemTxt) corpo.descricao = (corpo.descricao + origemTxt).slice(0, 4000);
 
     // Enquanto o banco não estiver ligado, o pedido segue pelo WhatsApp com tudo preenchido.
     if (!configurado) {
@@ -273,6 +275,25 @@ iniciarListas();
 iniciarPacotes();
 iniciarEfeitos();
 iniciarFormulario();
+
+// Origem do visitante (traqueamento sem cookies de terceiros): links com utm_*, anúncios (gclid/fbclid) ou o site de onde veio.
+// A primeira origem dos últimos 30 dias fica no aparelho e vai junto no pedido de orçamento.
+function origemDaVisita() {
+  try {
+    const u = new URLSearchParams(location.search), ref = document.referrer ? new URL(document.referrer).hostname.replace(/^www\./, '') : '';
+    let o = '';
+    if (u.get('utm_source')) o = [u.get('utm_source'), u.get('utm_medium'), u.get('utm_campaign')].filter(Boolean).join(' / ');
+    else if (u.get('gclid')) o = 'Google Ads';
+    else if (u.get('fbclid')) o = 'Anúncio ou link da Meta (Instagram/Facebook)';
+    else if (ref && !/bkservicoss\.com\.br$/.test(ref)) o = /google\./.test(ref) ? 'Google (busca)' : /instagram\.com$/.test(ref) ? 'Instagram' : /facebook\.com$/.test(ref) ? 'Facebook' : /linkedin\.com$/.test(ref) ? 'LinkedIn' : /bing\.com$/.test(ref) ? 'Bing' : /whatsapp|wa\.me/.test(ref) ? 'WhatsApp' : ref;
+    const salvo = JSON.parse(localStorage.getItem('bk_origem') || 'null');
+    const valido = salvo && Date.now() - salvo.t < 30 * 864e5;
+    if (o && !valido) localStorage.setItem('bk_origem', JSON.stringify({ o, t: Date.now() }));
+    if (o) sessionStorage.setItem('bk_origem_sessao', o);
+    return { primeira: valido ? salvo.o : o || 'Acesso direto', agora: sessionStorage.getItem('bk_origem_sessao') || o || 'Acesso direto' };
+  } catch { return { primeira: '', agora: '' }; }
+}
+const ORIGEM = origemDaVisita();
 
 // Medição de acessos (painel em Comunicação → Acessos do site): só somas por período, sem identificar ninguém.
 // Conta só no endereço oficial, fora dos aparelhos logados na Área da equipe e sem robôs.

@@ -1,6 +1,7 @@
 // Vendas: funil de oportunidades (kanban), propostas comerciais com impressão, pedidos dos sites,
 // catálogo interno de serviços e metas com comissão. Cada pessoa vê só os módulos das equipes dela.
 import { sb, esc, reais, dataBR, hojeISO, aviso, estado, MODULOS, seloModulo, membros, nomeMembro, modulosDe } from '../nucleo.js';
+import { prospeccao } from './prospeccao.js';
 import { moldar, seletorFiltro, comFiltro, filtroModulo, campoModulo, janela, val, num, checar, baixarCSV, opcoesMembros, euMesmo, primeiroDoMes, ultimoDoMes } from './comum.js';
 
 const AREA = 'vendas';
@@ -20,13 +21,13 @@ let aba = 'funil';
 let soMeus = false;
 
 export async function mostrar(alvo) {
-  const abas = { funil: 'FUNIL', propostas: 'PROPOSTAS', pedidos: 'PEDIDOS DOS SITES', catalogo: 'CATÁLOGO DE SERVIÇOS', metas: 'METAS E COMISSÕES' };
+  const abas = { funil: 'FUNIL', prospeccao: 'PROSPECÇÃO', propostas: 'PROPOSTAS', pedidos: 'PEDIDOS DOS SITES', catalogo: 'CATÁLOGO DE SERVIÇOS', metas: 'METAS E COMISSÕES' };
   const caixa = moldar(alvo, {
-    titulo: 'Vendas', destaque: '· comercial', sub: 'Do primeiro contato ao fechamento: funil, propostas, pedidos dos sites e metas.',
+    titulo: 'Vendas', destaque: '· comercial', sub: 'Da prospecção ao fechamento: empresas novas da região, funil, propostas, pedidos dos sites e metas.',
     abas, aba, aoTrocar: (a) => { aba = a; mostrar(alvo); },
   });
   await membros();
-  await ({ funil, propostas, pedidos, catalogo, metas })[aba](caixa, () => mostrar(alvo));
+  await ({ funil, prospeccao, propostas, pedidos, catalogo, metas })[aba](caixa, () => mostrar(alvo));
 }
 
 const clientesDaArea = async () => checar(await comFiltro(sb.from('clientes').select('id, nome, empresa, email, telefone, modulo'), AREA).order('nome'));

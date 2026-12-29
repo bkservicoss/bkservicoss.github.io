@@ -359,6 +359,11 @@ async function divulgacao(caixa, recarregar) {
   });
 }
 
+const LINKS = [
+  ['Bio do Instagram', 'instagram', 'bio'], ['Stories e posts do Instagram', 'instagram', 'stories'], ['Perfil no Google (site do perfil)', 'google', 'perfil'],
+  ['Status e mensagens do WhatsApp', 'whatsapp', 'mensagem'], ['LinkedIn', 'linkedin', 'perfil'], ['Assinatura de e-mail', 'email', 'assinatura'],
+  ['Prospecção (mensagens para empresas novas)', 'prospeccao', 'whatsapp'], ['Cartão de visita / QR Code', 'qrcode', 'impresso'],
+];
 // ---------------- acessos do site (como no painel do LucasCell) ----------------
 async function acessos(caixa, recarregar) {
   if (!modulosDe(AREA).includes('bk')) { caixa.innerHTML = '<div class="perg"><div class="vazio">Os acessos do site são da equipe BK.</div></div>'; return; }
@@ -389,6 +394,10 @@ async function acessos(caixa, recarregar) {
     <div class="acesso-barras" role="img" aria-label="Visitas por dia nos últimos 30 dias">${dias.map((d) => `<div title="${dm(d.dia)}: ${q(d.visitas, 'visita', 'visitas')}, ${q(d.contatos, 'contato', 'contatos')}"><i style="height:${Math.round((d.visitas / max) * 100)}%"></i><b style="height:${Math.round((d.contatos / max) * 100)}%"></b></div>`).join('')}</div>
     <div class="acesso-legenda"><span><i class="v"></i>Visitas</span><span><i class="c"></i>Toques no WhatsApp</span><span style="margin-left:auto">${dias.length ? `${dm(dias[0].dia)} a ${dm(dias[dias.length - 1].dia)}` : ''}</span></div>
   </div></section>
+  <section class="perg moldura"><div class="faixa">LINKS COM RASTREIO</div><div class="corpo">
+    <p class="aviso" style="margin:0">Use estes endereços em cada canal. Quem pedir orçamento depois de entrar por um deles chega com a origem anotada no pedido (Vendas → Pedidos dos sites), e o Google e as redes também passam a aparecer sozinhos.</p>
+    <div class="lk-lista">${LINKS.map(([n, src, med]) => { const u = `https://bkservicoss.com.br/?utm_source=${src}&utm_medium=${med}`; return `<div class="lk-item"><span><strong>${n}</strong><code>${u}</code></span><button type="button" class="btn" data-copiar-link="${u}">COPIAR</button></div>`; }).join('')}</div>
+  </div></section>
   <section class="perg moldura"><div class="faixa">COMO A CONTAGEM FUNCIONA</div><div class="corpo"><p class="aviso">
     <b>Visita:</b> cada vez que alguém abre o site (uma por sessão do navegador).<br>
     <b>Aparelhos diferentes:</b> quem volta no mesmo período conta uma vez só.<br>
@@ -396,4 +405,5 @@ async function acessos(caixa, recarregar) {
     <b>Orçamento:</b> pedidos enviados pelo formulário de orçamento.<br>
     Só somas por período: nada de nome, IP ou histórico de quem entrou. Aparelhos logados na Área da Empresa de IA e robôs não entram na conta.</p></div></section>`;
   caixa.querySelector('#atualizar').onclick = recarregar;
+  caixa.querySelectorAll('[data-copiar-link]').forEach((b) => (b.onclick = async () => { try { await navigator.clipboard.writeText(b.dataset.copiarLink); aviso('Link copiado.'); } catch { aviso('Não deu para copiar: selecione o link e copie.', true); } }));
 }
