@@ -13,6 +13,17 @@
 <body>
 <div id="raiz"><p style="padding:40px;text-align:center;font-family:Inter,sans-serif;color:#5E5850">Carregando…</p></div>
 <noscript><p style="padding:40px;color:#1A1A1A">Ative o JavaScript para usar a Área da Empresa de IA.</p></noscript>
+<script>
+  // Se o sistema não abrir (erro num arquivo ou versão antiga guardada no navegador), troca o "Carregando…" por um aviso.
+  (function () {
+    var aviso = function () {
+      var r = document.getElementById('raiz');
+      if (r && /Carregando/.test(r.textContent)) r.innerHTML = '<div style="padding:40px;text-align:center;font-family:Inter,sans-serif;color:#1A1A1A;max-width:460px;margin:auto"><p><strong>A Área não terminou de abrir.</strong></p><p style="color:#5E5850">Recarregue sem o cache: <b>Ctrl + Shift + R</b> no computador ou feche e abra a aba no celular. Se continuar, avise a equipe de sistemas.</p><button onclick="location.reload()" style="margin-top:8px;min-height:40px;padding:0 16px;border-radius:8px;border:1px solid #D8CFC2;background:#fff;font-weight:600;cursor:pointer">RECARREGAR</button></div>';
+    };
+    window.addEventListener('error', function (e) { if (e && (e.filename || '').indexOf('/equipe/') >= 0) aviso(); });
+    setTimeout(aviso, 15000);
+  })();
+</script>
 <script type="module" src="app.js"></script>
 </body>
 </html>
