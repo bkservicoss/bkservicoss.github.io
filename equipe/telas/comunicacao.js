@@ -391,7 +391,7 @@ async function acessos(caixa, recarregar) {
         <div><strong>${f(a.contatos)}</strong><span>WhatsApp ${var_(a.contatos, b.contatos)}</span></div>
         <div><strong>${f(a.orcamentos)}</strong><span>${Number(a.orcamentos) === 1 ? 'orçamento' : 'orçamentos'}</span></div>
       </div>
-      <p class="aviso">${q(a.aparelhos, 'aparelho diferente', 'aparelhos diferentes')}${Number(a.visitas) ? ` · conversão em contato ${Math.round((a.contatos / a.visitas) * 100)}%` : ''}<br>${R[p][1]}: ${q(b.visitas, 'visita', 'visitas')}, ${q(b.contatos, 'contato', 'contatos')} e ${q(b.orcamentos, 'orçamento', 'orçamentos')}</p>
+      <p class="aviso">${q(a.aparelhos, 'aparelho diferente', 'aparelhos diferentes')}${Number(a.visitas) ? ` · conversão em contato ${Math.round((a.contatos / a.visitas) * 100)}%` : ''}${Number(a.convites) ? ` · ${q(a.convites, 'convite escaneado', 'convites escaneados')}` : ''}<br>${R[p][1]}: ${q(b.visitas, 'visita', 'visitas')}, ${q(b.contatos, 'contato', 'contatos')} e ${q(b.orcamentos, 'orçamento', 'orçamentos')}</p>
     </div></section>`).join('')}</div>
   <section class="perg moldura"><div class="faixa">ÚLTIMOS 30 DIAS</div><div class="corpo">
     <div class="acesso-barras" role="img" aria-label="Visitas por dia nos últimos 30 dias">${dias.map((d) => `<div title="${dm(d.dia)}: ${q(d.visitas, 'visita', 'visitas')}, ${q(d.contatos, 'contato', 'contatos')}"><i style="height:${Math.round((d.visitas / max) * 100)}%"></i><b style="height:${Math.round((d.contatos / max) * 100)}%"></b></div>`).join('')}</div>
@@ -406,6 +406,7 @@ async function acessos(caixa, recarregar) {
     <b>Aparelhos diferentes:</b> quem volta no mesmo período conta uma vez só.<br>
     <b>WhatsApp:</b> toques nos botões de WhatsApp do site. Não dá para saber se a pessoa enviou a mensagem depois.<br>
     <b>Orçamento:</b> pedidos enviados pelo formulário de orçamento.<br>
+    <b>Convite escaneado:</b> pessoas que abriram o convite interativo pelo QR Code (bkservicoss.com.br/convite), uma por sessão.<br>
     Só somas por período: nada de nome, IP ou histórico de quem entrou. Aparelhos logados na Área da Empresa de IA e robôs não entram na conta.</p></div></section>`;
   caixa.querySelector('#atualizar').onclick = recarregar;
   caixa.querySelectorAll('[data-copiar-link]').forEach((b) => (b.onclick = async () => { try { await navigator.clipboard.writeText(b.dataset.copiarLink); aviso('Link copiado.'); } catch { aviso('Não deu para copiar: selecione o link e copie.', true); } }));

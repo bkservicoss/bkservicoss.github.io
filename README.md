@@ -69,6 +69,7 @@ HTML, CSS e JavaScript puros no GitHub Pages, com Área da Equipe (Supabase) par
 | Clientes | Seção `#clientes` (no menu como *Clientes*), depois dos eventos: cartões dos sites feitos para clientes, com a imagem de divulgação do próprio site, cidade, texto e link *Visitar o site*. Primeiro cliente: [LucasCell](https://lucascell.com.br/). Usa a grade de sistemas (`.apps`) no Construtor, com + Cartão para incluir novos clientes |
 | Voz de equipe | Todos os textos falam da BK como um time especializado e alinhado ("uma equipe alinhada do começo ao fim", "Quatro frentes, uma só equipe", "quem te atende já faz parte da equipe que vai tocar o seu projeto") |
 | Contato e rodapé | Um único encerramento na seção `#contato`: "Tem um projeto pra tirar do papel?", botão de WhatsApp e *Ver serviços*, e a ficha (WhatsApp, e-mail, Instagram, portfólio, atendimento presencial em todo o Espírito Santo e remoto em todo o Brasil). O rodapé (`footer.rodape`, logo centralizado e links) fica dentro de `#pagina`, então é editável no Construtor: trocar, mover ou apagar o logo, editar o texto e os links (grade *Links do rodapé*, com + Cartão) |
+| Convite interativo (`/convite/`) | Página fora do menu, aberta só pelo QR Code (`convite/qr-convite.png` e `.svg`): sem o código do QR mostra "Este convite abre pelo QR Code". Roda sozinha como um espetáculo em atos, sem precisar tocar em nada: leitura do QR, boas-vindas com o logo, cortinas, Audiovisual, Comunicação e jornalismo, Eventos e ao vivo, BK WebBuilder, BK Storyworks, Sistemas e IA, e o grande final com fogos e o botão de orçamento no WhatsApp. Tem pausa e *Pular para o final*, respeita `prefers-reduced-motion` e conta os convites escaneados em *Comunicação → Acessos do site* |
 
 ## Área da Equipe
 
@@ -195,6 +196,7 @@ bkservicoss.github.io/
 ├── index.html                  Site (cabeçalho, #pagina e rodapé)
 ├── landing.css                 Estilos do site
 ├── landing.js                  WhatsApp, sistemas, eventos, efeitos, serviços e pedido de orçamento
+├── convite/                    Convite interativo pelo QR Code (index.html, qr-convite.png e .svg)
 ├── pacotes-padrao.js           Serviços sob orçamento padrão (sem preços)
 ├── sanitizar.js                Limpa o HTML/CSS do Construtor
 ├── assets/

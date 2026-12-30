@@ -1,0 +1,424 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#0E0C0A">
+<title>Convite · BK Serviços & Sistemas</title>
+<link rel="icon" href="/assets/simbolo_bk.webp">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:ital,wght@0,600;0,700;1,700;1,800&family=Inter:wght@400;500;700&display=swap" rel="stylesheet">
+<!--
+  Convite interativo da BK Serviços & Sistemas: abre pelo QR Code (parâmetro ?c=), roda sozinho como um espetáculo
+  em atos e termina no pedido de orçamento. O QR Code fica em /convite/qr-convite.png e .svg.
+-->
+<style>
+:root {
+  --laranja: #E47800; --laranja-prof: #A85400; --ambar: #F0A83C; --dourado: #B09060; --grafite: #1A1A1A; --areia: #F5F1EB;
+  --noite: #0E0C0A; --ouro: linear-gradient(100deg, #F5E0A5 0%, #F0A83C 30%, #E47800 55%, #F0A83C 80%, #F5E0A5 100%);
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { height: 100%; background: var(--noite); color: var(--areia); font-family: Inter, system-ui, sans-serif; overflow: hidden; -webkit-font-smoothing: antialiased; }
+button, a { font: inherit; }
+#ceu { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 0; }
+.palco { position: fixed; inset: 0; z-index: 1; overflow: hidden;
+  background: radial-gradient(ellipse 80% 55% at 50% 110%, rgba(228,120,0,.22), transparent 70%), radial-gradient(ellipse 60% 40% at 50% -10%, rgba(240,168,60,.12), transparent 70%); }
+
+/* Cenas */
+.cena { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 24px; padding: 72px 24px 96px; text-align: center; opacity: 0; visibility: hidden; }
+.cena.ativa { opacity: 1; visibility: visible; animation: iris 1.1s cubic-bezier(.7,0,.2,1) both; }
+.cena.saindo { visibility: visible; animation: some .7s ease both; }
+@keyframes iris { from { clip-path: circle(0% at 50% 50%); filter: brightness(2); } to { clip-path: circle(150% at 50% 50%); filter: none; } }
+@keyframes some { from { opacity: 1; transform: scale(1); } to { opacity: 0; transform: scale(1.08); filter: blur(6px); } }
+.anel { position: absolute; width: min(140vw, 1100px); aspect-ratio: 1; border-radius: 50%; background: radial-gradient(circle, rgba(240,168,60,.14), transparent 60%); pointer-events: none; z-index: -1; }
+
+.chapeu { font: 700 12px/1 Inter, sans-serif; letter-spacing: .32em; text-transform: uppercase; color: var(--dourado); display: inline-flex; align-items: center; gap: 16px; }
+.chapeu::before, .chapeu::after { content: ''; width: 32px; height: 1px; background: currentColor; opacity: .7; }
+.titulo { font: italic 800 clamp(34px, 9vw, 76px)/1.02 Montserrat, sans-serif; background: var(--ouro); background-size: 200% 100%; -webkit-background-clip: text; background-clip: text; color: transparent; animation: brilho 4s linear infinite; max-width: 14ch; }
+.frase { font: 500 clamp(16px, 4.2vw, 22px)/1.45 Inter, sans-serif; color: #E9E2D6; max-width: 34ch; }
+@keyframes brilho { to { background-position: -200% 0; } }
+
+.itens { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; max-width: 640px; }
+.item { padding: 8px 16px; border-radius: 999px; border: 1px solid rgba(240,168,60,.45); background: rgba(26,26,26,.72); color: var(--areia); font: 500 14px/1.3 Inter, sans-serif; backdrop-filter: blur(6px); opacity: 0; transform: translateY(16px) scale(.9); }
+.cena.ativa .item { animation: entra .6s cubic-bezier(.2,.9,.3,1.3) both; animation-delay: calc(1.4s + var(--i) * .35s); }
+.cena.ativa .sobe { animation: entra .8s cubic-bezier(.2,.9,.3,1.2) both; animation-delay: var(--d, .3s); }
+.sobe { opacity: 0; }
+@keyframes entra { from { opacity: 0; transform: translateY(24px) scale(.9); } to { opacity: 1; transform: none; } }
+
+/* Barra de progresso (atos) */
+.trilha { position: fixed; top: 0; left: 0; right: 0; z-index: 5; display: flex; gap: 4px; padding: max(12px, env(safe-area-inset-top)) 16px 0; }
+.trilha span { flex: 1; height: 3px; border-radius: 2px; background: rgba(245,241,235,.18); overflow: hidden; }
+.trilha span i { display: block; height: 100%; width: 0; background: var(--ambar); }
+.controles { position: fixed; right: 16px; bottom: max(16px, env(safe-area-inset-bottom)); z-index: 5; display: flex; gap: 8px; }
+.controles button { min-width: 44px; height: 40px; padding: 0 16px; border-radius: 999px; border: 1px solid rgba(245,241,235,.25); background: rgba(14,12,10,.6); color: var(--areia); font: 600 13px Inter, sans-serif; cursor: pointer; backdrop-filter: blur(6px); }
+.controles button:focus-visible, .cta a:focus-visible { outline: 2px solid var(--ambar); outline-offset: 2px; }
+.marca-canto { position: fixed; left: 16px; bottom: max(16px, env(safe-area-inset-bottom)); z-index: 5; width: 56px; opacity: .85; }
+
+/* Cena 1: escaneando */
+.leitor { position: relative; width: min(64vw, 260px); aspect-ratio: 1; padding: 16px; border-radius: 24px; background: var(--areia); box-shadow: 0 0 0 8px rgba(245,241,235,.08), 0 24px 80px rgba(228,120,0,.35); }
+.leitor canvas { width: 100%; height: 100%; display: block; image-rendering: pixelated; }
+.mira { position: absolute; inset: -16px; }
+.mira i { position: absolute; width: 40px; height: 40px; border: 4px solid var(--laranja); }
+.mira i:nth-child(1) { top: 0; left: 0; border-right: 0; border-bottom: 0; border-radius: 16px 0 0 0; }
+.mira i:nth-child(2) { top: 0; right: 0; border-left: 0; border-bottom: 0; border-radius: 0 16px 0 0; }
+.mira i:nth-child(3) { bottom: 0; left: 0; border-right: 0; border-top: 0; border-radius: 0 0 0 16px; }
+.mira i:nth-child(4) { bottom: 0; right: 0; border-left: 0; border-top: 0; border-radius: 0 0 16px 0; }
+.cena.ativa .mira { animation: pulsa 1.2s ease-in-out infinite; }
+@keyframes pulsa { 50% { inset: -24px; } }
+.laser { position: absolute; left: 8px; right: 8px; height: 3px; top: 8px; border-radius: 2px; background: var(--laranja); box-shadow: 0 0 16px 4px rgba(228,120,0,.7); }
+.cena.ativa .laser { animation: varre 1.6s ease-in-out 2 alternate; }
+@keyframes varre { to { top: calc(100% - 11px); } }
+.ok { position: absolute; inset: 0; display: grid; place-items: center; border-radius: 24px; background: rgba(26,26,26,.86); opacity: 0; }
+.cena.ativa .ok { animation: aparece .5s ease 3.3s both; }
+.ok svg { width: 40%; }
+.ok path { stroke-dasharray: 60; stroke-dashoffset: 60; }
+.cena.ativa .ok path { animation: risca .6s ease 3.5s forwards; }
+@keyframes aparece { to { opacity: 1; } }
+@keyframes risca { to { stroke-dashoffset: 0; } }
+.status { font: 600 14px Inter, sans-serif; letter-spacing: .12em; text-transform: uppercase; color: var(--ambar); min-height: 1.4em; }
+
+/* Cena 2: boas-vindas */
+.logo-bk { width: min(78vw, 420px); min-width: 300px; filter: drop-shadow(0 8px 40px rgba(228,120,0,.45)); opacity: 0; }
+.cena.ativa .logo-bk { animation: logo 2.2s cubic-bezier(.2,.9,.2,1) .9s both; }
+@keyframes logo { 0% { opacity: 0; transform: scale(.6) rotateX(70deg); filter: blur(12px) brightness(3); } 60% { opacity: 1; filter: blur(0) brightness(1.6); } 100% { opacity: 1; transform: none; filter: drop-shadow(0 8px 40px rgba(228,120,0,.45)); } }
+.boas { font: italic 700 clamp(22px, 6vw, 40px)/1.15 Montserrat, sans-serif; color: var(--areia); }
+.boas span { display: inline-block; opacity: 0; }
+.boas .palavra { opacity: 1; white-space: nowrap; }
+.cena.ativa .boas span:not(.palavra) { animation: letra .5s ease both; animation-delay: calc(var(--i) * .05s); }
+@keyframes letra { from { opacity: 0; transform: translateY(12px) rotate(8deg); } to { opacity: 1; transform: none; } }
+.holofote { position: absolute; top: -20%; width: 40vw; max-width: 380px; height: 140%; background: linear-gradient(180deg, rgba(245,224,165,.28), transparent 75%); clip-path: polygon(45% 0, 55% 0, 100% 100%, 0 100%); mix-blend-mode: screen; pointer-events: none; z-index: -1; }
+.holofote.e { left: 0; transform-origin: 50% 0; }
+.holofote.d { right: 0; transform-origin: 50% 0; }
+.cena.ativa .holofote.e { animation: varrerE 3.6s ease-in-out infinite alternate; }
+.cena.ativa .holofote.d { animation: varrerD 3.6s ease-in-out infinite alternate; }
+@keyframes varrerE { from { transform: rotate(-24deg); } to { transform: rotate(18deg); } }
+@keyframes varrerD { from { transform: rotate(24deg); } to { transform: rotate(-18deg); } }
+
+/* Cena 3: cortinas */
+.cortina { position: absolute; top: 0; bottom: 0; width: 51%; z-index: 3;
+  background: repeating-linear-gradient(90deg, #3A1A00 0 18px, #6B3300 18px 34px, #8A4300 34px 44px, #4A2200 44px 60px); box-shadow: inset 0 -40px 60px rgba(0,0,0,.5); }
+.cortina::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 24px; background: repeating-linear-gradient(90deg, var(--dourado) 0 6px, #F5E0A5 6px 9px, transparent 9px 14px); opacity: .9; }
+.cortina.e { left: 0; } .cortina.d { right: 0; }
+.cena.ativa .cortina.e { animation: abreE 2.4s cubic-bezier(.7,0,.25,1) 1.2s forwards; }
+.cena.ativa .cortina.d { animation: abreD 2.4s cubic-bezier(.7,0,.25,1) 1.2s forwards; }
+@keyframes abreE { to { transform: translateX(-100%) skewX(-6deg); } }
+@keyframes abreD { to { transform: translateX(100%) skewX(6deg); } }
+.bambinela { position: absolute; top: 0; left: 0; right: 0; height: 56px; z-index: 4; background: repeating-radial-gradient(ellipse at 50% -20%, #6B3300 0 28px, #3A1A00 28px 40px); border-bottom: 4px solid var(--dourado); }
+
+/* Ilustrações dos atos */
+.ilus { width: min(80vw, 340px); height: 150px; position: relative; }
+.ilus svg { width: 100%; height: 100%; overflow: visible; }
+.rec { fill: #E5484D; }
+.cena.ativa .rec { animation: pisca 1s steps(2) infinite; }
+@keyframes pisca { 50% { opacity: 0; } }
+.filme { position: absolute; left: 0; right: 0; bottom: 24px; height: 56px; overflow: hidden; z-index: -1; opacity: .5; }
+.filme div { display: flex; gap: 8px; width: max-content; }
+.cena.ativa .filme div { animation: rola 12s linear infinite; }
+.filme span { width: 72px; height: 48px; border-radius: 4px; background: linear-gradient(135deg, rgba(240,168,60,.35), rgba(168,84,0,.2)); border: 2px solid rgba(245,241,235,.15); }
+@keyframes rola { to { transform: translateX(-50%); } }
+.onda { transform-origin: center; }
+.cena.ativa .onda { animation: onda 1.6s ease-out infinite; animation-delay: var(--d, 0s); }
+@keyframes onda { from { opacity: .9; transform: scale(.6); } to { opacity: 0; transform: scale(1.6); } }
+.letreiro { position: absolute; left: 0; right: 0; bottom: 32px; overflow: hidden; z-index: -1; border-block: 1px solid rgba(240,168,60,.3); padding: 8px 0; background: rgba(14,12,10,.5); }
+.letreiro div { display: flex; gap: 32px; width: max-content; font: 700 13px Inter, sans-serif; letter-spacing: .2em; color: var(--dourado); }
+.cena.ativa .letreiro div { animation: rola 18s linear infinite; }
+.vivo { display: inline-flex; align-items: center; gap: 8px; padding: 6px 12px; border-radius: 6px; background: #E5484D; color: #fff; font: 700 12px Inter, sans-serif; letter-spacing: .14em; }
+.vivo::before { content: ''; width: 8px; height: 8px; border-radius: 50%; background: #fff; }
+.cena.ativa .vivo::before { animation: pisca 1s steps(2) infinite; }
+.navegador { position: absolute; inset: 0; border-radius: 12px; background: #F5F1EB; overflow: hidden; box-shadow: 0 16px 48px rgba(0,0,0,.5); }
+.navegador .barra { height: 20px; background: #E6DED3; display: flex; gap: 6px; align-items: center; padding: 0 8px; }
+.navegador .barra i { width: 8px; height: 8px; border-radius: 50%; background: #C9BFAE; }
+.bloco { position: absolute; border-radius: 4px; opacity: 0; transform: translateY(-120px); }
+.cena.ativa .bloco { animation: tijolo .6s cubic-bezier(.3,1.4,.5,1) both; animation-delay: calc(.8s + var(--i) * .45s); }
+@keyframes tijolo { to { opacity: 1; transform: none; } }
+.pergaminho { position: absolute; inset: 8px 24px; border-radius: 8px; background: #EFE6D2; box-shadow: 0 16px 48px rgba(0,0,0,.5); padding: 20px 24px; display: flex; flex-direction: column; gap: 12px; }
+.pergaminho i { height: 6px; border-radius: 3px; background: #954D05; width: 0; opacity: .75; }
+.cena.ativa .pergaminho i { animation: escreve 1.1s ease forwards; animation-delay: calc(.9s + var(--i) * .9s); }
+@keyframes escreve { to { width: var(--w); } }
+.pena { position: absolute; width: 56px; right: 12%; top: 4px; transform-origin: 10% 90%; }
+.cena.ativa .pena { animation: pena 1s ease-in-out infinite alternate; }
+@keyframes pena { from { transform: translate(-60px, 26px) rotate(-6deg); } to { transform: translate(0, 60px) rotate(6deg); } }
+.orbita { position: absolute; inset: 0; display: grid; place-items: center; }
+.orbita .centro { width: 72px; height: 72px; border-radius: 20px; display: grid; place-items: center; background: var(--grafite); border: 2px solid var(--laranja); font: italic 800 18px Montserrat, sans-serif; color: var(--ambar); box-shadow: 0 0 40px rgba(228,120,0,.45); }
+.orbita .roda { position: absolute; width: 236px; height: 92px; border: 1px dashed rgba(240,168,60,.35); border-radius: 50%; }
+.orbita .sat { position: absolute; top: 50%; left: 50%; width: 96px; height: 40px; margin: -20px 0 0 -48px; }
+.orbita .sat b { display: grid; place-items: center; width: 100%; height: 100%; border-radius: 10px; background: #262626; border: 1px solid rgba(240,168,60,.55); padding: 4px 8px; box-shadow: 0 8px 24px rgba(0,0,0,.4); }
+.orbita .sat img { max-width: 100%; max-height: 100%; }
+.cena.ativa .sat { animation: orbX 4.5s ease-in-out infinite alternate; animation-delay: calc(var(--i) * -3s); }
+.cena.ativa .sat b { animation: orbY 4.5s ease-in-out infinite alternate; animation-delay: calc(var(--i) * -3s - 2.25s); }
+@keyframes orbX { from { transform: translateX(-118px); } to { transform: translateX(118px); } }
+@keyframes orbY { from { transform: translateY(-46px); } to { transform: translateY(46px); } }
+.placa { background: var(--areia); border-radius: 16px; padding: 12px 24px; box-shadow: 0 0 0 1px rgba(176,144,96,.6), 0 16px 48px rgba(0,0,0,.45); }
+.placa img { display: block; height: 48px; width: auto; max-width: 70vw; }
+
+/* Final */
+.cta { display: flex; flex-direction: column; gap: 12px; width: min(100%, 360px); }
+.cta a { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 52px; border-radius: 14px; text-decoration: none; font: 700 16px Inter, sans-serif; }
+.cta .zap { background: var(--laranja); color: var(--grafite); box-shadow: 0 12px 40px rgba(228,120,0,.45); }
+.cena.ativa .cta .zap { animation: entra .8s cubic-bezier(.2,.9,.3,1.2) 1.6s both, chama 2s ease-in-out 2.6s infinite; }
+@keyframes chama { 50% { box-shadow: 0 12px 56px rgba(240,168,60,.85); transform: scale(1.03); } }
+.cta .sec { border: 1px solid rgba(245,241,235,.3); color: var(--areia); }
+.cta button { min-height: 44px; border: 0; background: none; color: var(--dourado); font: 600 14px Inter, sans-serif; cursor: pointer; text-decoration: underline; text-underline-offset: 4px; }
+.lema { font: italic 700 clamp(20px, 5vw, 30px)/1.25 Montserrat, sans-serif; color: var(--areia); max-width: 22ch; }
+.atende { font-size: 14px; color: var(--dourado); }
+
+/* Portão (sem QR Code) */
+.portao { position: fixed; inset: 0; z-index: 9; display: none; flex-direction: column; align-items: center; justify-content: center; gap: 24px; padding: 32px 24px; text-align: center; background: radial-gradient(ellipse at 50% 30%, #241A10, var(--noite) 70%); }
+.portao.ativo { display: flex; }
+.portao h1 { font: italic 800 clamp(26px, 7vw, 44px)/1.1 Montserrat, sans-serif; color: var(--areia); max-width: 16ch; }
+.portao p { max-width: 36ch; color: #D9D1C4; line-height: 1.55; }
+.portao .qr-icone { width: 96px; height: 96px; border-radius: 20px; border: 2px dashed var(--dourado); display: grid; place-items: center; color: var(--ambar); }
+.portao a { color: var(--ambar); font-weight: 600; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; animation-delay: 0s !important; transition: none !important; }
+  .cena.ativa { animation: none; }
+  .item, .sobe, .logo-bk, .boas span, .bloco { opacity: 1 !important; transform: none !important; }
+  .pergaminho i { width: var(--w) !important; }
+  .cortina { display: none; }
+}
+</style>
+</head>
+<body>
+<canvas id="ceu" aria-hidden="true"></canvas>
+
+<div class="portao" id="portao" role="dialog" aria-labelledby="portao-t">
+  <div class="qr-icone" aria-hidden="true"><svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3zM20 14v.01M14 20h.01M17 20h4v-3"/></svg></div>
+  <h1 id="portao-t">Este convite abre pelo QR Code</h1>
+  <p>Ele foi feito para quem recebeu o nosso convite. Aponte a câmera do celular para o QR Code e o espetáculo começa sozinho.</p>
+  <p><a href="/">Conhecer o site da BK Serviços &amp; Sistemas</a></p>
+</div>
+
+<div class="trilha" id="trilha" aria-hidden="true"></div>
+<main class="palco" id="palco" aria-live="polite">
+
+  <section class="cena" data-dur="4600" aria-label="Escaneando o convite">
+    <div class="leitor"><canvas id="qr" width="29" height="29" aria-hidden="true"></canvas><div class="mira"><i></i><i></i><i></i><i></i></div><div class="laser"></div>
+      <div class="ok"><svg viewBox="0 0 24 24" fill="none" stroke="#F0A83C" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7"/></svg></div></div>
+    <p class="status" id="status">Lendo o seu convite…</p>
+  </section>
+
+  <section class="cena" data-dur="6200" aria-label="Boas-vindas">
+    <div class="holofote e"></div><div class="holofote d"></div><div class="anel"></div>
+    <p class="boas" data-letras>Seja bem-vindo ao mundo da</p>
+    <img class="logo-bk" src="/assets/logo_bk_completo.webp" alt="BK Serviços & Sistemas" width="760" height="511">
+    <p class="frase sobe" style="--d:3s">Serviços, Sistemas e Soluções Tecnológicas</p>
+  </section>
+
+  <section class="cena" data-dur="5200" aria-label="O espetáculo vai começar">
+    <div class="bambinela"></div><div class="cortina e"></div><div class="cortina d"></div>
+    <div class="holofote e"></div><div class="holofote d"></div>
+    <span class="chapeu sobe" style="--d:2.6s">Respeitável público</span>
+    <h2 class="titulo sobe" style="--d:3s">O espetáculo vai começar</h2>
+    <p class="frase sobe" style="--d:3.4s">Uma viagem por tudo o que a nossa equipe cria. Fique à vontade: o show anda sozinho.</p>
+  </section>
+
+  <section class="cena" data-dur="7600" aria-label="Ato 1: audiovisual">
+    <div class="anel"></div>
+    <div class="ilus sobe" style="--d:.5s"><svg viewBox="0 0 240 120" aria-hidden="true"><rect x="40" y="30" width="120" height="74" rx="12" fill="#262626" stroke="#F0A83C" stroke-width="2"/><circle cx="100" cy="67" r="24" fill="#1A1A1A" stroke="#E47800" stroke-width="4"/><circle cx="100" cy="67" r="10" fill="#3A3A3A"/><path d="M160 52l40-18v66l-40-18z" fill="#262626" stroke="#F0A83C" stroke-width="2"/><rect x="58" y="18" width="40" height="14" rx="4" fill="#3A3A3A"/><circle class="rec" cx="146" cy="44" r="5"/><text x="132" y="25" fill="#F5F1EB" font-size="10" font-family="Inter" font-weight="700">REC</text></svg></div>
+    <span class="chapeu sobe" style="--d:.9s">Ato 1 · Audiovisual</span>
+    <h2 class="titulo sobe" style="--d:1.1s">Padrão de TV, velocidade de rede social</h2>
+    <div class="itens">
+      <span class="item" style="--i:0">Roteiros sob medida</span><span class="item" style="--i:1">Gravação em estúdio e em campo</span><span class="item" style="--i:2">Edição, cor, áudio e motion</span>
+      <span class="item" style="--i:3">Vídeos institucionais</span><span class="item" style="--i:4">Reels, Shorts e TikTok</span><span class="item" style="--i:5">Reportagens e documentários</span>
+    </div>
+    <div class="filme" aria-hidden="true"><div></div></div>
+  </section>
+
+  <section class="cena" data-dur="7200" aria-label="Ato 2: comunicação">
+    <div class="anel"></div>
+    <div class="ilus sobe" style="--d:.5s"><svg viewBox="0 0 240 120" aria-hidden="true"><circle class="onda" cx="120" cy="56" r="40" fill="none" stroke="#F0A83C" stroke-width="2"/><circle class="onda" style="--d:.5s" cx="120" cy="56" r="40" fill="none" stroke="#E47800" stroke-width="2"/><circle class="onda" style="--d:1s" cx="120" cy="56" r="40" fill="none" stroke="#B09060" stroke-width="2"/><rect x="104" y="18" width="32" height="56" rx="16" fill="#262626" stroke="#F0A83C" stroke-width="3"/><path d="M92 58a28 28 0 0 0 56 0M120 86v20M104 108h32" fill="none" stroke="#F0A83C" stroke-width="3" stroke-linecap="round"/></svg></div>
+    <span class="chapeu sobe" style="--d:.9s">Ato 2 · Comunicação e jornalismo</span>
+    <h2 class="titulo sobe" style="--d:1.1s">Do roteiro à edição, uma só equipe</h2>
+    <div class="itens">
+      <span class="item" style="--i:0">Assessoria de imprensa</span><span class="item" style="--i:1">Conteúdo para redes sociais</span><span class="item" style="--i:2">Comunicação para entidades e associações</span>
+      <span class="item" style="--i:3">Matérias e boletins</span><span class="item" style="--i:4">Apresentação e ancoragem</span>
+    </div>
+    <div class="letreiro" aria-hidden="true"><div></div></div>
+  </section>
+
+  <section class="cena" data-dur="7200" aria-label="Ato 3: eventos e ao vivo">
+    <div class="holofote e"></div><div class="holofote d"></div><div class="anel"></div>
+    <span class="vivo sobe" style="--d:.5s">AO VIVO</span>
+    <span class="chapeu sobe" style="--d:.9s">Ato 3 · Eventos e ao vivo</span>
+    <h2 class="titulo sobe" style="--d:1.1s">O seu evento no ar</h2>
+    <div class="itens">
+      <span class="item" style="--i:0">Organização de eventos e torneios</span><span class="item" style="--i:1">Cobertura e reportagem</span><span class="item" style="--i:2">Transmissão no YouTube, Instagram e Twitch</span>
+      <span class="item" style="--i:3">Eventos geek, gamer e de ciência e tecnologia</span><span class="item" style="--i:4">Sistema próprio de gestão de eventos</span>
+    </div>
+  </section>
+
+  <section class="cena" data-dur="7600" aria-label="Ato 4: BK WebBuilder">
+    <div class="anel"></div>
+    <div class="ilus" aria-hidden="true"><div class="navegador"><div class="barra"><i></i><i></i><i></i></div>
+      <span class="bloco" style="--i:0;left:8%;top:30px;width:84%;height:26px;background:#1A1A1A"></span>
+      <span class="bloco" style="--i:1;left:8%;top:62px;width:50%;height:12px;background:#E47800"></span>
+      <span class="bloco" style="--i:2;left:8%;top:80px;width:38%;height:8px;background:#C9BFAE"></span>
+      <span class="bloco" style="--i:3;left:8%;top:96px;width:26%;height:34px;background:#F0A83C"></span>
+      <span class="bloco" style="--i:4;left:37%;top:96px;width:26%;height:34px;background:#A85400"></span>
+      <span class="bloco" style="--i:5;left:66%;top:96px;width:26%;height:34px;background:#B09060"></span>
+      <span class="bloco" style="--i:6;left:70%;top:62px;width:22%;height:26px;background:#25D366;border-radius:13px"></span></div></div>
+    <div class="placa sobe" style="--d:.6s"><img src="/assets/apps/bkwebbuilder.webp" alt="BK WebBuilder" width="720" height="182"></div>
+    <span class="chapeu sobe" style="--d:.9s">Ato 4 · Sites</span>
+    <h2 class="titulo sobe" style="--d:1.1s">O site da sua empresa, tijolo por tijolo</h2>
+    <div class="itens">
+      <span class="item" style="--i:0">Landing pages</span><span class="item" style="--i:1">Sites institucionais</span><span class="item" style="--i:2">Cardápio digital</span>
+      <span class="item" style="--i:3">Rápido no celular</span><span class="item" style="--i:4">WhatsApp em cada seção</span><span class="item" style="--i:5">Domínio e e-mail profissional</span>
+    </div>
+  </section>
+
+  <section class="cena" data-dur="7600" aria-label="Ato 5: BK Storyworks">
+    <div class="anel"></div>
+    <div class="ilus" aria-hidden="true"><div class="pergaminho"><i style="--i:0;--w:70%"></i><i style="--i:1;--w:88%"></i><i style="--i:2;--w:60%"></i><i style="--i:3;--w:80%"></i></div>
+      <svg class="pena" viewBox="0 0 64 64"><path d="M8 58C18 40 34 18 58 6c-6 18-22 36-44 48z" fill="#F5E0A5" stroke="#954D05" stroke-width="2"/><path d="M8 58l20-20" stroke="#954D05" stroke-width="2"/></svg></div>
+    <div class="placa sobe" style="--d:.6s"><img src="/assets/apps/bkstoryworks.webp" alt="BK Storyworks" width="400" height="300" style="height:64px"></div>
+    <span class="chapeu sobe" style="--d:.9s">Ato 5 · Roteiros e textos</span>
+    <h2 class="titulo sobe" style="--d:1.1s">Histórias que movem pessoas</h2>
+    <div class="itens">
+      <span class="item" style="--i:0">Roteiros para vídeos institucionais</span><span class="item" style="--i:1">Roteiros de áudio</span><span class="item" style="--i:2">Discursos e textos sob encomenda</span>
+      <span class="item" style="--i:3">Para entidades, empresas e criadores</span><span class="item" style="--i:4">Lore de RPG e Roleplay</span>
+    </div>
+  </section>
+
+  <section class="cena" data-dur="7600" aria-label="Ato 6: sistemas e inteligência artificial">
+    <div class="anel"></div>
+    <div class="ilus" aria-hidden="true" style="height:180px"><div class="orbita"><div class="roda"></div><div class="centro">IA</div>
+      <span class="sat" style="--i:0"><b><img src="/assets/apps/wfast.webp" alt=""></b></span><span class="sat" style="--i:1"><b><img src="/assets/apps/dfast.webp" alt=""></b></span><span class="sat" style="--i:2"><b><img src="/assets/apps/bkgameparty.webp" alt=""></b></span></div></div>
+    <span class="chapeu sobe" style="--d:.9s">Ato 6 · Sistemas e tecnologia</span>
+    <h2 class="titulo sobe" style="--d:1.1s">Tecnologia que trabalha por você</h2>
+    <div class="itens">
+      <span class="item" style="--i:0">Aplicativos e sistemas sob medida</span><span class="item" style="--i:1">Bots de WhatsApp e Discord</span><span class="item" style="--i:2">Automação com inteligência artificial</span>
+      <span class="item" style="--i:3">Brincadeiras ao vivo para festas</span><span class="item" style="--i:4">Treinamentos de IA para equipes</span><span class="item" style="--i:5">Aulas de produção audiovisual</span>
+    </div>
+  </section>
+
+  <section class="cena" data-dur="0" data-final aria-label="Grande final">
+    <div class="holofote e"></div><div class="holofote d"></div><div class="anel"></div>
+    <span class="chapeu sobe" style="--d:.3s">Grande final</span>
+    <h2 class="titulo sobe" style="--d:.6s">Agora o palco é seu</h2>
+    <p class="lema sobe" style="--d:1s">Conte o que você quer criar e a nossa equipe monta o seu espetáculo.</p>
+    <div class="cta">
+      <a class="zap" id="zap" href="#" target="_blank" rel="noopener"><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm5.2 14.1c-.2.6-1.3 1.2-1.8 1.2-.5.1-1 .2-3.3-.7-2.8-1.1-4.6-4-4.7-4.2-.1-.2-1.1-1.5-1.1-2.9s.7-2 1-2.3c.2-.3.5-.3.7-.3h.5c.2 0 .4 0 .6.5l.9 2.1c.1.2.1.4 0 .6l-.4.6-.4.4c-.1.1-.3.3-.1.6.2.3.8 1.3 1.7 2.1 1.2 1 2.1 1.4 2.4 1.5.3.1.5.1.6-.1l.9-1.1c.2-.3.4-.2.7-.1l2 1c.3.1.5.2.5.3.1.1.1.6-.1 1.3z"/></svg>Quero um orçamento</a>
+      <a class="sec sobe" style="--d:2s" href="/#orcamento">Conhecer o site da BK</a>
+      <button type="button" class="sobe" style="--d:2.3s" id="denovo">Assistir de novo</button>
+    </div>
+    <p class="atende sobe" style="--d:2.6s">Presencial em todo o Espírito Santo, remoto em todo o Brasil.</p>
+  </section>
+</main>
+
+<img class="marca-canto" src="/assets/simbolo_bk.webp" alt="" aria-hidden="true">
+<div class="controles"><button type="button" id="pausa" aria-label="Pausar">❚❚</button><button type="button" id="pular">Pular para o final</button></div>
+
+<script type="module">
+import { SUPABASE_URL, SUPABASE_CHAVE_PUBLICA, AREA } from '/equipe/config.js';
+
+// O convite abre pelo QR Code: o código vem no endereço (?c=) e some da barra logo depois.
+// É um portão de convite, não uma proteção: quem tiver o endereço completo do QR também abre.
+const CODIGO = 'bk-convite-2027';
+const ZAP = '5527998075772';
+const MSG = 'Olá, BK! Recebi o convite pelo QR Code e quero um orçamento.';
+const reduz = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+const params = new URLSearchParams(location.search);
+let liberado = params.get('c') === CODIGO;
+try { if (liberado) sessionStorage.setItem('bk-convite', '1'); else liberado = sessionStorage.getItem('bk-convite') === '1'; } catch { /* sem armazenamento */ }
+if (params.has('c')) history.replaceState(null, '', location.pathname);
+
+// Conteúdo repetido das faixas que rolam.
+document.querySelectorAll('.filme div').forEach((el) => { el.innerHTML = '<span></span>'.repeat(24); });
+document.querySelectorAll('.letreiro div').forEach((el) => { el.innerHTML = Array(2).fill(['PAUTA', 'REPORTAGEM', 'ASSESSORIA', 'ENTREVISTA', 'BOLETIM', 'REDES SOCIAIS', 'COBERTURA'].map((t) => `<span>${t} ✦</span>`).join('')).join(''); });
+document.querySelectorAll('[data-letras]').forEach((el) => { let i = 0; el.innerHTML = el.textContent.trim().split(/\s+/).map((w) => `<span class="palavra">${[...w].map((c) => `<span style="--i:${i++}">${c}</span>`).join('')}</span>`).join(' '); });
+document.getElementById('zap').href = `https://wa.me/${ZAP}?text=${encodeURIComponent(MSG)}`;
+
+// Medição: quantos escanearam e quantos chamaram (mesmo painel de Comunicação → Acessos do site).
+const contar = (tipo) => {
+  try {
+    if (!/^(www\.)?bkservicoss\.com\.br$/.test(location.hostname) || navigator.webdriver || /bot|crawl|spider|preview|headless/i.test(navigator.userAgent)) return;
+    fetch(`${SUPABASE_URL}/rest/v1/rpc/site_contar`, { method: 'POST', keepalive: true,
+      headers: { apikey: SUPABASE_CHAVE_PUBLICA, 'Content-Type': 'application/json', 'Content-Profile': AREA },
+      body: JSON.stringify({ p_site: 'bk', p_tipo: tipo }) }).catch(() => {});
+  } catch { /* não conta */ }
+};
+document.getElementById('zap').addEventListener('click', () => contar('contato'));
+
+// Céu de estrelas e pó dourado.
+const ceu = document.getElementById('ceu'), cx = ceu.getContext('2d');
+let estrelas = [], fogos = [];
+const tamanho = () => { ceu.width = innerWidth * devicePixelRatio; ceu.height = innerHeight * devicePixelRatio; estrelas = Array.from({ length: reduz ? 60 : 140 }, () => ({ x: Math.random() * ceu.width, y: Math.random() * ceu.height, r: Math.random() * 1.6 * devicePixelRatio + .2, v: Math.random() * .25 + .05, f: Math.random() * Math.PI * 2, ouro: Math.random() < .3 })); };
+tamanho(); addEventListener('resize', tamanho);
+const desenha = () => {
+  cx.clearRect(0, 0, ceu.width, ceu.height);
+  for (const e of estrelas) {
+    e.f += .03; if (!reduz) { e.y -= e.v * devicePixelRatio; if (e.y < -5) e.y = ceu.height + 5; }
+    cx.globalAlpha = .35 + Math.sin(e.f) * .3; cx.fillStyle = e.ouro ? '#F0A83C' : '#F5F1EB';
+    cx.beginPath(); cx.arc(e.x, e.y, e.r, 0, 7); cx.fill();
+  }
+  for (const p of fogos) { p.x += p.vx; p.y += p.vy; p.vy += .035 * devicePixelRatio; p.vida -= .012; cx.globalAlpha = Math.max(0, p.vida); cx.fillStyle = p.cor; cx.beginPath(); cx.arc(p.x, p.y, 2.2 * devicePixelRatio, 0, 7); cx.fill(); }
+  fogos = fogos.filter((p) => p.vida > 0);
+  cx.globalAlpha = 1;
+  requestAnimationFrame(desenha);
+};
+requestAnimationFrame(desenha);
+const estoura = () => {
+  if (reduz) return;
+  const x = (.2 + Math.random() * .6) * ceu.width, y = (.15 + Math.random() * .35) * ceu.height, cores = ['#E47800', '#F0A83C', '#F5E0A5', '#B09060', '#F5F1EB'];
+  for (let i = 0; i < 70; i++) { const a = Math.random() * Math.PI * 2, v = (Math.random() * 3 + 1.5) * devicePixelRatio; fogos.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, vida: 1, cor: cores[i % cores.length] }); }
+};
+
+// QR Code decorativo que aparece sendo lido na abertura.
+(() => {
+  const c = document.getElementById('qr').getContext('2d'), n = 29;
+  c.fillStyle = '#F5F1EB'; c.fillRect(0, 0, n, n); c.fillStyle = '#1A1A1A';
+  const olho = (x, y) => { c.fillRect(x, y, 7, 7); c.fillStyle = '#F5F1EB'; c.fillRect(x + 1, y + 1, 5, 5); c.fillStyle = '#1A1A1A'; c.fillRect(x + 2, y + 2, 3, 3); };
+  let s = 7; const rnd = () => ((s = (s * 9301 + 49297) % 233280) / 233280);
+  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { const canto = (x < 8 && y < 8) || (x > n - 9 && y < 8) || (x < 8 && y > n - 9); if (!canto && rnd() < .48) c.fillRect(x, y, 1, 1); }
+  olho(0, 0); olho(n - 7, 0); olho(0, n - 7); c.fillStyle = '#E47800'; c.fillRect(12, 12, 5, 5);
+})();
+
+// Linha do tempo do espetáculo.
+const cenas = [...document.querySelectorAll('.cena')];
+const trilha = document.getElementById('trilha');
+trilha.innerHTML = cenas.map(() => '<span><i></i></span>').join('');
+const barras = [...trilha.querySelectorAll('i')];
+let atual = -1, inicio = 0, decorrido = 0, pausado = false, laco = null, fogosLaco = null;
+
+const vai = (i) => {
+  if (atual >= 0) { const antiga = cenas[atual]; antiga.classList.remove('ativa'); antiga.classList.add('saindo'); setTimeout(() => antiga.classList.remove('saindo'), 700); }
+  atual = i; decorrido = 0; inicio = performance.now();
+  barras.forEach((b, k) => { b.style.width = k < i ? '100%' : '0'; });
+  const cena = cenas[i];
+  void cena.offsetWidth; cena.classList.add('ativa');
+  if (i === 0) setTimeout(() => { const s = document.getElementById('status'); if (s && atual === 0) s.textContent = 'Convite confirmado'; }, 3400);
+  clearInterval(fogosLaco);
+  if (cena.hasAttribute('data-final')) { barras[i].style.width = '100%'; estoura(); setTimeout(estoura, 500); fogosLaco = setInterval(estoura, 1800); document.getElementById('pular').hidden = true; document.getElementById('pausa').hidden = true; }
+  else { document.getElementById('pular').hidden = false; document.getElementById('pausa').hidden = false; }
+};
+const tic = () => {
+  const cena = cenas[atual], dur = Number(cena.dataset.dur);
+  if (!pausado && dur) {
+    const t = decorrido + (performance.now() - inicio);
+    barras[atual].style.width = `${Math.min(100, (t / dur) * 100)}%`;
+    if (t >= dur) { vai(atual + 1); }
+  }
+  laco = requestAnimationFrame(tic);
+};
+const comeca = () => { vai(0); try { if (!sessionStorage.getItem('bk-convite-contado')) { sessionStorage.setItem('bk-convite-contado', '1'); contar('convite'); } } catch { contar('convite'); } tic(); };
+
+document.getElementById('pausa').onclick = (e) => {
+  pausado = !pausado;
+  if (pausado) { decorrido += performance.now() - inicio; } else { inicio = performance.now(); }
+  document.getElementById('palco').style.setProperty('--estado', pausado ? 'paused' : 'running');
+  document.querySelectorAll('.cena.ativa, .cena.ativa *').forEach((el) => { el.style.animationPlayState = pausado ? 'paused' : ''; });
+  e.currentTarget.textContent = pausado ? '▶' : '❚❚';
+  e.currentTarget.setAttribute('aria-label', pausado ? 'Continuar' : 'Pausar');
+};
+document.getElementById('pular').onclick = () => { pausado = false; vai(cenas.length - 1); };
+document.getElementById('denovo').onclick = () => { document.getElementById('status').textContent = 'Lendo o seu convite…'; vai(0); };
+
+if (liberado) comeca();
+else { document.getElementById('portao').classList.add('ativo'); document.querySelector('.controles').hidden = true; trilha.hidden = true; }
+</script>
+</body>
+</html>
