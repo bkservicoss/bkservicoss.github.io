@@ -493,3 +493,14 @@ div.campo > label { display: block; }
 .fc-campo textarea { font: 400 15px/1.5 Inter, sans-serif; padding: 8px 16px; border: 1px solid var(--borda); border-radius: 8px; background: var(--cartao); color: var(--tinta); width: 100%; box-sizing: border-box; resize: vertical; }
 .fc-campo textarea:focus { border-color: var(--laranja); outline: 2px solid rgba(228,120,0,.25); outline-offset: 0; }
 @media (max-width: 760px) { .pr-obj { width: auto; } .fc-tab .pr-obj, .fc-tab .pr-obj + td { display: block; } }
+
+/* Calendário editorial: peças da Empresa de IA */
+.cal-post.cal-ia { background: #FFF6EA; }
+.cal-post.cal-ia::before { content: ''; display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: var(--laranja); margin-right: 4px; vertical-align: middle; }
+.cal-legenda { display: flex; flex-wrap: wrap; gap: 8px 16px; font-size: 12px; color: var(--tinta-suave); }
+.cal-legenda span { display: inline-flex; align-items: center; gap: 8px; }
+.cal-legenda span::before { content: ''; width: 4px; height: 16px; border-radius: 2px; background: var(--c); }
+.cal-legenda .cal-legenda-ia::before { width: 8px; height: 8px; border-radius: 50%; background: var(--laranja); }
+.c-ia { display: flex; flex-direction: column; gap: 8px; padding: 16px; border-radius: 8px; background: #FFF6EA; border-left: 4px solid var(--laranja); font-size: 14px; }
+.c-ia span { color: var(--tinta-suave); font-size: 13px; }
+.c-ia .btn { align-self: flex-start; }

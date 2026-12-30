@@ -1,6 +1,6 @@
 // Agenda da semana (Empresa de IA): tudo o que está programado, num calendário visual com cor e ícone por tipo.
 // Rotinas automáticas do Claude (horários fixos abaixo, iguais aos das tarefas agendadas) + o que vem do banco:
-// posts da pauta, follow-ups da prospecção, tarefas do CRM, contas a vencer, domínios e contratos.
+// posts do Calendário Editorial (com as peças dos andares 2 e 3), retornos da prospecção, tarefas do CRM, contas a vencer, domínios e contratos.
 import { sb, esc, reais, hojeISO } from '../nucleo.js';
 import { janela } from './comum.js';
 
@@ -18,7 +18,7 @@ const CAT = {
   prospeccao: { nome: 'Prospecção', ic: '🎯', cor: '#A85400' },
   alerta: { nome: 'Alertas', ic: '🔔', cor: '#8A5A00' },
   pauta: { nome: 'Pauta de conteúdo', ic: '🗓️', cor: '#23415E' },
-  post: { nome: 'Posts para publicar', ic: '📣', cor: '#6B4FA0' },
+  post: { nome: 'Posts e peças', ic: '📣', cor: '#6B4FA0' },
   followup: { nome: 'Follow-ups', ic: '💬', cor: '#2F6B45' },
   tarefa: { nome: 'Tarefas do CRM', ic: '✅', cor: '#4A4540' },
   receber: { nome: 'A receber', ic: '💰', cor: '#2F7A5A' },
@@ -49,22 +49,18 @@ async function carregar(ini, fim) {
     for (const r of ROTINAS) if (r.dias.includes(i)) itens.push({ dia, hora: r.hora, cat: r.cat, titulo: r.nome, desc: r.desc, link: r.link, auto: true });
   }
   const [posts, tarefas, follow, titulos, doms, contratos] = await Promise.all([
-    seguro(sb.from('ia_tarefas').select('titulo, status').like('titulo', 'Conteúdo ·%').neq('status', 'cancelada').gte('criado_em', somar(ini, -45))),
+    seguro(sb.from('posts').select('titulo, formato, canal, status, publicar_em, ia_tarefa_id').gte('publicar_em', ini + 'T00:00:00-03:00').lte('publicar_em', fim + 'T23:59:59-03:00')),
     seguro(sb.from('tarefas').select('titulo, vence_em, tipo').eq('feito', false).gte('vence_em', ini).lte('vence_em', fim)),
     seguro(sb.from('prospects').select('nome, proximo_contato').eq('status', 'abordado').gte('proximo_contato', ini).lte('proximo_contato', fim)),
     seguro(sb.from('titulos').select('tipo, descricao, valor, vencimento').eq('status', 'aberto').gte('vencimento', ini).lte('vencimento', fim)),
     seguro(sb.from('dominios').select('dominio, vencimento').eq('status', 'ativo').gte('vencimento', ini).lte('vencimento', fim)),
     seguro(sb.from('contratos').select('numero, objeto, fim').eq('status', 'vigente').gte('fim', ini).lte('fim', fim)),
   ]);
-  const ano = Number(ini.slice(0, 4));
-  for (const t of posts) {
-    const m = t.titulo.match(/^Conteúdo · (Seg|Ter|Qua|Qui|Sex|Sáb|Dom) (\d{2})\/(\d{2}) · ([^·]+?) · (.+)$/);
-    if (!m) continue;
-    let dia = `${ano}-${m[3]}-${m[2]}`;
-    if (dia < somar(ini, -180)) dia = `${ano + 1}-${m[3]}-${m[2]}`;
-    if (dia < ini || dia > fim) continue;
-    const st = t.status === 'aprovada' ? 'aprovado, pronto para publicar' : t.status === 'pronta' ? 'esperando a sua aprovação' : t.status === 'erro' ? 'precisa de ajuda' : 'sendo produzido';
-    itens.push({ dia, cat: 'post', titulo: `${m[4].trim()}: ${m[5]}`, desc: `Post de ${DIAS_LONGO[DIAS.indexOf(m[1])].toLowerCase()} · ${st}.`, link: '#/empresa', alerta: t.status === 'pronta' });
+  const ST_POST = { ideia: 'ideia', producao: 'em produção', aprovacao: 'esperando a sua aprovação', agendado: 'aprovado, pronto para publicar', publicado: 'publicado' };
+  for (const p of posts) {
+    const d = new Date(p.publicar_em);
+    const dia = iso(d), hora = `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+    itens.push({ dia, hora, cat: 'post', titulo: `${p.formato || 'Post'}: ${p.titulo}`, desc: `${p.ia_tarefa_id ? 'Peça da Empresa de IA' : 'Post do calendário'} · ${ST_POST[p.status] || p.status}.`, link: '#/comunicacao', alerta: p.status === 'aprovacao' });
   }
   for (const t of tarefas) itens.push({ dia: t.vence_em, cat: 'tarefa', titulo: t.titulo, desc: 'Tarefa do CRM para este dia.', link: '#/clientes' });
   const porDia = {};

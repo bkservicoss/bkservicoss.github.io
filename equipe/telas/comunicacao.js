@@ -1,4 +1,5 @@
-// Comunicação: calendário editorial (posts por canal e status), campanhas com período e orçamento,
+// Comunicação: calendário editorial (posts por canal e status, com as peças dos andares 2 e 3 da Empresa de IA
+// sincronizadas pela migração 021), campanhas com período e orçamento,
 // modelos de mensagem para WhatsApp e e-mail, mural de avisos da equipe e link de divulgação de cada site
 // (prévia que o WhatsApp mostra ao colar o link: título, texto e imagem, mais a mensagem do link wa.me).
 import { sb, esc, reais, dataBR, hojeISO, aviso, estado, MODULOS, seloModulo, membros, nomeMembro, modulosDe } from '../nucleo.js';
@@ -48,8 +49,9 @@ async function calendario(caixa, recarregar) {
     <div class="linha">${seletorFiltro(AREA, recarregar)}</div>
     <div class="calendario">${DIAS.map((x) => `<div class="cal-cab">${x}</div>`).join('')}${'<div class="cal-dia vazio-dia"></div>'.repeat(vazios)}
       ${Array.from({ length: total }, (_, i) => i + 1).map((n) => `<div class="cal-dia ${`${mes}-${String(n).padStart(2, '0')}` === hojeISO() ? 'hoje' : ''}" data-dia="${n}"><small>${n}</small>
-        ${doDia(n).map((p) => `<button class="cal-post" data-id="${p.id}" style="border-left-color:${ST_POST[p.status][1]}" title="${esc(p.titulo)}">${esc(CANAIS[p.canal] || p.canal)} · ${esc(p.titulo)}</button>`).join('')}</div>`).join('')}</div>
-    <p class="aviso">Clique num dia vazio para criar um post nele. A cor da borda mostra a situação.</p>
+        ${doDia(n).map((p) => `<button class="cal-post${p.ia_tarefa_id ? ' cal-ia' : ''}" data-id="${p.id}" style="border-left-color:${ST_POST[p.status][1]}" title="${esc((p.ia_tarefa_id ? 'Peça da Empresa de IA · ' : '') + ST_POST[p.status][0] + ' · ' + p.titulo)}">${esc(p.formato || CANAIS[p.canal] || p.canal)} · ${esc(p.titulo)}</button>`).join('')}</div>`).join('')}</div>
+    <div class="cal-legenda">${Object.entries(ST_POST).map(([, [n, c]]) => `<span style="--c:${c}">${n}</span>`).join('')}<span class="cal-legenda-ia">Peça dos andares 2 e 3 da Empresa de IA</span></div>
+    <p class="aviso">As peças da Empresa de IA (Conteúdo e Audiovisual) entram aqui sozinhas e mudam de situação com a tarefa: em produção, aprovação, agendado. Clique num dia vazio para criar um post nele. Tudo aparece também na Agenda da semana.</p>
   </div></section>
   <section class="perg moldura"><div class="faixa">BANCO DE IDEIAS (SEM DATA)</div><div class="corpo">
     ${semData.map((p) => `<div style="display:flex;gap:10px;align-items:center;padding:6px 0;border-bottom:1px solid var(--linha)">${seloModulo(p.modulo)}<button class="cal-post" data-id="${p.id}" style="border-left-color:${ST_POST[p.status][1]};flex:1">${esc(CANAIS[p.canal] || p.canal)} · ${esc(p.titulo)}</button></div>`).join('') || '<p class="aviso">Sem ideias guardadas. Crie um post sem data para guardar uma ideia.</p>'}
@@ -76,7 +78,8 @@ function editarPost(p, camps, recarregar) {
       <label class="campo">CAMPANHA<select name="campanha_id"><option value="">—</option>${camps.map((c) => `<option value="${c.id}" ${c.id === p?.campanha_id ? 'selected' : ''}>${esc(c.nome)} (${MODULOS[c.modulo].curto})</option>`).join('')}</select></label>
       <label class="campo">LEGENDA / ROTEIRO<textarea name="texto" rows="5" maxlength="5000">${esc(p?.texto || '')}</textarea></label>
       <label class="campo">LINK (arte, vídeo ou post publicado)<input name="link" type="url" maxlength="500" value="${esc(p?.link || '')}" placeholder="https://"></label>
-      ${novo ? '' : '<div><button type="button" class="btn perigo" data-excluir>EXCLUIR POST</button></div>'}`,
+      ${p?.ia_tarefa_id ? `<div class="c-ia"><strong>Peça da Empresa de IA</strong><span>O texto completo, as fontes e a aprovação ficam em Empresa de IA → Tarefas. A situação muda sozinha quando a peça fica pronta ou é aprovada; marque "Publicado" quando ela for ao ar.</span><a class="btn" href="#/empresa">VER NA EMPRESA DE IA</a></div>` : ''}
+      ${novo || p?.ia_tarefa_id ? '' : '<div><button type="button" class="btn perigo" data-excluir>EXCLUIR POST</button></div>'}`,
     salvar: async (fd) => {
       const q = val(fd, 'publicar_em');
       const link = val(fd, 'link');
