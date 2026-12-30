@@ -520,8 +520,6 @@ const musica = (() => {
       proximo += SEMI; passo++;
     }
   };
-  // A trilha entra no "pling" de leitura concluída do scanner.
-  const ENTRADA = 3.35;
   let fx = null, iniciou = false;
   const iniciar = () => {
     if (ctx) return;
@@ -543,28 +541,8 @@ const musica = (() => {
     mestre.gain.setValueAtTime(0, quando); if (ligado) mestre.gain.linearRampToValueAtTime(.5, quando + .2);
     proximo = quando; relogio = setInterval(agenda, 50);
   };
-  // Som de scanner de nave (ficção científica): zumbido eletrônico ondulando rápido, que sobe enquanto
-  // o laser desce pelo QR Code e desce enquanto ele volta (1,6 s cada), e fecha com um "pling" de concluído.
-  const LFO = (tipo, freq, prof, alvo, t, fim) => { const l = ctx.createOscillator(), g = ctx.createGain(); l.type = tipo; l.frequency.value = freq; g.gain.value = prof; l.connect(g); g.connect(alvo); l.start(t); l.stop(fim); };
-  const scanner = () => {
-    const t = ctx.currentTime + .05, meio = t + 1.6, fim = t + 3.2;
-    const filtro = ctx.createBiquadFilter(), onda = ctx.createGain(), env = ctx.createGain();
-    filtro.type = 'lowpass'; filtro.Q.value = 7;
-    filtro.frequency.setValueAtTime(700, t); filtro.frequency.linearRampToValueAtTime(2800, meio); filtro.frequency.linearRampToValueAtTime(700, fim);
-    onda.gain.value = .55; env.gain.setValueAtTime(0, t); env.gain.linearRampToValueAtTime(.34, t + .1); env.gain.setValueAtTime(.34, fim - .12); env.gain.linearRampToValueAtTime(0, fim + .05);
-    filtro.connect(onda); onda.connect(env); env.connect(fx);
-    for (const [tipo, mult, det, vol] of [['sawtooth', 1, 0, .5], ['square', 1.5, 6, .3], ['sine', 4, 0, .22]]) {
-      const o = ctx.createOscillator(), g = ctx.createGain(); o.type = tipo; o.detune.value = det; g.gain.value = vol;
-      o.frequency.setValueAtTime(240 * mult, t); o.frequency.linearRampToValueAtTime(480 * mult, meio); o.frequency.linearRampToValueAtTime(240 * mult, fim);
-      LFO('sine', 17, 22 * mult, o.frequency, t, fim + .1);            // vibrato rápido: o "trrrr" do scanner
-      o.connect(g); g.connect(filtro); o.start(t); o.stop(fim + .1);
-    }
-    LFO('triangle', 9, 600, filtro.frequency, t, fim + .1);            // filtro abrindo e fechando: o "uá-uá"
-    LFO('sine', 11, .4, onda.gain, t, fim + .1);                       // pulsação do volume
-    // "Pling" de leitura concluída (dois tons em sino).
-    for (const [d, f, dur] of [[3.25, 1318.5, .22], [3.37, 1975.5, .7]]) { voz('triangle', f, t + d, dur, .3, fx, 9000); voz('sine', f * 2, t + d, dur * .7, .1, fx, 12000); }
-    comecaTrilha(t + ENTRADA);
-  };
+  // O 1º quadro (leitura do QR) não tem efeito sonoro: a trilha começa junto com ele.
+  const scanner = () => comecaTrilha(ctx.currentTime + .05);
   return {
     abrir() { iniciar(); if (ctx && ctx.state === 'suspended') ctx.resume().catch(() => {}); return !!ctx; },
     get rodando() { return !!ctx && ctx.state === 'running'; },
@@ -580,7 +558,7 @@ const pintaSom = () => { botaoSom.textContent = musica.ligado ? '🔊' : '🔇';
 botaoSom.onclick = (e) => { e.stopPropagation(); musica.alternar(); pintaSom(); };
 const estreia = () => { document.querySelector('.controles').hidden = false; botaoSom.hidden = false; pintaSom(); comeca(); };
 
-// O som já vem ligado. Quando o navegador deixa, tudo começa sozinho, com o scanner e a trilha.
+// O som já vem ligado. Quando o navegador deixa, tudo começa sozinho, com a trilha.
 // iPhone e Android só tocam som depois de um toque na tela (regra deles, sem exceção para nenhum site):
 // aí o QR Code fica na tela "pronto para ler" e o toque nele é a própria leitura, já com som.
 if (liberado) {
