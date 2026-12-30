@@ -165,6 +165,9 @@ button, a { font: inherit; }
 .lema { font: italic 700 clamp(20px, 5vw, 30px)/1.25 Montserrat, sans-serif; color: var(--areia); max-width: 22ch; }
 .atende { font-size: 14px; color: var(--dourado); }
 
+.som-dica { position: fixed; top: max(28px, calc(env(safe-area-inset-top) + 20px)); left: 0; right: 0; margin: 0 auto; width: max-content; z-index: 6; display: none; align-items: center; gap: 8px; padding: 8px 16px; border-radius: 999px; border: 1px solid rgba(240,168,60,.6); background: rgba(14,12,10,.8); color: var(--areia); font: 600 13px Inter, sans-serif; cursor: pointer; backdrop-filter: blur(6px); white-space: nowrap; }
+.som-dica.ativa { display: inline-flex; animation: chama 2s ease-in-out infinite; }
+
 /* Portão (sem QR Code) */
 .portao { position: fixed; inset: 0; z-index: 9; display: none; flex-direction: column; align-items: center; justify-content: center; gap: 24px; padding: 32px 24px; text-align: center; background: radial-gradient(ellipse at 50% 30%, #241A10, var(--noite) 70%); }
 .portao.ativo { display: flex; }
@@ -310,7 +313,8 @@ button, a { font: inherit; }
 </main>
 
 <img class="marca-canto" src="/assets/simbolo_bk.webp" alt="" aria-hidden="true">
-<div class="controles"><button type="button" id="voltar" aria-label="Voltar ao quadro anterior">◀ Voltar</button><button type="button" id="pausa" aria-label="Pausar">❚❚</button><button type="button" id="pular">Pular ▶▶</button></div>
+<button type="button" class="som-dica" id="som-dica">🔊 Toque para ouvir a música</button>
+<div class="controles"><button type="button" id="som" aria-label="Desligar a música" hidden>🔊</button><button type="button" id="voltar" aria-label="Voltar ao quadro anterior">◀ Voltar</button><button type="button" id="pausa" aria-label="Pausar">❚❚</button><button type="button" id="pular">Pular ▶▶</button></div>
 
 <script type="module">
 import { SUPABASE_URL, SUPABASE_CHAVE_PUBLICA, AREA } from '/equipe/config.js';
@@ -418,15 +422,95 @@ document.getElementById('pausa').onclick = (e) => {
   if (pausado) { decorrido += performance.now() - inicio; } else { inicio = performance.now(); }
   document.getElementById('palco').style.setProperty('--estado', pausado ? 'paused' : 'running');
   document.querySelectorAll('.cena.ativa, .cena.ativa *').forEach((el) => { el.style.animationPlayState = pausado ? 'paused' : ''; });
+  if (pausado) musica.pausar(); else if (musica.ligado) musica.tocar();
   e.currentTarget.textContent = pausado ? '▶' : '❚❚';
   e.currentTarget.setAttribute('aria-label', pausado ? 'Continuar' : 'Pausar');
 };
-const retoma = () => { if (!pausado) return; pausado = false; const b = document.getElementById('pausa'); b.textContent = '❚❚'; b.setAttribute('aria-label', 'Pausar'); };
+const retoma = () => { if (!pausado) return; pausado = false; if (musica.ligado) musica.tocar(); const b = document.getElementById('pausa'); b.textContent = '❚❚'; b.setAttribute('aria-label', 'Pausar'); };
 document.getElementById('pular').onclick = () => { retoma(); vai(cenas.length - 1); };
 document.getElementById('voltar').onclick = () => { retoma(); if (atual > 1) vai(atual - 1); };
 document.getElementById('denovo').onclick = () => { document.getElementById('status').textContent = 'Lendo o seu convite…'; vai(0); };
 
-if (liberado) comeca();
+
+// ---------- Música de picadeiro (marchinha original, sintetizada no navegador; sem arquivo de áudio) ----------
+// O celular só deixa tocar som depois de um toque: a música começa no primeiro toque na tela.
+const musica = (() => {
+  const N = (n) => { const m = n.match(/^([A-G])(#?)(\d)$/); return 12 * (Number(m[3]) + 1) + 'C D EF G A B'.indexOf(m[1]) + (m[2] ? 1 : 0); };
+  const hz = (m) => 440 * 2 ** ((m - 69) / 12);
+  // Melodia em colcheias: [nota ou null, duração]. 16 compassos de 8 colcheias.
+  const MEL = [
+    ['E5',1],['D#5',1],['E5',1],['G5',1],['C6',2],['G5',2], ['A5',1],['G#5',1],['A5',1],['C6',1],['E6',2],['C6',2],
+    ['D6',1],['C#6',1],['D6',1],['B5',1],['G5',2],['F5',2], ['E5',2],['G5',2],['C5',4],
+    ['E5',1],['D#5',1],['E5',1],['G5',1],['C6',2],['G5',2], ['A5',1],['G#5',1],['A5',1],['F5',1],['D5',2],['F5',2],
+    ['G5',1],['F#5',1],['G5',1],['A5',1],['B5',1],['A5',1],['G5',1],['F5',1], ['E5',2],['D5',2],['C5',4],
+    ['G5',1],['F#5',1],['F5',1],['E5',1],['D#5',1],['E5',1],['F5',1],['F#5',1], ['G5',2],[null,2],['G4',4],
+    ['A5',1],['G#5',1],['G5',1],['F#5',1],['F5',1],['F#5',1],['G5',1],['G#5',1], ['A5',2],[null,2],['A4',4],
+    ['B5',1],['A#5',1],['A5',1],['G#5',1],['G5',1],['A5',1],['B5',1],['C6',1], ['D6',2],['B5',2],['G5',2],['F5',2],
+    ['E5',1],['G5',1],['C6',1],['E6',1],['D6',1],['B5',1],['G5',1],['B5',1], ['C6',4],[null,4],
+  ];
+  const ACORDES = ['C', 'F', 'G7', 'C', 'C', 'Dm', 'G7', 'C', 'C', 'G7', 'F', 'C', 'G', 'G7', 'C', 'C'];
+  const TRIADE = { C: ['C3', 'G3', 'C4', 'E4', 'G4'], F: ['F2', 'C3', 'F3', 'A3', 'C4'], G: ['G2', 'D3', 'G3', 'B3', 'D4'], G7: ['G2', 'D3', 'F3', 'B3', 'D4'], Dm: ['D3', 'A3', 'D4', 'F4', 'A4'] };
+  const notas = []; let t = 0;
+  for (const [n, d] of MEL) { if (n) notas.push({ t, d, m: N(n) }); t += d; }
+  const PASSOS = 128, BPM = 152, COL = 60 / BPM / 2;
+  let ctx = null, mestre = null, ruido = null, passo = 0, proximo = 0, relogio = null, ligado = true;
+  try { ligado = sessionStorage.getItem('bk-convite-som') !== 'nao'; } catch { /* padrão: ligado */ }
+  const tom = (tipo, freq, quando, dur, vol, alvo, filtro) => {
+    const o = ctx.createOscillator(), g = ctx.createGain();
+    o.type = tipo; o.frequency.value = freq;
+    g.gain.setValueAtTime(0, quando); g.gain.linearRampToValueAtTime(vol, quando + .012); g.gain.exponentialRampToValueAtTime(.0008, quando + dur);
+    let saida = g;
+    if (filtro) { const f = ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = filtro; g.connect(f); saida = f; }
+    o.connect(g); saida.connect(alvo); o.start(quando); o.stop(quando + dur + .05);
+    return o;
+  };
+  const batida = (quando, vol, corte, dur) => {
+    const s = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain();
+    s.buffer = ruido; f.type = 'highpass'; f.frequency.value = corte;
+    g.gain.setValueAtTime(vol, quando); g.gain.exponentialRampToValueAtTime(.0008, quando + dur);
+    s.connect(f); f.connect(g); g.connect(mestre); s.start(quando); s.stop(quando + dur + .02);
+  };
+  const agenda = () => {
+    while (proximo < ctx.currentTime + .25) {
+      const q = proximo, p = passo % PASSOS, compasso = Math.floor(p / 8), tempo = p % 8, ac = TRIADE[ACORDES[compasso]];
+      for (const n of notas) if (n.t === p) {
+        const dur = n.d * COL * .92;
+        const o = tom('square', hz(n.m), q, dur, .09, mestre, 2600);
+        const v = ctx.createOscillator(), vg = ctx.createGain(); v.frequency.value = 6; vg.gain.value = hz(n.m) * .006; v.connect(vg); vg.connect(o.frequency); v.start(q); v.stop(q + dur + .05);
+        tom('sawtooth', hz(n.m + 12) * 1.003, q, dur, .025, mestre, 3200);
+      }
+      if (tempo === 0 || tempo === 4) { tom('triangle', hz(N(tempo === 0 ? ac[0] : ac[1])), q, COL * 1.7, .32, mestre); batida(q, .25, 60, .12); }
+      if (tempo === 2 || tempo === 6) { for (const n of ac.slice(2)) tom('triangle', hz(N(n)), q, COL * .9, .07, mestre); batida(q, .16, 1800, .09); }
+      if (tempo % 2 === 1) batida(q, .04, 7000, .03);
+      proximo += COL; passo++;
+    }
+  };
+  const iniciar = () => {
+    if (ctx) return;
+    const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
+    ctx = new AC(); mestre = ctx.createGain(); mestre.gain.value = ligado ? .5 : 0;
+    const comp = ctx.createDynamicsCompressor(); mestre.connect(comp); comp.connect(ctx.destination);
+    ruido = ctx.createBuffer(1, ctx.sampleRate * .5, ctx.sampleRate); const d = ruido.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    proximo = ctx.currentTime + .1; relogio = setInterval(agenda, 50);
+  };
+  return {
+    tocar() { iniciar(); if (ctx && ctx.state === 'suspended') ctx.resume(); return !!ctx; },
+    pausar() { if (ctx && ctx.state === 'running') ctx.suspend(); },
+    alternar() { ligado = !ligado; try { sessionStorage.setItem('bk-convite-som', ligado ? 'sim' : 'nao'); } catch { /* ok */ } if (mestre) mestre.gain.setTargetAtTime(ligado ? .5 : 0, ctx.currentTime, .08); if (ligado) this.tocar(); return ligado; },
+    get ligado() { return ligado; },
+  };
+})();
+const botaoSom = document.getElementById('som'), dicaSom = document.getElementById('som-dica');
+const pintaSom = () => { botaoSom.textContent = musica.ligado ? '🔊' : '🔇'; botaoSom.setAttribute('aria-label', musica.ligado ? 'Desligar a música' : 'Ligar a música'); };
+const primeiroToque = () => { if (musica.ligado && !pausado) musica.tocar(); dicaSom.classList.remove('ativa'); removeEventListener('pointerdown', primeiroToque); removeEventListener('keydown', primeiroToque); };
+botaoSom.onclick = (e) => { e.stopPropagation(); musica.alternar(); pintaSom(); dicaSom.classList.remove('ativa'); };
+dicaSom.onclick = () => { if (!musica.ligado) musica.alternar(); pintaSom(); };
+
+if (liberado) {
+  comeca(); botaoSom.hidden = false; pintaSom();
+  if (musica.ligado) dicaSom.classList.add('ativa');
+  addEventListener('pointerdown', primeiroToque); addEventListener('keydown', primeiroToque);
+}
 else { document.getElementById('portao').classList.add('ativo'); document.querySelector('.controles').hidden = true; trilha.hidden = true; }
 </script>
 </body>
