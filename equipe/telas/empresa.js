@@ -25,7 +25,7 @@ const quando = (d) => (d ? new Date(d).toLocaleString('pt-BR', { day: '2-digit',
 const func = (id) => funcs.find((f) => f.id === id) || { nome: id, cargo: '', cor: '#5E5850' };
 
 /** Markdown simples e seguro: tudo é escapado antes; links só http(s). */
-function md(texto) {
+export function md(texto) {
   const linhas = esc(texto || '').split('\n');
   let html = '', lista = null;
   const fecha = () => { if (lista) { html += `</${lista}>`; lista = null; } };

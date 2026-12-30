@@ -504,3 +504,25 @@ div.campo > label { display: block; }
 .c-ia { display: flex; flex-direction: column; gap: 8px; padding: 16px; border-radius: 8px; background: #FFF6EA; border-left: 4px solid var(--laranja); font-size: 14px; }
 .c-ia span { color: var(--tinta-suave); font-size: 13px; }
 .c-ia .btn { align-self: flex-start; }
+
+/* Concorrência: ranking do raio-X */
+.cx-rank { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 16px; }
+.cx-rank li { display: flex; flex-direction: column; gap: 8px; padding-bottom: 16px; border-bottom: 1px solid var(--linha); }
+.cx-rank li:last-child { border-bottom: 0; padding-bottom: 0; }
+.cx-rank-topo { display: flex; align-items: center; gap: 16px; }
+.cx-rank-topo strong { flex: 1; font-size: 15px; }
+.cx-pos { width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; background: var(--grafite); color: #fff; font: italic 800 15px Montserrat, sans-serif; flex: none; }
+.cx-nota { font: italic 800 20px Montserrat, sans-serif; color: var(--laranja-prof); }
+.cx-barra { height: 8px; border-radius: 4px; background: var(--cartao-3); overflow: hidden; }
+.cx-barra span { display: block; height: 100%; background: var(--laranja); border-radius: 4px; }
+.cx-metodo h3, .cx-metodo h4 { text-transform: none; letter-spacing: 0; font: 700 16px Inter, sans-serif; color: var(--grafite); margin: 8px 0 0; }
+.cx-metodo p, .cx-metodo li { font-size: 14px; line-height: 1.6; margin: 0; }
+.cx-metodo ul, .cx-metodo ol { margin: 0; padding-left: 24px; display: flex; flex-direction: column; gap: 4px; }
+.cx-lista { display: flex; flex-direction: column; }
+.cx-item { display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; padding: 16px 8px; border: 0; border-bottom: 1px solid var(--linha); background: none; text-align: left; font: inherit; color: inherit; cursor: pointer; border-radius: 0; }
+.cx-item:last-child { border-bottom: 0; }
+.cx-item:hover { background: var(--cartao-2); }
+.cx-item:focus-visible { outline: 2px solid rgba(228,120,0,.5); outline-offset: -2px; }
+.cx-item-nome { display: flex; flex-direction: column; gap: 4px; min-width: 0; flex: 1 1 240px; }
+.cx-item-nome small { font-size: 13px; color: var(--tinta-suave); }
+.cx-item-selos { display: flex; flex-wrap: wrap; gap: 8px; }

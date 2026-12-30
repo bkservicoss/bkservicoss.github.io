@@ -11,8 +11,9 @@ import * as administrativo from './telas/administrativo.js';
 import * as designer from './telas/designer.js';
 import * as wfast from './telas/wfast.js';
 import * as empresa from './telas/empresa.js';
+import * as concorrencia from './telas/concorrencia.js';
 
-const TELAS = { inicio, empresa, vendas, clientes, financeiro, comunicacao, modulos, wfast, administrativo, designer };
+const TELAS = { inicio, empresa, vendas, clientes, financeiro, comunicacao, concorrencia, modulos, wfast, administrativo, designer };
 const raiz = document.getElementById('raiz');
 
 function moldura(rota) {
