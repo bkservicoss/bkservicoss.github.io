@@ -452,8 +452,7 @@ const musica = (() => {
   const TRIADE = { C: ['C3', 'G3', 'C4', 'E4', 'G4'], F: ['F2', 'C3', 'F3', 'A3', 'C4'], G: ['G2', 'D3', 'G3', 'B3', 'D4'], G7: ['G2', 'D3', 'F3', 'B3', 'D4'], Dm: ['D3', 'A3', 'D4', 'F4', 'A4'] };
   const notas = []; let t = 0;
   for (const [n, d] of MEL) { if (n) notas.push({ t, d, m: N(n) }); t += d; }
-  // Remix techno: 128 BPM, em semicolcheias. Introdução de 4 compassos e depois um ciclo de 24:
-  // 16 com a melodia de picadeiro, 4 de quebra (sem bumbo, arpejo e subida) e 4 de groove com arpejo.
+  // Remix techno: 128 BPM, em semicolcheias, em loop infinito (ver CICLO abaixo).
   const BPM = 128, SEMI = 60 / BPM / 4;
   let ctx = null, mestre = null, musical = null, eco = null, ruido = null, passo = 0, proximo = 0, relogio = null, ligado = true;
   try { ligado = sessionStorage.getItem('bk-convite-som') !== 'nao'; } catch { /* padrão: ligado */ }
@@ -479,21 +478,27 @@ const musica = (() => {
     musical.gain.cancelScheduledValues(q); musical.gain.setValueAtTime(.35, q); musical.gain.linearRampToValueAtTime(1, q + .22);
   };
   const palma = (q) => { for (const d of [0, .011, .023]) ruidoEm(q + d, .32, 'bandpass', 1400, .09); ruidoEm(q + .03, .18, 'bandpass', 1100, .18); };
+  // Loop infinito de 24 compassos: 16 de tema, 4 de quebra e 4 de groove. O último compasso termina numa virada
+  // de palmas que cai no prato do primeiro tempo do tema, então o fim emenda no começo sem costura.
+  const CICLO = 24 * 16;
+  const prato = (q) => { ruidoEm(q, .16, 'highpass', 4500, 1.4, musical); ruidoEm(q, .1, 'bandpass', 7000, .6, musical); };
   const agenda = () => {
     while (proximo < ctx.currentTime + .2) {
-      const q = proximo, intro = passo < 64;
-      const pc = intro ? 0 : (passo - 64) % (24 * 16), compasso = Math.floor(pc / 16), s16 = pc % 16;
-      const secao = intro ? 'intro' : compasso < 16 ? 'tema' : compasso < 20 ? 'quebra' : 'groove';
-      const ac = TRIADE[ACORDES[intro ? 0 : compasso % 16]];
-      const bateria = secao !== 'quebra' && !(intro && passo < 32);
-      if (bateria && s16 % 4 === 0) bumbo(q);
+      const q = proximo, pc = passo % CICLO, compasso = Math.floor(pc / 16), s16 = pc % 16;
+      const secao = compasso < 16 ? 'tema' : compasso < 20 ? 'quebra' : 'groove';
+      const ac = TRIADE[ACORDES[compasso % 16]];
+      if (pc === 0 || pc === 20 * 16) prato(q);
+      if (secao !== 'quebra' && s16 % 4 === 0) bumbo(q);
+      // Chimbal nunca para, nem na quebra: a música não "acaba" em nenhum ponto do ciclo.
+      if (s16 % 4 === 2) ruidoEm(q, .16, 'highpass', 8000, .12, musical);
+      else ruidoEm(q, .035, 'highpass', 9500, .03, musical);
       if (secao !== 'quebra') {
-        if (s16 % 4 === 2) ruidoEm(q, .16, 'highpass', 8000, .12, musical);
-        else if (!intro) ruidoEm(q, .035, 'highpass', 9500, .03, musical);
-        if (!intro && (s16 === 4 || s16 === 12)) palma(q);
+        if (s16 === 4 || s16 === 12) palma(q);
         // Baixo rolando: três semicolcheias depois de cada tempo.
-        if (s16 % 4 !== 0) { const corte = intro ? 180 + passo * 5 : 520; voz('sawtooth', hz(N(ac[0]) - 12), q, SEMI * .9, .15, musical, corte, 6); }
+        if (s16 % 4 !== 0) voz('sawtooth', hz(N(ac[0]) - 12), q, SEMI * .9, .15, musical, 520, 6);
       }
+      // Virada no fim do ciclo: palmas em semicolcheia, crescendo, até o prato do recomeço.
+      if (compasso === 23 && s16 >= 8) { for (const d of [0, .011]) ruidoEm(q + d, .1 + (s16 - 8) * .035, 'bandpass', 1300 + (s16 - 8) * 120, .08, musical); }
       if (secao === 'tema') {
         for (const n of notas) if (n.t * 2 === compasso * 16 + s16) {
           const dur = n.d * 2 * SEMI * .9;
@@ -513,7 +518,7 @@ const musica = (() => {
   const iniciar = () => {
     if (ctx) return;
     const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
-    ctx = new AC(); mestre = ctx.createGain(); mestre.gain.value = ligado ? .5 : 0;
+    ctx = new AC(); mestre = ctx.createGain(); mestre.gain.setValueAtTime(0, ctx.currentTime); if (ligado) mestre.gain.linearRampToValueAtTime(.5, ctx.currentTime + 2.5);
     const comp = ctx.createDynamicsCompressor(); mestre.connect(comp); comp.connect(ctx.destination);
     musical = ctx.createGain(); musical.connect(mestre);
     eco = ctx.createGain(); eco.connect(musical);
