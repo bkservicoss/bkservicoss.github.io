@@ -59,7 +59,7 @@ button, a { font: inherit; }
 
 /* Cena 1: escaneando */
 .leitor { position: relative; width: min(64vw, 260px); aspect-ratio: 1; padding: 16px; border-radius: 24px; background: var(--areia); box-shadow: 0 0 0 8px rgba(245,241,235,.08), 0 24px 80px rgba(228,120,0,.35); }
-.leitor canvas { width: 100%; height: 100%; display: block; image-rendering: pixelated; }
+.leitor .qr-real { width: 100%; height: 100%; display: block; object-fit: contain; border-radius: 8px; }
 .mira { position: absolute; inset: -16px; }
 .mira i { position: absolute; width: 40px; height: 40px; border: 4px solid var(--laranja); }
 .mira i:nth-child(1) { top: 0; left: 0; border-right: 0; border-bottom: 0; border-radius: 16px 0 0 0; }
@@ -81,11 +81,12 @@ button, a { font: inherit; }
 .status { font: 600 14px Inter, sans-serif; letter-spacing: .12em; text-transform: uppercase; color: var(--ambar); min-height: 1.4em; }
 
 /* Cena 2: boas-vindas */
-.logo-bk { width: min(78vw, 420px); min-width: 300px; filter: drop-shadow(0 8px 40px rgba(228,120,0,.45)); opacity: 0; }
+.logo-bk { width: min(78vw, 420px); height: auto; aspect-ratio: 760 / 511; object-fit: contain; filter: drop-shadow(0 8px 40px rgba(228,120,0,.45)); opacity: 0; }
 .cena.ativa .logo-bk { animation: logo 2.2s cubic-bezier(.2,.9,.2,1) .9s both; }
 @keyframes logo { 0% { opacity: 0; transform: scale(.6) rotateX(70deg); filter: blur(12px) brightness(3); } 60% { opacity: 1; filter: blur(0) brightness(1.6); } 100% { opacity: 1; transform: none; filter: drop-shadow(0 8px 40px rgba(228,120,0,.45)); } }
 .boas { font: italic 700 clamp(22px, 6vw, 40px)/1.15 Montserrat, sans-serif; color: var(--areia); }
 .boas span { display: inline-block; opacity: 0; }
+.boas { text-wrap: balance; }
 .boas .palavra { opacity: 1; white-space: nowrap; }
 .cena.ativa .boas span:not(.palavra) { animation: letra .5s ease both; animation-delay: calc(var(--i) * .05s); }
 @keyframes letra { from { opacity: 0; transform: translateY(12px) rotate(8deg); } to { opacity: 1; transform: none; } }
@@ -203,7 +204,7 @@ button, a { font: inherit; }
 <main class="palco" id="palco" aria-live="polite">
 
   <section class="cena" data-dur="4600" aria-label="Escaneando o convite">
-    <div class="leitor"><canvas id="qr" width="29" height="29" aria-hidden="true"></canvas><div class="mira"><i></i><i></i><i></i><i></i></div><div class="laser"></div>
+    <div class="leitor"><img class="qr-real" src="/convite/qr-convite.png" alt="" aria-hidden="true" width="1692" height="1692"><div class="mira"><i></i><i></i><i></i><i></i></div><div class="laser"></div>
       <div class="ok"><svg viewBox="0 0 24 24" fill="none" stroke="#F0A83C" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7"/></svg></div></div>
     <p class="status" id="status">Lendo o seu convite…</p>
   </section>
@@ -376,16 +377,6 @@ const estoura = () => {
   const x = (.2 + Math.random() * .6) * ceu.width, y = (.15 + Math.random() * .35) * ceu.height, cores = ['#E47800', '#F0A83C', '#F5E0A5', '#B09060', '#F5F1EB'];
   for (let i = 0; i < 70; i++) { const a = Math.random() * Math.PI * 2, v = (Math.random() * 3 + 1.5) * devicePixelRatio; fogos.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, vida: 1, cor: cores[i % cores.length] }); }
 };
-
-// QR Code decorativo que aparece sendo lido na abertura.
-(() => {
-  const c = document.getElementById('qr').getContext('2d'), n = 29;
-  c.fillStyle = '#F5F1EB'; c.fillRect(0, 0, n, n); c.fillStyle = '#1A1A1A';
-  const olho = (x, y) => { c.fillRect(x, y, 7, 7); c.fillStyle = '#F5F1EB'; c.fillRect(x + 1, y + 1, 5, 5); c.fillStyle = '#1A1A1A'; c.fillRect(x + 2, y + 2, 3, 3); };
-  let s = 7; const rnd = () => ((s = (s * 9301 + 49297) % 233280) / 233280);
-  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { const canto = (x < 8 && y < 8) || (x > n - 9 && y < 8) || (x < 8 && y > n - 9); if (!canto && rnd() < .48) c.fillRect(x, y, 1, 1); }
-  olho(0, 0); olho(n - 7, 0); olho(0, n - 7); c.fillStyle = '#E47800'; c.fillRect(12, 12, 5, 5);
-})();
 
 // Linha do tempo do espetáculo.
 const cenas = [...document.querySelectorAll('.cena')];
