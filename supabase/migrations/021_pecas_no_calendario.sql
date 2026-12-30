@@ -17,6 +17,8 @@ begin
   if v_andar is null or v_andar not in (2, 3) then return; end if;
   -- Planejamento da semana não é peça.
   if t.titulo ilike '%Visão da semana%' then return; end if;
+  -- Análises (raio-X da concorrência) não são peças para publicar.
+  if v_func = 'concorrencia' then return; end if;
   if t.status = 'cancelada' then
     delete from equipe.posts where ia_tarefa_id = t.id and status <> 'publicado';
     return;

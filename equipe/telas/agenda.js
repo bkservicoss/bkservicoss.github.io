@@ -9,6 +9,7 @@ const ROTINAS = [
   { cat: 'resumo', nome: 'Resumo da manhã', dias: [0, 1, 2, 3, 4, 5], hora: '06:39', desc: 'Chega no seu celular: fila da IA, pedidos do site, prospecção, financeiro e pós-venda.' },
   { cat: 'prospeccao', nome: 'Prospecção da semana', dias: [0, 3], hora: '07:34', desc: 'Gustavo Ramos busca até 15 empresas novas e grava em Vendas → Prospecção.', link: '#/vendas' },
   { cat: 'alerta', nome: 'Alertas de domínios e contratos', dias: [0, 1, 2, 3, 4, 5, 6], hora: '08:41', desc: 'Avisa no celular quando um domínio ou contrato está perto de vencer.' },
+  { cat: 'pauta', nome: 'Raio-X da concorrência do mês', diaMes: 2, hora: '10:17', desc: 'Bruno Azevedo estuda concorrentes e referências (só dados públicos) e devolve o ranking das estratégias e os ajustes da pauta.', link: '#/empresa' },
   { cat: 'pauta', nome: 'Pauta de conteúdo da semana seguinte', dias: [3], hora: '14:36', desc: 'Davi Lima monta a pauta e coloca os posts da próxima semana na fila.', link: '#/empresa' },
 ];
 const FILA = { dias: [0, 1, 2, 3, 4, 5], ini: 8, fim: 20, desc: 'De hora em hora, das 8h às 19h, os FuncionArIos trabalham as tarefas da fila. O que fica pronto espera a sua aprovação em Empresa de IA → Tarefas.' };
@@ -46,7 +47,7 @@ async function carregar(ini, fim) {
   // Rotinas
   for (let i = 0; i < 7; i++) {
     const dia = somar(ini, i);
-    for (const r of ROTINAS) if (r.dias.includes(i)) itens.push({ dia, hora: r.hora, cat: r.cat, titulo: r.nome, desc: r.desc, link: r.link, auto: true });
+    for (const r of ROTINAS) if (r.diaMes ? Number(dia.slice(8, 10)) === r.diaMes : r.dias.includes(i)) itens.push({ dia, hora: r.hora, cat: r.cat, titulo: r.nome, desc: r.desc, link: r.link, auto: true });
   }
   const [posts, tarefas, follow, titulos, doms, contratos] = await Promise.all([
     seguro(sb.from('posts').select('titulo, formato, canal, status, publicar_em, ia_tarefa_id').gte('publicar_em', ini + 'T00:00:00-03:00').lte('publicar_em', fim + 'T23:59:59-03:00')),
