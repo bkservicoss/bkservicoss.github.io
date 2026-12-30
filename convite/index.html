@@ -432,7 +432,7 @@ document.getElementById('voltar').onclick = () => { retoma(); if (atual > 1) vai
 document.getElementById('denovo').onclick = () => { document.getElementById('status').textContent = 'Lendo o seu convite…'; vai(0); };
 
 
-// ---------- Música de picadeiro (marchinha original, sintetizada no navegador; sem arquivo de áudio) ----------
+// ---------- Música: remix techno da marchinha de picadeiro (composição original, sintetizada no navegador; sem arquivo de áudio) ----------
 // O celular só deixa tocar som depois de um toque: a música começa no primeiro toque na tela.
 const musica = (() => {
   const N = (n) => { const m = n.match(/^([A-G])(#?)(\d)$/); return 12 * (Number(m[3]) + 1) + 'C D EF G A B'.indexOf(m[1]) + (m[2] ? 1 : 0); };
@@ -452,37 +452,62 @@ const musica = (() => {
   const TRIADE = { C: ['C3', 'G3', 'C4', 'E4', 'G4'], F: ['F2', 'C3', 'F3', 'A3', 'C4'], G: ['G2', 'D3', 'G3', 'B3', 'D4'], G7: ['G2', 'D3', 'F3', 'B3', 'D4'], Dm: ['D3', 'A3', 'D4', 'F4', 'A4'] };
   const notas = []; let t = 0;
   for (const [n, d] of MEL) { if (n) notas.push({ t, d, m: N(n) }); t += d; }
-  const PASSOS = 128, BPM = 152, COL = 60 / BPM / 2;
-  let ctx = null, mestre = null, ruido = null, passo = 0, proximo = 0, relogio = null, ligado = true;
+  // Remix techno: 128 BPM, em semicolcheias. Introdução de 4 compassos e depois um ciclo de 24:
+  // 16 com a melodia de picadeiro, 4 de quebra (sem bumbo, arpejo e subida) e 4 de groove com arpejo.
+  const BPM = 128, SEMI = 60 / BPM / 4;
+  let ctx = null, mestre = null, musical = null, eco = null, ruido = null, passo = 0, proximo = 0, relogio = null, ligado = true;
   try { ligado = sessionStorage.getItem('bk-convite-som') !== 'nao'; } catch { /* padrão: ligado */ }
-  const tom = (tipo, freq, quando, dur, vol, alvo, filtro) => {
-    const o = ctx.createOscillator(), g = ctx.createGain();
-    o.type = tipo; o.frequency.value = freq;
-    g.gain.setValueAtTime(0, quando); g.gain.linearRampToValueAtTime(vol, quando + .012); g.gain.exponentialRampToValueAtTime(.0008, quando + dur);
-    let saida = g;
-    if (filtro) { const f = ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = filtro; g.connect(f); saida = f; }
-    o.connect(g); saida.connect(alvo); o.start(quando); o.stop(quando + dur + .05);
-    return o;
+  const voz = (tipo, freq, quando, dur, vol, alvo, corte, q = 1, det = 0) => {
+    const o = ctx.createOscillator(), g = ctx.createGain(), f = ctx.createBiquadFilter();
+    o.type = tipo; o.frequency.value = freq; o.detune.value = det; f.type = 'lowpass'; f.frequency.value = corte; f.Q.value = q;
+    g.gain.setValueAtTime(0, quando); g.gain.linearRampToValueAtTime(vol, quando + .006); g.gain.exponentialRampToValueAtTime(.0006, quando + dur);
+    o.connect(f); f.connect(g); g.connect(alvo); o.start(quando); o.stop(quando + dur + .05);
+    return { o, f };
   };
-  const batida = (quando, vol, corte, dur) => {
+  const ruidoEm = (quando, vol, tipo, freq, dur, alvo = mestre) => {
     const s = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain();
-    s.buffer = ruido; f.type = 'highpass'; f.frequency.value = corte;
-    g.gain.setValueAtTime(vol, quando); g.gain.exponentialRampToValueAtTime(.0008, quando + dur);
-    s.connect(f); f.connect(g); g.connect(mestre); s.start(quando); s.stop(quando + dur + .02);
+    s.buffer = ruido; f.type = tipo; f.frequency.value = freq;
+    g.gain.setValueAtTime(vol, quando); g.gain.exponentialRampToValueAtTime(.0006, quando + dur);
+    s.connect(f); f.connect(g); g.connect(alvo); s.start(quando, Math.random() * .3); s.stop(quando + dur + .02);
   };
+  const bumbo = (q) => {
+    const o = ctx.createOscillator(), g = ctx.createGain();
+    o.frequency.setValueAtTime(150, q); o.frequency.exponentialRampToValueAtTime(42, q + .12);
+    g.gain.setValueAtTime(.8, q); g.gain.exponentialRampToValueAtTime(.001, q + .38);
+    o.connect(g); g.connect(mestre); o.start(q); o.stop(q + .4);
+    // "Respiração" (sidechain): o resto da música abaixa a cada bumbo.
+    musical.gain.cancelScheduledValues(q); musical.gain.setValueAtTime(.35, q); musical.gain.linearRampToValueAtTime(1, q + .22);
+  };
+  const palma = (q) => { for (const d of [0, .011, .023]) ruidoEm(q + d, .32, 'bandpass', 1400, .09); ruidoEm(q + .03, .18, 'bandpass', 1100, .18); };
   const agenda = () => {
-    while (proximo < ctx.currentTime + .25) {
-      const q = proximo, p = passo % PASSOS, compasso = Math.floor(p / 8), tempo = p % 8, ac = TRIADE[ACORDES[compasso]];
-      for (const n of notas) if (n.t === p) {
-        const dur = n.d * COL * .92;
-        const o = tom('square', hz(n.m), q, dur, .09, mestre, 2600);
-        const v = ctx.createOscillator(), vg = ctx.createGain(); v.frequency.value = 6; vg.gain.value = hz(n.m) * .006; v.connect(vg); vg.connect(o.frequency); v.start(q); v.stop(q + dur + .05);
-        tom('sawtooth', hz(n.m + 12) * 1.003, q, dur, .025, mestre, 3200);
+    while (proximo < ctx.currentTime + .2) {
+      const q = proximo, intro = passo < 64;
+      const pc = intro ? 0 : (passo - 64) % (24 * 16), compasso = Math.floor(pc / 16), s16 = pc % 16;
+      const secao = intro ? 'intro' : compasso < 16 ? 'tema' : compasso < 20 ? 'quebra' : 'groove';
+      const ac = TRIADE[ACORDES[intro ? 0 : compasso % 16]];
+      const bateria = secao !== 'quebra' && !(intro && passo < 32);
+      if (bateria && s16 % 4 === 0) bumbo(q);
+      if (secao !== 'quebra') {
+        if (s16 % 4 === 2) ruidoEm(q, .16, 'highpass', 8000, .12, musical);
+        else if (!intro) ruidoEm(q, .035, 'highpass', 9500, .03, musical);
+        if (!intro && (s16 === 4 || s16 === 12)) palma(q);
+        // Baixo rolando: três semicolcheias depois de cada tempo.
+        if (s16 % 4 !== 0) { const corte = intro ? 180 + passo * 5 : 520; voz('sawtooth', hz(N(ac[0]) - 12), q, SEMI * .9, .15, musical, corte, 6); }
       }
-      if (tempo === 0 || tempo === 4) { tom('triangle', hz(N(tempo === 0 ? ac[0] : ac[1])), q, COL * 1.7, .32, mestre); batida(q, .25, 60, .12); }
-      if (tempo === 2 || tempo === 6) { for (const n of ac.slice(2)) tom('triangle', hz(N(n)), q, COL * .9, .07, mestre); batida(q, .16, 1800, .09); }
-      if (tempo % 2 === 1) batida(q, .04, 7000, .03);
-      proximo += COL; passo++;
+      if (secao === 'tema') {
+        for (const n of notas) if (n.t * 2 === compasso * 16 + s16) {
+          const dur = n.d * 2 * SEMI * .9;
+          voz('sawtooth', hz(n.m), q, dur, .3, eco, 4200, 2, -9); voz('sawtooth', hz(n.m), q, dur, .3, eco, 4200, 2, 9);
+          voz('square', hz(n.m - 12), q, dur, .12, musical, 2200);
+        }
+      }
+      if (secao === 'quebra' || secao === 'groove') {
+        const tons = ac.slice(1).map(N), nota = tons[s16 % tons.length] + 12;
+        const corte = secao === 'quebra' ? 600 + (compasso - 16) * 900 + s16 * 50 : 3000;
+        voz('square', hz(nota), q, SEMI * .8, .14, eco, corte, 8);
+        if (secao === 'quebra' && compasso === 19) ruidoEm(q, .02 + s16 * .012, 'highpass', 1500 + s16 * 500, SEMI * 1.2, musical);
+      }
+      proximo += SEMI; passo++;
     }
   };
   const iniciar = () => {
@@ -490,6 +515,11 @@ const musica = (() => {
     const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
     ctx = new AC(); mestre = ctx.createGain(); mestre.gain.value = ligado ? .5 : 0;
     const comp = ctx.createDynamicsCompressor(); mestre.connect(comp); comp.connect(ctx.destination);
+    musical = ctx.createGain(); musical.connect(mestre);
+    eco = ctx.createGain(); eco.connect(musical);
+    const atraso = ctx.createDelay(1), volta = ctx.createGain(), cor = ctx.createBiquadFilter();
+    atraso.delayTime.value = SEMI * 3; volta.gain.value = .32; cor.type = 'lowpass'; cor.frequency.value = 2400;
+    eco.connect(atraso); atraso.connect(cor); cor.connect(volta); volta.connect(atraso); volta.connect(musical);
     ruido = ctx.createBuffer(1, ctx.sampleRate * .5, ctx.sampleRate); const d = ruido.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
     proximo = ctx.currentTime + .1; relogio = setInterval(agenda, 50);
   };
