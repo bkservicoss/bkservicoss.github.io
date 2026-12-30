@@ -51,7 +51,8 @@ button, a { font: inherit; }
 .trilha { position: fixed; top: 0; left: 0; right: 0; z-index: 5; display: flex; gap: 4px; padding: max(12px, env(safe-area-inset-top)) 16px 0; }
 .trilha span { flex: 1; height: 3px; border-radius: 2px; background: rgba(245,241,235,.18); overflow: hidden; }
 .trilha span i { display: block; height: 100%; width: 0; background: var(--ambar); }
-.controles { position: fixed; right: 16px; bottom: max(16px, env(safe-area-inset-bottom)); z-index: 5; display: flex; gap: 8px; }
+.controles { position: fixed; right: 16px; left: 88px; bottom: max(16px, env(safe-area-inset-bottom)); z-index: 5; display: flex; gap: 8px; justify-content: flex-end; }
+.controles button[hidden] { display: none; }
 .controles button { min-width: 44px; height: 40px; padding: 0 16px; border-radius: 999px; border: 1px solid rgba(245,241,235,.25); background: rgba(14,12,10,.6); color: var(--areia); font: 600 13px Inter, sans-serif; cursor: pointer; backdrop-filter: blur(6px); }
 .controles button:focus-visible, .cta a:focus-visible { outline: 2px solid var(--ambar); outline-offset: 2px; }
 .marca-canto { position: fixed; left: 16px; bottom: max(16px, env(safe-area-inset-bottom)); z-index: 5; width: 56px; opacity: .85; }
@@ -200,22 +201,22 @@ button, a { font: inherit; }
     <p class="status" id="status">Lendo o seu convite…</p>
   </section>
 
-  <section class="cena" data-dur="6200" aria-label="Boas-vindas">
+  <section class="cena" data-dur="7500" aria-label="Boas-vindas">
     <div class="holofote e"></div><div class="holofote d"></div><div class="anel"></div>
     <p class="boas" data-letras>Seja bem-vindo ao mundo da</p>
     <img class="logo-bk" src="/assets/logo_bk_completo.webp" alt="BK Serviços & Sistemas" width="760" height="511">
     <p class="frase sobe" style="--d:3s">Serviços, Sistemas e Soluções Tecnológicas</p>
   </section>
 
-  <section class="cena" data-dur="5200" aria-label="O espetáculo vai começar">
+  <section class="cena" data-dur="10000" aria-label="O espetáculo vai começar">
     <div class="bambinela"></div><div class="cortina e"></div><div class="cortina d"></div>
     <div class="holofote e"></div><div class="holofote d"></div>
     <span class="chapeu sobe" style="--d:2.6s">Respeitável público</span>
     <h2 class="titulo sobe" style="--d:3s">O espetáculo vai começar</h2>
-    <p class="frase sobe" style="--d:3.4s">Uma viagem por tudo o que a nossa equipe cria. Fique à vontade: o show anda sozinho.</p>
+    <p class="frase sobe" style="--d:3.4s">Uma viagem por tudo o que a nossa equipe cria. O show anda sozinho, e você pode pausar ou voltar quando quiser.</p>
   </section>
 
-  <section class="cena" data-dur="7600" aria-label="Ato 1: audiovisual">
+  <section class="cena" data-dur="11000" aria-label="Ato 1: audiovisual">
     <div class="anel"></div>
     <div class="ilus sobe" style="--d:.5s"><svg viewBox="0 0 240 120" aria-hidden="true"><rect x="40" y="30" width="120" height="74" rx="12" fill="#262626" stroke="#F0A83C" stroke-width="2"/><circle cx="100" cy="67" r="24" fill="#1A1A1A" stroke="#E47800" stroke-width="4"/><circle cx="100" cy="67" r="10" fill="#3A3A3A"/><path d="M160 52l40-18v66l-40-18z" fill="#262626" stroke="#F0A83C" stroke-width="2"/><rect x="58" y="18" width="40" height="14" rx="4" fill="#3A3A3A"/><circle class="rec" cx="146" cy="44" r="5"/><text x="132" y="25" fill="#F5F1EB" font-size="10" font-family="Inter" font-weight="700">REC</text></svg></div>
     <span class="chapeu sobe" style="--d:.9s">Ato 1 · Audiovisual</span>
@@ -227,7 +228,7 @@ button, a { font: inherit; }
     <div class="filme" aria-hidden="true"><div></div></div>
   </section>
 
-  <section class="cena" data-dur="7200" aria-label="Ato 2: comunicação">
+  <section class="cena" data-dur="11000" aria-label="Ato 2: comunicação">
     <div class="anel"></div>
     <div class="ilus sobe" style="--d:.5s"><svg viewBox="0 0 240 120" aria-hidden="true"><circle class="onda" cx="120" cy="56" r="40" fill="none" stroke="#F0A83C" stroke-width="2"/><circle class="onda" style="--d:.5s" cx="120" cy="56" r="40" fill="none" stroke="#E47800" stroke-width="2"/><circle class="onda" style="--d:1s" cx="120" cy="56" r="40" fill="none" stroke="#B09060" stroke-width="2"/><rect x="104" y="18" width="32" height="56" rx="16" fill="#262626" stroke="#F0A83C" stroke-width="3"/><path d="M92 58a28 28 0 0 0 56 0M120 86v20M104 108h32" fill="none" stroke="#F0A83C" stroke-width="3" stroke-linecap="round"/></svg></div>
     <span class="chapeu sobe" style="--d:.9s">Ato 2 · Comunicação e jornalismo</span>
@@ -239,7 +240,7 @@ button, a { font: inherit; }
     <div class="letreiro" aria-hidden="true"><div></div></div>
   </section>
 
-  <section class="cena" data-dur="7200" aria-label="Ato 3: eventos e ao vivo">
+  <section class="cena" data-dur="11000" aria-label="Ato 3: eventos e ao vivo">
     <div class="holofote e"></div><div class="holofote d"></div><div class="anel"></div>
     <span class="vivo sobe" style="--d:.5s">AO VIVO</span>
     <span class="chapeu sobe" style="--d:.9s">Ato 3 · Eventos e ao vivo</span>
@@ -250,7 +251,7 @@ button, a { font: inherit; }
     </div>
   </section>
 
-  <section class="cena" data-dur="7600" aria-label="Ato 4: BK WebBuilder">
+  <section class="cena" data-dur="11000" aria-label="Ato 4: BK WebBuilder">
     <div class="anel"></div>
     <div class="ilus" aria-hidden="true"><div class="navegador"><div class="barra"><i></i><i></i><i></i></div>
       <span class="bloco" style="--i:0;left:8%;top:30px;width:84%;height:26px;background:#1A1A1A"></span>
@@ -269,7 +270,7 @@ button, a { font: inherit; }
     </div>
   </section>
 
-  <section class="cena" data-dur="7600" aria-label="Ato 5: BK Storyworks">
+  <section class="cena" data-dur="11000" aria-label="Ato 5: BK Storyworks">
     <div class="anel"></div>
     <div class="ilus" aria-hidden="true"><div class="pergaminho"><i style="--i:0;--w:70%"></i><i style="--i:1;--w:88%"></i><i style="--i:2;--w:60%"></i><i style="--i:3;--w:80%"></i></div>
       <svg class="pena" viewBox="0 0 64 64"><path d="M8 58C18 40 34 18 58 6c-6 18-22 36-44 48z" fill="#F5E0A5" stroke="#954D05" stroke-width="2"/><path d="M8 58l20-20" stroke="#954D05" stroke-width="2"/></svg></div>
@@ -282,7 +283,7 @@ button, a { font: inherit; }
     </div>
   </section>
 
-  <section class="cena" data-dur="7600" aria-label="Ato 6: sistemas e inteligência artificial">
+  <section class="cena" data-dur="11000" aria-label="Ato 6: sistemas e inteligência artificial">
     <div class="anel"></div>
     <div class="ilus" aria-hidden="true" style="height:180px"><div class="orbita"><div class="roda"></div><div class="centro">IA</div>
       <span class="sat" style="--i:0"><b><img src="/assets/apps/wfast.webp" alt=""></b></span><span class="sat" style="--i:1"><b><img src="/assets/apps/dfast.webp" alt=""></b></span><span class="sat" style="--i:2"><b><img src="/assets/apps/bkgameparty.webp" alt=""></b></span></div></div>
@@ -309,7 +310,7 @@ button, a { font: inherit; }
 </main>
 
 <img class="marca-canto" src="/assets/simbolo_bk.webp" alt="" aria-hidden="true">
-<div class="controles"><button type="button" id="pausa" aria-label="Pausar">❚❚</button><button type="button" id="pular">Pular para o final</button></div>
+<div class="controles"><button type="button" id="voltar" aria-label="Voltar ao quadro anterior">◀ Voltar</button><button type="button" id="pausa" aria-label="Pausar">❚❚</button><button type="button" id="pular">Pular ▶▶</button></div>
 
 <script type="module">
 import { SUPABASE_URL, SUPABASE_CHAVE_PUBLICA, AREA } from '/equipe/config.js';
@@ -341,7 +342,9 @@ const contar = (tipo) => {
       body: JSON.stringify({ p_site: 'bk', p_tipo: tipo }) }).catch(() => {});
   } catch { /* não conta */ }
 };
-document.getElementById('zap').addEventListener('click', () => contar('contato'));
+document.getElementById('zap').addEventListener('click', () => { contar('contato'); contar('convite_zap'); });
+// Até que quadro cada pessoa assistiu: cada quadro conta uma vez por sessão.
+const marcou = (tipo) => { try { if (sessionStorage.getItem('bk-cv-' + tipo)) return; sessionStorage.setItem('bk-cv-' + tipo, '1'); } catch { /* conta assim mesmo */ } contar(tipo); };
 
 // Céu de estrelas e pó dourado.
 const ceu = document.getElementById('ceu'), cx = ceu.getContext('2d');
@@ -392,8 +395,12 @@ const vai = (i) => {
   void cena.offsetWidth; cena.classList.add('ativa');
   if (i === 0) setTimeout(() => { const s = document.getElementById('status'); if (s && atual === 0) s.textContent = 'Convite confirmado'; }, 3400);
   clearInterval(fogosLaco);
-  if (cena.hasAttribute('data-final')) { barras[i].style.width = '100%'; estoura(); setTimeout(estoura, 500); fogosLaco = setInterval(estoura, 1800); document.getElementById('pular').hidden = true; document.getElementById('pausa').hidden = true; }
-  else { document.getElementById('pular').hidden = false; document.getElementById('pausa').hidden = false; }
+  const final = cena.hasAttribute('data-final');
+  if (final) { barras[i].style.width = '100%'; estoura(); setTimeout(estoura, 500); fogosLaco = setInterval(estoura, 1800); }
+  document.getElementById('pular').hidden = final;
+  document.getElementById('pausa').hidden = final;
+  document.getElementById('voltar').hidden = i <= 1;
+  if (final) marcou('convite_fim'); else if (i >= 1) marcou('convite_c' + i);
 };
 const tic = () => {
   const cena = cenas[atual], dur = Number(cena.dataset.dur);
@@ -414,7 +421,9 @@ document.getElementById('pausa').onclick = (e) => {
   e.currentTarget.textContent = pausado ? '▶' : '❚❚';
   e.currentTarget.setAttribute('aria-label', pausado ? 'Continuar' : 'Pausar');
 };
-document.getElementById('pular').onclick = () => { pausado = false; vai(cenas.length - 1); };
+const retoma = () => { if (!pausado) return; pausado = false; const b = document.getElementById('pausa'); b.textContent = '❚❚'; b.setAttribute('aria-label', 'Pausar'); };
+document.getElementById('pular').onclick = () => { retoma(); vai(cenas.length - 1); };
+document.getElementById('voltar').onclick = () => { retoma(); if (atual > 1) vai(atual - 1); };
 document.getElementById('denovo').onclick = () => { document.getElementById('status').textContent = 'Lendo o seu convite…'; vai(0); };
 
 if (liberado) comeca();

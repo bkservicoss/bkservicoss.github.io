@@ -17,13 +17,13 @@ let aba = 'calendario';
 let mes = hojeISO().slice(0, 7);
 
 export async function mostrar(alvo) {
-  const abas = { calendario: 'CALENDÁRIO EDITORIAL', campanhas: 'CAMPANHAS', modelos: 'MODELOS DE MENSAGEM', divulgacao: 'LINK DE DIVULGAÇÃO', acessos: 'ACESSOS DO SITE', mural: 'MURAL DA EQUIPE' };
+  const abas = { calendario: 'CALENDÁRIO EDITORIAL', campanhas: 'CAMPANHAS', modelos: 'MODELOS DE MENSAGEM', divulgacao: 'LINK DE DIVULGAÇÃO', acessos: 'ACESSOS DO SITE', convite: 'CONVITE QR', mural: 'MURAL DA EQUIPE' };
   const caixa = moldar(alvo, {
     titulo: 'Comunicação', destaque: '· marketing', sub: 'Planeje, produza e acompanhe o que cada módulo publica e comunica.',
     abas, aba, aoTrocar: (a) => { aba = a; mostrar(alvo); },
   });
   await membros();
-  await ({ calendario, campanhas, modelos, divulgacao, acessos, mural })[aba](caixa, () => mostrar(alvo));
+  await ({ calendario, campanhas, modelos, divulgacao, acessos, convite, mural })[aba](caixa, () => mostrar(alvo));
 }
 
 // ---------------- calendário ----------------
@@ -410,4 +410,57 @@ async function acessos(caixa, recarregar) {
     Só somas por período: nada de nome, IP ou histórico de quem entrou. Aparelhos logados na Área da Empresa de IA e robôs não entram na conta.</p></div></section>`;
   caixa.querySelector('#atualizar').onclick = recarregar;
   caixa.querySelectorAll('[data-copiar-link]').forEach((b) => (b.onclick = async () => { try { await navigator.clipboard.writeText(b.dataset.copiarLink); aviso('Link copiado.'); } catch { aviso('Não deu para copiar: selecione o link e copie.', true); } }));
+}
+
+// ---------------- convite QR (bkservicoss.com.br/convite) ----------------
+const URL_CONVITE = 'https://bkservicoss.com.br/convite/?c=bk-convite-2027';
+const QUADROS = [['convite', 'Escanearam o QR Code'], ['convite_c1', 'Boas-vindas'], ['convite_c2', 'Cortinas'], ['convite_c3', 'Ato 1 · Audiovisual'], ['convite_c4', 'Ato 2 · Comunicação'],
+  ['convite_c5', 'Ato 3 · Eventos'], ['convite_c6', 'Ato 4 · BK WebBuilder'], ['convite_c7', 'Ato 5 · BK Storyworks'], ['convite_c8', 'Ato 6 · Sistemas e IA'], ['convite_fim', 'Grande final']];
+let periodoCv = 'mes';
+async function convite(caixa, recarregar) {
+  if (!modulosDe(AREA).includes('bk')) { caixa.innerHTML = '<div class="perg"><div class="vazio">O convite é da equipe BK.</div></div>'; return; }
+  const N = checar(await sb.rpc('convite_numeros'));
+  const R = { dia: ['Hoje', 'ontem'], semana: ['Esta semana', 'semana passada'], mes: ['Este mês', 'mês passado'], semestre: ['Este semestre', 'semestre passado'], ano: ['Este ano', 'ano passado'] };
+  const P = (N.periodos || []).find((x) => x.periodo === periodoCv) || { atual: {}, antes: {} };
+  const a = (k) => Number(P.atual?.[k] || 0), b = (k) => Number(P.antes?.[k] || 0);
+  const f = (n) => Number(n || 0).toLocaleString('pt-BR');
+  const pct = (x, y) => (y ? Math.round((x / y) * 100) : 0);
+  const comp = (k) => { const x = a(k), y = b(k); return y ? `<small class="${x >= y ? 'ok' : 'ruim'}">${x >= y ? '▲' : '▼'} ${Math.abs(pct(x - y, y))}% vs ${R[periodoCv][1]}</small>` : `<small>${R[periodoCv][1]}: ${f(y)}</small>`; };
+  const esc0 = a('convite');
+  const dias = N.dias || [];
+  const max = Math.max(1, ...dias.map((d) => d.escanearam));
+  caixa.innerHTML = `
+  <div class="fc">
+    <div class="fc-topo"><div class="ia-chips" role="group" aria-label="Período">${Object.entries(R).map(([k, [n]]) => `<button type="button" class="ia-chip" data-per="${k}" aria-pressed="${k === periodoCv}">${n}</button>`).join('')}</div>
+      <div class="fc-acoes"><button type="button" class="fc-btn contorno" id="cv-atualizar">Atualizar números</button></div></div>
+    <div class="kpis">
+      <div class="perg kpi"><span>ESCANEARAM</span><strong>${f(esc0)}</strong>${comp('convite')}</div>
+      <div class="perg kpi"><span>VIRAM ATÉ O FINAL</span><strong>${f(a('convite_fim'))}</strong><small>${pct(a('convite_fim'), esc0)}% de quem escaneou</small></div>
+      <div class="perg kpi"><span>CHAMARAM NO WHATSAPP</span><strong>${f(a('convite_zap'))}</strong><small>${pct(a('convite_zap'), esc0)}% de quem escaneou</small></div>
+      <div class="perg kpi"><span>PARARAM NO MEIO</span><strong class="${esc0 && pct(a('convite_fim'), esc0) < 50 ? 'ruim' : ''}">${f(Math.max(0, esc0 - a('convite_fim')))}</strong><small>saíram antes do final</small></div>
+    </div>
+    <section class="fc-card"><h3>Até onde as pessoas assistiram · ${R[periodoCv][0].toLowerCase()}</h3>
+      ${esc0 ? `<ol class="cv-funil">${QUADROS.map(([k, n]) => { const v = a(k), w = pct(v, esc0); return `<li><span class="cv-nome">${n}</span><span class="cv-barra"><i style="width:${w}%"></i></span><span class="cv-num fc-num">${f(v)} <small>${w}%</small></span></li>`; }).join('')}</ol>
+        <p class="pr-fontes">Quem toca em "Pular" vai direto ao final sem passar pelos atos do meio, por isso um ato pode ter menos gente que o final.</p>`
+      : `<p class="fc-vazio">Ninguém escaneou o convite ${periodoCv === 'dia' ? 'hoje' : 'neste período'} ainda.</p>`}
+    </section>
+    <section class="fc-card"><h3>Últimos 30 dias</h3>
+      <div class="acesso-barras" role="img" aria-label="Convites escaneados por dia nos últimos 30 dias">${dias.map((d) => `<div title="${d.dia.split('-').reverse().slice(0, 2).join('/')}: ${d.escanearam} escanearam, ${d.final} viram até o final, ${d.whatsapp} no WhatsApp"><i style="height:${Math.round((d.escanearam / max) * 100)}%"></i><b style="height:${Math.round((d.final / max) * 100)}%"></b></div>`).join('')}</div>
+      <div class="acesso-legenda"><span><i class="v"></i>Escanearam</span><span><i class="c"></i>Viram até o final</span></div>
+    </section>
+    <div class="fc-grade2">
+      <section class="fc-card"><h3>QR Code do convite</h3>
+        <img src="/convite/qr-convite.png" alt="QR Code do convite da BK" style="width:min(100%,220px);border-radius:12px;align-self:center">
+        <div class="fc-acoes" style="justify-content:center"><a class="fc-btn contorno" href="/convite/qr-convite.png" download="qr-convite-bk.png">Baixar PNG</a><a class="fc-btn contorno" href="/convite/qr-convite.svg" download="qr-convite-bk.svg">Baixar SVG (gráfica)</a></div>
+      </section>
+      <section class="fc-card"><h3>Link e como funciona</h3>
+        <div class="lk-item"><span><strong>Link do convite</strong><code>${URL_CONVITE}</code></span><button type="button" class="btn" id="cv-copiar">COPIAR</button></div>
+        <a class="fc-btn contorno" href="${URL_CONVITE}" target="_blank" rel="noopener" style="align-self:flex-start">Assistir ao convite ↗</a>
+        <p class="pr-p" style="font-size:13px;color:var(--tinta-suave)">Cada pessoa conta uma vez por sessão em cada quadro. São só somas: nada de nome, telefone ou IP de quem escaneou. Robôs não entram na conta.${N.desde ? ` Contagem desde ${N.desde.split('-').reverse().join('/')}.` : ''}</p>
+      </section>
+    </div>
+  </div>`;
+  caixa.querySelectorAll('[data-per]').forEach((x) => (x.onclick = () => { periodoCv = x.dataset.per; recarregar(); }));
+  caixa.querySelector('#cv-atualizar').onclick = recarregar;
+  caixa.querySelector('#cv-copiar').onclick = async () => { try { await navigator.clipboard.writeText(URL_CONVITE); aviso('Link copiado.'); } catch { aviso('Não deu para copiar: selecione o link e copie.', true); } };
 }

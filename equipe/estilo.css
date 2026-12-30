@@ -526,3 +526,14 @@ div.campo > label { display: block; }
 .cx-item-nome { display: flex; flex-direction: column; gap: 4px; min-width: 0; flex: 1 1 240px; }
 .cx-item-nome small { font-size: 13px; color: var(--tinta-suave); }
 .cx-item-selos { display: flex; flex-wrap: wrap; gap: 8px; }
+
+/* Comunicação → Convite QR: funil por quadro */
+.cv-funil { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.cv-funil li { display: grid; grid-template-columns: minmax(120px, 200px) 1fr auto; gap: 16px; align-items: center; font-size: 14px; }
+.cv-barra { height: 16px; border-radius: 8px; background: var(--cartao-3); overflow: hidden; }
+.cv-barra i { display: block; height: 100%; border-radius: 8px; background: linear-gradient(90deg, var(--laranja), var(--ambar)); }
+.cv-num { min-width: 72px; text-align: right; font-weight: 700; }
+.cv-num small { font-weight: 400; color: var(--tinta-suave); margin-left: 4px; }
+.cv-funil li:first-child .cv-barra i { background: var(--grafite); }
+.cv-funil li:last-child .cv-barra i { background: var(--verde); }
+@media (max-width: 600px) { .cv-funil li { grid-template-columns: 1fr auto; gap: 4px 8px; } .cv-funil .cv-barra { grid-column: 1 / -1; grid-row: 2; } }
