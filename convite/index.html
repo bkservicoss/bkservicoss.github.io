@@ -165,8 +165,15 @@ button, a { font: inherit; }
 .lema { font: italic 700 clamp(20px, 5vw, 30px)/1.25 Montserrat, sans-serif; color: var(--areia); max-width: 22ch; }
 .atende { font-size: 14px; color: var(--dourado); }
 
-.som-dica { position: fixed; top: max(28px, calc(env(safe-area-inset-top) + 20px)); left: 0; right: 0; margin: 0 auto; width: max-content; z-index: 6; display: none; align-items: center; gap: 8px; padding: 8px 16px; border-radius: 999px; border: 1px solid rgba(240,168,60,.6); background: rgba(14,12,10,.8); color: var(--areia); font: 600 13px Inter, sans-serif; cursor: pointer; backdrop-filter: blur(6px); white-space: nowrap; }
-.som-dica.ativa { display: inline-flex; animation: chama 2s ease-in-out infinite; }
+.entrada { position: fixed; inset: 0; z-index: 8; display: none; flex-direction: column; align-items: center; justify-content: center; gap: 16px; padding: 32px 24px; text-align: center; background: radial-gradient(ellipse at 50% 35%, rgba(36,26,16,.92), rgba(14,12,10,.97) 70%); cursor: pointer; }
+.entrada.ativa { display: flex; }
+.entrada img { filter: drop-shadow(0 0 24px rgba(228,120,0,.55)); }
+.entrada-chapeu { font: 700 12px Inter, sans-serif; letter-spacing: .24em; text-transform: uppercase; color: var(--ambar); }
+.entrada h1 { font: italic 800 clamp(24px, 6.5vw, 40px)/1.15 Montserrat, sans-serif; color: var(--areia); max-width: 15ch; }
+.entrada button { margin-top: 8px; min-height: 56px; padding: 0 32px; border: 0; border-radius: 999px; background: linear-gradient(135deg, var(--ambar), var(--laranja, #E47800)); color: #1A1A1A; font: 800 18px Inter, sans-serif; cursor: pointer; box-shadow: 0 0 0 0 rgba(240,168,60,.6); animation: pulsa 1.8s ease-out infinite; }
+.entrada-nota { color: #D9D1C4; font-size: 14px; }
+@keyframes pulsa { to { box-shadow: 0 0 0 22px rgba(240,168,60,0); } }
+@media (prefers-reduced-motion: reduce) { .entrada button { animation: none; } }
 
 /* Portão (sem QR Code) */
 .portao { position: fixed; inset: 0; z-index: 9; display: none; flex-direction: column; align-items: center; justify-content: center; gap: 24px; padding: 32px 24px; text-align: center; background: radial-gradient(ellipse at 50% 30%, #241A10, var(--noite) 70%); }
@@ -313,7 +320,13 @@ button, a { font: inherit; }
 </main>
 
 <img class="marca-canto" src="/assets/simbolo_bk.webp" alt="" aria-hidden="true">
-<button type="button" class="som-dica" id="som-dica">🔊 Toque para ouvir a música</button>
+<div class="entrada" id="entrada" role="dialog" aria-label="Começar o espetáculo">
+  <img src="/assets/simbolo_bk.webp" alt="" width="72" height="72">
+  <p class="entrada-chapeu">Convite especial</p>
+  <h1>Seu lugar no espetáculo está reservado</h1>
+  <button type="button" id="entrar">▶ Começar o espetáculo</button>
+  <p class="entrada-nota">🔊 Com som: aumente o volume</p>
+</div>
 <div class="controles"><button type="button" id="som" aria-label="Desligar a música" hidden>🔊</button><button type="button" id="voltar" aria-label="Voltar ao quadro anterior">◀ Voltar</button><button type="button" id="pausa" aria-label="Pausar">❚❚</button><button type="button" id="pular">Pular ▶▶</button></div>
 
 <script type="module">
@@ -397,6 +410,7 @@ const vai = (i) => {
   barras.forEach((b, k) => { b.style.width = k < i ? '100%' : '0'; });
   const cena = cenas[i];
   void cena.offsetWidth; cena.classList.add('ativa');
+  if (i === 0) musica.scanner();
   if (i === 0) setTimeout(() => { const s = document.getElementById('status'); if (s && atual === 0) s.textContent = 'Convite confirmado'; }, 3400);
   clearInterval(fogosLaco);
   const final = cena.hasAttribute('data-final');
@@ -415,7 +429,8 @@ const tic = () => {
   }
   laco = requestAnimationFrame(tic);
 };
-const comeca = () => { vai(0); try { if (!sessionStorage.getItem('bk-convite-contado')) { sessionStorage.setItem('bk-convite-contado', '1'); contar('convite'); } } catch { contar('convite'); } tic(); };
+const conta = () => { try { if (!sessionStorage.getItem('bk-convite-contado')) { sessionStorage.setItem('bk-convite-contado', '1'); contar('convite'); } } catch { contar('convite'); } };
+const comeca = () => { vai(0); tic(); };
 
 document.getElementById('pausa').onclick = (e) => {
   pausado = !pausado;
@@ -515,36 +530,77 @@ const musica = (() => {
       proximo += SEMI; passo++;
     }
   };
+  // A trilha entra junto com o "bip" de confirmação do scanner (ENTRADA segundos depois do começo do 1º quadro).
+  const ENTRADA = 3.45;
+  let fx = null;
   const iniciar = () => {
     if (ctx) return;
     const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
-    ctx = new AC(); mestre = ctx.createGain(); mestre.gain.setValueAtTime(0, ctx.currentTime); if (ligado) mestre.gain.linearRampToValueAtTime(.5, ctx.currentTime + 2.5);
+    ctx = new AC(); const t0 = ctx.currentTime;
+    mestre = ctx.createGain(); mestre.gain.setValueAtTime(0, t0); mestre.gain.setValueAtTime(0, t0 + ENTRADA);
+    if (ligado) mestre.gain.linearRampToValueAtTime(.5, t0 + ENTRADA + .25);
     const comp = ctx.createDynamicsCompressor(); mestre.connect(comp); comp.connect(ctx.destination);
+    fx = ctx.createGain(); fx.gain.value = ligado ? .5 : 0; fx.connect(comp);
     musical = ctx.createGain(); musical.connect(mestre);
     eco = ctx.createGain(); eco.connect(musical);
     const atraso = ctx.createDelay(1), volta = ctx.createGain(), cor = ctx.createBiquadFilter();
     atraso.delayTime.value = SEMI * 3; volta.gain.value = .32; cor.type = 'lowpass'; cor.frequency.value = 2400;
     eco.connect(atraso); atraso.connect(cor); cor.connect(volta); volta.connect(atraso); volta.connect(musical);
     ruido = ctx.createBuffer(1, ctx.sampleRate * .5, ctx.sampleRate); const d = ruido.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
-    proximo = ctx.currentTime + .1; relogio = setInterval(agenda, 50);
+    proximo = t0 + ENTRADA; relogio = setInterval(agenda, 50);
+  };
+  // Som do scanner lendo o QR Code: liga, varre com o laser e confirma com dois bipes.
+  const scanner = () => {
+    const t = ctx.currentTime + .12;
+    for (const [d, f] of [[0, 900], [.07, 1350]]) voz('square', f, t + d, .06, .12, fx, 5000);
+    const o = ctx.createOscillator(), bp = ctx.createBiquadFilter(), g = ctx.createGain(), zum = ctx.createOscillator(), gz = ctx.createGain();
+    o.type = 'sawtooth'; o.frequency.value = 220; bp.type = 'bandpass'; bp.Q.value = 9;
+    zum.type = 'sine'; zum.frequency.value = 110; gz.gain.value = 0;
+    const ini = t + .35, fim = t + 3.15;
+    g.gain.setValueAtTime(0, t); g.gain.setValueAtTime(0, ini); g.gain.linearRampToValueAtTime(.22, ini + .15); g.gain.setValueAtTime(.22, fim - .1); g.gain.linearRampToValueAtTime(0, fim);
+    gz.gain.setValueAtTime(0, ini); gz.gain.linearRampToValueAtTime(.1, ini + .15); gz.gain.setValueAtTime(.1, fim - .1); gz.gain.linearRampToValueAtTime(0, fim);
+    // O laser sobe e desce sobre o código (vai e volta a cada 0,7 s).
+    bp.frequency.setValueAtTime(700, ini);
+    for (let k = ini, sobe = true; k < fim; k += .35, sobe = !sobe) bp.frequency.exponentialRampToValueAtTime(sobe ? 3200 : 700, Math.min(fim, k + .35));
+    o.connect(bp); bp.connect(g); g.connect(fx); zum.connect(gz); gz.connect(fx);
+    o.start(ini); o.stop(fim + .05); zum.start(ini); zum.stop(fim + .05);
+    // "Tique" de leitura no meio da varredura e os dois bipes de confirmação.
+    for (const d of [1.1, 1.8, 2.5]) voz('sine', 2600, t + d, .03, .08, fx, 8000);
+    voz('sine', 1760, t + 3.2, .1, .32, fx, 9000); voz('sine', 2350, t + 3.34, .16, .32, fx, 9000);
   };
   return {
-    tocar() { iniciar(); if (ctx && ctx.state === 'suspended') ctx.resume(); return !!ctx; },
+    // Abre o som do espetáculo (precisa de um toque, ou de o navegador liberar sozinho).
+    abrir() { iniciar(); if (ctx && ctx.state === 'suspended') ctx.resume().catch(() => {}); return !!ctx; },
+    get rodando() { return !!ctx && ctx.state === 'running'; },
+    scanner() { if (ctx && ctx.state !== 'closed') scanner(); },
+    tocar() { iniciar(); if (ctx && ctx.state === 'suspended') ctx.resume().catch(() => {}); return !!ctx; },
     pausar() { if (ctx && ctx.state === 'running') ctx.suspend(); },
-    alternar() { ligado = !ligado; try { sessionStorage.setItem('bk-convite-som', ligado ? 'sim' : 'nao'); } catch { /* ok */ } if (mestre) mestre.gain.setTargetAtTime(ligado ? .5 : 0, ctx.currentTime, .08); if (ligado) this.tocar(); return ligado; },
+    alternar() { ligado = !ligado; try { sessionStorage.setItem('bk-convite-som', ligado ? 'sim' : 'nao'); } catch { /* ok */ } if (mestre) { mestre.gain.cancelScheduledValues(ctx.currentTime); mestre.gain.setTargetAtTime(ligado ? .5 : 0, ctx.currentTime, .08); fx.gain.setTargetAtTime(ligado ? .5 : 0, ctx.currentTime, .08); } if (ligado) this.tocar(); return ligado; },
     get ligado() { return ligado; },
   };
 })();
-const botaoSom = document.getElementById('som'), dicaSom = document.getElementById('som-dica');
+const botaoSom = document.getElementById('som'), entrada = document.getElementById('entrada');
 const pintaSom = () => { botaoSom.textContent = musica.ligado ? '🔊' : '🔇'; botaoSom.setAttribute('aria-label', musica.ligado ? 'Desligar a música' : 'Ligar a música'); };
-const primeiroToque = () => { if (musica.ligado && !pausado) musica.tocar(); dicaSom.classList.remove('ativa'); removeEventListener('pointerdown', primeiroToque); removeEventListener('keydown', primeiroToque); };
-botaoSom.onclick = (e) => { e.stopPropagation(); musica.alternar(); pintaSom(); dicaSom.classList.remove('ativa'); };
-dicaSom.onclick = () => { if (!musica.ligado) musica.alternar(); pintaSom(); };
+botaoSom.onclick = (e) => { e.stopPropagation(); musica.alternar(); pintaSom(); };
+// O espetáculo começa com o som do scanner e a trilha entrando no bipe de confirmação.
+// iPhone e Android só liberam som depois de um toque: tenta tocar sozinho e, se o navegador
+// bloquear, mostra a tela de entrada; o espetáculo só começa no toque, já com som.
+const estreia = () => { entrada.classList.remove('ativa'); document.querySelector('.controles').hidden = false; botaoSom.hidden = false; pintaSom(); comeca(); };
+const entrar = () => { musica.abrir(); estreia(); };
 
 if (liberado) {
-  comeca(); botaoSom.hidden = false; pintaSom();
-  if (musica.ligado) dicaSom.classList.add('ativa');
-  addEventListener('pointerdown', primeiroToque); addEventListener('keydown', primeiroToque);
+  conta();
+  if (!musica.ligado) estreia();
+  else {
+    musica.abrir();
+    if (musica.rodando) estreia();
+    else {
+      entrada.classList.add('ativa'); document.querySelector('.controles').hidden = true;
+      entrada.addEventListener('click', entrar, { once: true });
+      // Se o navegador liberar o som logo depois (alguns liberam em instantes), começa sem esperar o toque.
+      setTimeout(() => { if (musica.rodando && entrada.classList.contains('ativa')) { entrada.removeEventListener('click', entrar); estreia(); } }, 400);
+    }
+  }
 }
 else { document.getElementById('portao').classList.add('ativo'); document.querySelector('.controles').hidden = true; trilha.hidden = true; }
 </script>
