@@ -520,7 +520,7 @@ const musica = (() => {
       proximo += SEMI; passo++;
     }
   };
-  let fx = null, iniciou = false;
+  let fx = null, iniciou = false, silencio = null;
   const iniciar = () => {
     if (ctx) return;
     const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
@@ -544,7 +544,16 @@ const musica = (() => {
   // O 1º quadro (leitura do QR) não tem efeito sonoro: a trilha começa junto com ele.
   const scanner = () => comecaTrilha(ctx.currentTime + .05);
   return {
-    abrir() { iniciar(); if (ctx && ctx.state === 'suspended') ctx.resume().catch(() => {}); return !!ctx; },
+    abrir() {
+      // iPhone: tocar como mídia (não como toque do sistema), para a chave de silencioso não calar a trilha.
+      try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch { /* ok */ }
+      iniciar(); if (!ctx) return false;
+      if (ctx.state === 'suspended') ctx.resume().catch(() => {});
+      // Destrava o áudio dentro do toque: um instante de silêncio no próprio contexto e num <audio>.
+      try { const b = ctx.createBuffer(1, 1, 22050), f = ctx.createBufferSource(); f.buffer = b; f.connect(ctx.destination); f.start(0); } catch { /* ok */ }
+      try { if (!silencio) { silencio = new Audio('data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA='); silencio.setAttribute('playsinline', ''); silencio.loop = true; } silencio.play().catch(() => {}); } catch { /* ok */ }
+      return true;
+    },
     get rodando() { return !!ctx && ctx.state === 'running'; },
     scanner() { if (ctx && ctx.state !== 'closed') scanner(); },
     tocar() { iniciar(); if (!ctx) return false; if (ctx.state === 'suspended') ctx.resume().catch(() => {}); comecaTrilha(ctx.currentTime + .1); return true; },
@@ -571,12 +580,16 @@ if (liberado) {
       const c0 = cenas[0];
       c0.classList.add('ativa', 'espera'); document.querySelector('.controles').hidden = true;
       document.getElementById('status').textContent = 'Toque no QR Code para ler';
+      // Só toque "completo" libera som no celular: pointerup/touchend/click (pointerdown de dedo não vale).
+      const GESTOS = ['pointerup', 'touchend', 'click', 'keydown'];
+      let lido = false;
       const ler = () => {
-        removeEventListener('pointerdown', ler); removeEventListener('keydown', ler); clearInterval(vigia);
+        if (lido) return; lido = true;
+        GESTOS.forEach((g) => removeEventListener(g, ler, true)); clearInterval(vigia);
         musica.abrir(); c0.classList.remove('ativa', 'espera'); document.getElementById('status').textContent = 'Lendo o seu convite…';
         requestAnimationFrame(estreia);
       };
-      addEventListener('pointerdown', ler); addEventListener('keydown', ler);
+      GESTOS.forEach((g) => addEventListener(g, ler, true));
       // Alguns navegadores liberam o som em instantes: se liberar, começa sem esperar o toque.
       const vigia = setInterval(() => { if (musica.rodando) ler(); }, 250); setTimeout(() => clearInterval(vigia), 3000);
     }
