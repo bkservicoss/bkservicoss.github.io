@@ -18,11 +18,31 @@ const FILTROS = {
   fora: ['Descartados e não contatar', (q) => q.in('status', ['descartado', 'nao_contatar'])],
   todos: ['Todos', (q) => q],
 };
+// Situação do site (migração 027): calculada pela data de hoje a partir de site_atualizado_em.
+const SITES = {
+  todos: ['Todos', '#5E5850'], sem_site: ['Sem site', '#B3261E'], desatualizado_1a: ['Desatualizado há +1 ano', '#A85400'],
+  desatualizado_6m: ['Desatualizado há +6 meses', '#E47800'], em_dia: ['Site em dia', '#2F6B45'], a_conferir: ['Site: data a conferir', '#23415E'],
+};
+const somaMeses = (iso, m) => { const d = new Date(hojeISO() + 'T12:00:00'); d.setMonth(d.getMonth() - m); return d.toISOString().slice(0, 10); };
+const situacaoSite = (p) => {
+  if (p.tem_site === false || (p.tem_site == null && !p.site)) return 'sem_site';
+  if (!p.site_atualizado_em) return 'a_conferir';
+  if (p.site_atualizado_em < somaMeses(null, 12)) return 'desatualizado_1a';
+  if (p.site_atualizado_em < somaMeses(null, 6)) return 'desatualizado_6m';
+  return 'em_dia';
+};
+const mesesDesde = (iso) => { const a = new Date(iso + 'T12:00:00'), b = new Date(hojeISO() + 'T12:00:00'); return (b.getFullYear() - a.getFullYear()) * 12 + b.getMonth() - a.getMonth(); };
+const seloSite = (p) => {
+  const s = situacaoSite(p);
+  const extra = (s === 'desatualizado_6m' || s === 'desatualizado_1a' || s === 'em_dia') ? ` · última atualização há ${mesesDesde(p.site_atualizado_em)} meses` : '';
+  return `<span class="pr-site" style="--cor:${SITES[s][1]}">${SITES[s][0]}${extra}</span>`;
+};
 const CANAIS = { whatsapp: 'WhatsApp', instagram: 'Instagram', email: 'E-mail', telefone: 'Ligação', presencial: 'Presencial' };
 const REGIOES = ['Serra', 'Vitória', 'Vila Velha', 'Cariacica', 'Viana', 'Guarapari', 'Fundão'];
 const SEGMENTOS = ['alimentação', 'beleza e estética', 'saúde', 'pet', 'academias', 'educação', 'imobiliárias', 'moda', 'automotivo', 'construção'];
 
 let filtro = 'abordar';
+let filtroSite = 'todos';
 let busca = '';
 
 const dias = (d) => (d ? Math.round((new Date(hojeISO() + 'T12:00:00') - new Date(d + 'T12:00:00')) / 864e5) : null);
@@ -44,7 +64,9 @@ export async function prospeccao(caixa, recarregar) {
     throw e;
   }
   const t = busca.trim().toLowerCase();
-  const vis = t ? lista.filter((p) => [p.nome, p.razao_social, p.segmento, p.cidade, p.bairro].some((x) => (x || '').toLowerCase().includes(t))) : lista;
+  const porTexto = t ? lista.filter((p) => [p.nome, p.razao_social, p.segmento, p.cidade, p.bairro].some((x) => (x || '').toLowerCase().includes(t))) : lista;
+  const vis = filtroSite === 'todos' ? porTexto : porTexto.filter((p) => situacaoSite(p) === filtroSite);
+  const contSite = (k) => (k === 'todos' ? porTexto.length : porTexto.filter((p) => situacaoSite(p) === k).length);
 
   const cont = (fn) => todos.filter(fn).length;
   const abordadosTotal = cont((p) => p.abordado_em);
@@ -68,6 +90,7 @@ export async function prospeccao(caixa, recarregar) {
       <button class="btn principal" id="pr-buscar" style="min-height:40px">+ NOVA BUSCA</button>
     </div>
   </div>
+  <div class="pr-sites" role="group" aria-label="Situação do site">${Object.entries(SITES).map(([k, [n, c]]) => `<button type="button" class="pr-site-filtro" data-site="${k}" aria-pressed="${k === filtroSite}" style="--cor:${c}">${n} <b>${contSite(k)}</b></button>`).join('')}</div>
   ${vis.length ? `<div class="pr-lista">${vis.map((p) => {
     const [tn, tc] = temperatura(p.pontuacao);
     const d = dias(p.abertura);
@@ -78,6 +101,7 @@ export async function prospeccao(caixa, recarregar) {
         <strong>${esc(p.nome)}</strong>
         <small>${esc([p.segmento, [p.bairro, p.cidade].filter(Boolean).join(', ')].filter(Boolean).join(' · ') || '—')}${d !== null ? ` · aberta há ${d} dia${d === 1 ? '' : 's'}` : ''}${p.inauguracao ? ` · inaugura ${dataBR(p.inauguracao)}` : ''}</small>
         <span class="pr-presencas">${presenca(p.tem_site, 'Site')}${presenca(p.tem_google, 'Google')}${presenca(p.tem_instagram, 'Instagram')}<span class="pr-pres ${p.dossie?.resumo ? 'sim' : ''}">${p.dossie?.resumo ? '📋 Dossiê pronto' : '⏳ Dossiê em preparação'}</span></span>
+        ${seloSite(p)}
       </span>
       <span class="pr-fim"><span class="selo" style="background:${ST[p.status][1]}">${ST[p.status][0]}</span>${atrasado ? '<small class="ruim">retorno hoje</small>' : p.status === 'abordado' && p.proximo_contato ? `<small>retorno ${dataBR(p.proximo_contato)}</small>` : ''}</span>
     </button>`;
@@ -85,11 +109,12 @@ export async function prospeccao(caixa, recarregar) {
   <p class="aviso">Os FuncionArIos encontram, analisam e deixam o dossiê pronto; a equipe faz o contato e relata como foi. Nada é enviado pela rotina. Quem pedir para parar vai para "Não contatar" e não volta à lista.</p>`;
 
   caixa.querySelector('#pr-filtro').onchange = (e) => { filtro = e.target.value; recarregar(); };
+  caixa.querySelectorAll('[data-site]').forEach((b) => (b.onclick = () => { filtroSite = b.dataset.site; recarregar(); }));
   let tempo;
   caixa.querySelector('#pr-busca').oninput = (e) => { busca = e.target.value; clearTimeout(tempo); tempo = setTimeout(() => { recarregar().then?.(() => { const i = document.getElementById('pr-busca'); if (i) { i.focus(); i.setSelectionRange(i.value.length, i.value.length); } }); }, 350); };
   caixa.querySelector('#pr-csv').onclick = () => baixarCSV('prospeccao.csv',
-    ['Empresa', 'Razão social', 'CNPJ', 'Segmento', 'Cidade', 'Bairro', 'Abertura', 'Pontuação', 'Situação', 'Telefone', 'E-mail', 'Site', 'Instagram', 'Próximo contato'],
-    vis.map((p) => [p.nome, p.razao_social, p.cnpj, p.segmento, p.cidade, p.bairro, p.abertura, p.pontuacao, ST[p.status][0], p.telefone, p.email, p.site, p.instagram, p.proximo_contato]));
+    ['Empresa', 'Razão social', 'CNPJ', 'Segmento', 'Cidade', 'Bairro', 'Abertura', 'Pontuação', 'Situação', 'Telefone', 'E-mail', 'Site', 'Situação do site', 'Site atualizado em', 'Instagram', 'Próximo contato'],
+    vis.map((p) => [p.nome, p.razao_social, p.cnpj, p.segmento, p.cidade, p.bairro, p.abertura, p.pontuacao, ST[p.status][0], p.telefone, p.email, p.site, SITES[situacaoSite(p)][0], p.site_atualizado_em, p.instagram, p.proximo_contato]));
   caixa.querySelector('#pr-manual').onclick = () => editar({}, recarregar);
   caixa.querySelector('#pr-buscar').onclick = () => novaBusca(recarregar);
   caixa.querySelectorAll('[data-id]').forEach((b) => (b.onclick = () => ficha(vis.find((p) => String(p.id) === b.dataset.id), recarregar)));
@@ -149,7 +174,8 @@ function ficha(p, recarregar) {
           ${dado('Quem decide', d.decisor)}
         </dl>
         ${!p.telefone && !p.email && !p.instagram ? '<p class="fc-vazio">Contato ainda não encontrado. O Prospector completa na próxima rodada.</p>' : ''}
-        <div class="pr-presencas">${presenca(p.tem_site, 'Site')}${presenca(p.tem_google, 'Google')}${presenca(p.tem_instagram, 'Instagram')}</div></section>
+        <div class="pr-presencas">${presenca(p.tem_site, 'Site')}${presenca(p.tem_google, 'Google')}${presenca(p.tem_instagram, 'Instagram')}</div>
+        <div class="pr-site-ficha">${seloSite(p)}${p.site_atualizado_em ? `<small>Última atualização percebida: ${dataBR(p.site_atualizado_em)}${p.site_evidencia ? ` (${esc(p.site_evidencia)})` : ''}${p.site_conferido_em ? ` · conferido em ${dataBR(p.site_conferido_em)}` : ''}</small>` : ''}</div></section>
       </div>
 
       <section class="fc-card"><h3>Dossiê</h3>
@@ -234,8 +260,11 @@ function editar(p, recarregar) {
       <datalist id="pr-cidades">${REGIOES.map((c) => `<option>${c}</option>`).join('')}</datalist>
       <div class="linha"><label class="campo">TELEFONE / WHATSAPP<input name="telefone" type="tel" maxlength="30" value="${esc(p.telefone || '')}"></label>
         <label class="campo">E-MAIL<input name="email" type="email" maxlength="200" value="${esc(p.email || '')}"></label></div>
-      <div class="linha"><label class="campo">SITE<input name="site" type="url" maxlength="300" value="${esc(p.site || '')}" placeholder="https://"></label>
-        <label class="campo">INSTAGRAM<input name="instagram" maxlength="200" value="${esc(p.instagram || '')}" placeholder="https://instagram.com/…"></label></div>
+      <div class="linha"><label class="campo" style="max-width:190px">TEM SITE?<select name="tem_site"><option value="" ${p.tem_site == null ? 'selected' : ''}>Não conferido</option><option value="sim" ${p.tem_site === true ? 'selected' : ''}>Sim</option><option value="nao" ${p.tem_site === false ? 'selected' : ''}>Não</option></select></label>
+        <label class="campo">SITE<input name="site" type="url" maxlength="300" value="${esc(p.site || '')}" placeholder="https://"></label></div>
+      <div class="linha"><label class="campo" style="max-width:220px">ÚLTIMA ATUALIZAÇÃO DO SITE<input name="site_atualizado_em" type="date" max="${hojeISO()}" value="${esc(p.site_atualizado_em || '')}"></label>
+        <label class="campo">COMO SE SABE A DATA<input name="site_evidencia" maxlength="300" value="${esc(p.site_evidencia || '')}" placeholder="Ex.: último post do blog; © 2023 no rodapé"></label></div>
+      <label class="campo">INSTAGRAM<input name="instagram" maxlength="200" value="${esc(p.instagram || '')}" placeholder="https://instagram.com/…"></label>
       <div class="linha"><label class="campo" style="max-width:160px">PONTUAÇÃO<input name="pontuacao" type="number" min="0" max="100" value="${p.pontuacao ?? 60}"></label>
         <label class="campo">SERVIÇO SUGERIDO<input name="servico_sugerido" maxlength="200" value="${esc(p.servico_sugerido || '')}" placeholder="Ex.: site institucional + perfil no Google"></label></div>
       <label class="campo">POR QUE É UM BOM ALVO<textarea name="motivos" rows="2" maxlength="1000">${esc(p.motivos || '')}</textarea></label>
@@ -252,7 +281,12 @@ function editar(p, recarregar) {
         pontuacao: Math.max(0, Math.min(100, num(fd, 'pontuacao') ?? 0)), servico_sugerido: val(fd, 'servico_sugerido'), motivos: val(fd, 'motivos'),
         abordagem: { ...(p.abordagem || {}), whatsapp: val(fd, 'whatsapp') || undefined },
       };
-      if (site) dados.tem_site = true;
+      const temSite = val(fd, 'tem_site');
+      dados.tem_site = site ? true : temSite === 'sim' ? true : temSite === 'nao' ? false : null;
+      dados.site_atualizado_em = dados.tem_site === false ? null : val(fd, 'site_atualizado_em');
+      dados.site_evidencia = dados.tem_site === false ? null : val(fd, 'site_evidencia');
+      if (dados.site_atualizado_em && dados.site_atualizado_em > hojeISO()) throw new Error('A última atualização do site não pode ser no futuro.');
+      if (dados.site_atualizado_em !== (p.site_atualizado_em || null)) dados.site_conferido_em = hojeISO();
       if (p.id) checar(await sb.from('prospects').update(dados).eq('id', p.id));
       else checar(await sb.from('prospects').insert({ ...dados, modulo: val(fd, 'modulo') || mods[0] || 'bk', fonte: 'manual', historico: [{ quando: new Date().toISOString(), evento: 'cadastrado à mão' }] }));
       aviso(p.id ? 'Dados atualizados.' : 'Prospect adicionado.');
@@ -275,7 +309,7 @@ function novaBusca(recarregar) {
         <label class="campo">ABERTAS HÁ<select name="periodo"><option>até 3 meses</option><option selected>até 6 meses</option><option>até 12 meses</option></select></label>
         <label class="campo" style="max-width:160px">QUANTIDADE<input name="qtd" type="number" min="5" max="40" value="15"></label>
       </div>
-      <div class="campo"><span>PERFIL</span>${chips('perfil', ['sem site', 'sem Google', 'Instagram parado', 'inauguração anunciada'], ['sem site'])}</div>
+      <div class="campo"><span>PERFIL</span>${chips('perfil', ['sem site', 'site desatualizado há +6 meses', 'site desatualizado há +1 ano', 'sem Google', 'Instagram parado', 'inauguração anunciada'], ['sem site'])}</div>
       <label class="campo">OBSERVAÇÕES<textarea name="obs" rows="2" maxlength="600" placeholder="Ex.: foco em clínicas de Laranjeiras; evitar lanchonetes"></textarea></label>`,
     botao: 'PEDIR BUSCA',
     salvar: async (fd) => {
@@ -289,7 +323,7 @@ function novaBusca(recarregar) {
         `Quantidade: ${num(fd, 'qtd') || 15}`,
         `Perfil: ${marcados('perfil').join(', ') || 'qualquer'}`,
         val(fd, 'obs') ? `Observações: ${val(fd, 'obs')}` : '',
-        'Preciso de: lista qualificada gravada em Vendas → Prospecção, com pontuação, contato da empresa e dossiê completo (resumo, análise de mercado, presença digital, dores prováveis, serviço indicado, roteiro de contato, perguntas, objeções com respostas e fontes), seguindo o Playbook de prospecção.',
+        'Preciso de: lista qualificada gravada em Vendas → Prospecção, com pontuação, situação do site (tem_site, site, site_atualizado_em = última atualização percebida e site_evidencia = de onde saiu a data), contato da empresa e dossiê completo (resumo, análise de mercado, presença digital, dores prováveis, serviço indicado, roteiro de contato, perguntas, objeções com respostas e fontes), seguindo o Playbook de prospecção.',
       ].filter(Boolean).join('\n');
       checar(await sb.rpc('ia_delegar', { p_funcionario: 'prospector', p_titulo: `Prospecção · ${reg.join(', ')} · ${new Date().toLocaleDateString('pt-BR')}`, p_pedido: pedido, p_prioridade: 'normal' }));
       aviso('Busca pedida. O resultado aparece aqui assim que a fila for trabalhada (de hora em hora, em horário comercial).');
