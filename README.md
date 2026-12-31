@@ -211,6 +211,7 @@ bkservicoss.github.io/
 ├── bkwebbuilder-site/          Redireciona o endereço antigo da BK WebBuilder para bkservicoss.com.br/bkwebbuilder/
 ├── bkstoryworks-site/          Redireciona o endereço antigo da BK Storyworks para bkstoryworks.com.br
 ├── ferramentas/divulgacao.py   Grava a prévia do WhatsApp no index.html (cópia igual nos sites da Storyworks e da WebBuilder)
+├── ferramentas/versao_equipe.py Marca a versão de cada arquivo da Área (rodar antes de todo commit em equipe/)
 ├── equipe/                     Área da Equipe (JS puro)
 │   ├── index.html, app.js      Página e rotas
 │   ├── nucleo.js, config.js    Supabase (só chave pública) e níveis de acesso
@@ -218,6 +219,7 @@ bkservicoss.github.io/
 │   ├── estilo.css, icones.js   Visual da BK
 │   ├── img/                    Logo, símbolo e favicon
 │   ├── telas/                  tarefas-visual.js (Tarefas em painel, cartões e slides), login, inicio, vendas, clientes, financeiro, comunicacao, modulos, wfast, administrativo, designer, construtor, comum
+│   ├── versao.json             versão atual da Área (gerada por ferramentas/versao_equipe.py)
 │   ├── funcionarios/           escritorio.js: motor do FuncIonArios, o Escritório Virtual em pixel art (reutilizável para clientes)
 │   └── vendor/grapesjs/        Editor visual (GrapesJS 0.23.9, BSD-3)
 ├── .github/workflows/          funcoes.yml (Edge Functions) e divulgacao.yml (Prévia do WhatsApp, a cada 30 min)

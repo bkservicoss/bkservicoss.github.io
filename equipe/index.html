@@ -8,7 +8,7 @@
 <link rel="icon" href="img/favicon.ico">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Montserrat:ital,wght@0,600;0,700;1,800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="estilo.css">
+<link rel="stylesheet" href="estilo.css?v=7193bbb2">
 </head>
 <body>
 <div id="raiz"><p style="padding:40px;text-align:center;font-family:Inter,sans-serif;color:#5E5850">Carregando…</p></div>
@@ -24,6 +24,12 @@
     setTimeout(aviso, 15000);
   })();
 </script>
-<script type="module" src="app.js"></script>
+<!-- checagem:inicio -->
+<script>(function(){var v="1b8bcdf135";fetch("versao.json?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.json()}).then(function(j){if(j&&j.versao&&j.versao!==v){var u=new URL(location.href);if(u.searchParams.get("v")===j.versao)return;u.searchParams.set("v",j.versao);location.replace(u.toString())}}).catch(function(){})})();</script>
+<!-- checagem:fim -->
+<!-- versao:inicio (gerado por ferramentas/versao_equipe.py) -->
+<script type="importmap">{"imports":{"./config.js":"./config.js?v=65cb10b0","./doisfatores.js":"./doisfatores.js?v=2a7b9234","./funcionarios/escritorio.js":"./funcionarios/escritorio.js?v=ad1680ab","./icones.js":"./icones.js?v=1f391e0d","./nucleo.js":"./nucleo.js?v=1b854879","./telas/administrativo.js":"./telas/administrativo.js?v=800c183a","./telas/agenda.js":"./telas/agenda.js?v=da47fc3b","./telas/clientes.js":"./telas/clientes.js?v=6fee97cb","./telas/comum.js":"./telas/comum.js?v=dd1622e9","./telas/comunicacao.js":"./telas/comunicacao.js?v=16e0b8c1","./telas/concorrencia.js":"./telas/concorrencia.js?v=4b3d8618","./telas/construtor.js":"./telas/construtor.js?v=d13cbfc0","./telas/designer-extras.js":"./telas/designer-extras.js?v=e10358de","./telas/designer.js":"./telas/designer.js?v=5d113b1e","./telas/empresa.js":"./telas/empresa.js?v=a2d7b1c9","./telas/financeiro.js":"./telas/financeiro.js?v=0a1aabd9","./telas/icones-redes.js":"./telas/icones-redes.js?v=4bb545fd","./telas/inicio.js":"./telas/inicio.js?v=14763687","./telas/login.js":"./telas/login.js?v=be3de1cc","./telas/modulos.js":"./telas/modulos.js?v=b1db2863","./telas/prospeccao.js":"./telas/prospeccao.js?v=9964edb1","./telas/tarefas-visual.js":"./telas/tarefas-visual.js?v=ff82c2bf","./telas/vendas.js":"./telas/vendas.js?v=e1ff8957","./telas/wfast.js":"./telas/wfast.js?v=dba12a4e"}}</script>
+<!-- versao:fim -->
+<script type="module" src="app.js?v=dc258efe"></script>
 </body>
 </html>
