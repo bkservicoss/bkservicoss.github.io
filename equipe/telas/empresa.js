@@ -3,6 +3,7 @@
 import { sb, esc, aviso, nomeMembro, membros, estado } from '../nucleo.js';
 import { moldar, janela, val, checar } from './comum.js';
 import { agenda } from './agenda.js';
+import { montarEscritorio, legendaEscritorio, tom } from '../funcionarios/escritorio.js';
 
 const SETORES = {
   gestao: 'Térreo · Gestão', comercial: '1º andar · Comercial', conteudo: '2º andar · Conteúdo e redes',
@@ -12,6 +13,13 @@ const STATUS = {
   na_fila: ['Na fila', '#5E5850'], em_andamento: ['Trabalhando', '#E47800'], pronta: ['Pronta para aprovar', '#23415E'],
   aprovada: ['Aprovada', '#2F6B45'], cancelada: ['Cancelada', '#8C857C'], erro: ['Precisa de ajuda', '#A33A2B'],
 };
+// Salas do FuncIonArios (o Escritório Virtual): parede e quadro de cada andar.
+const SALAS = {
+  gestao: { parede: '#F5F1EB', decor: 'quadro', entrada: true }, comercial: { parede: '#F6E7D3', decor: 'grafico' },
+  conteudo: { parede: '#E4EFE6', decor: 'mural' }, audiovisual: { parede: '#DDE4EE', decor: 'noar' },
+  sites: { parede: '#F1E8D8', decor: 'codigo' }, qualidade: { parede: '#ECE9E4', decor: 'check' },
+};
+const ABERTAS = ['na_fila', 'em_andamento', 'pronta', 'erro'];
 const PRIORIDADE = { baixa: 'Baixa', normal: 'Normal', urgente: 'Urgente' };
 let aba = 'agenda';
 let filtro = 'abertas';
@@ -51,7 +59,7 @@ export async function mostrar(alvo) {
     const caixa = moldar(alvo, {
       titulo: 'Empresa de IA', destaque: '· BK Serviços & Sistemas',
       sub: 'Delegue uma tarefa a um FuncionArIo. A fila é trabalhada de hora em hora, e nada sai para o cliente sem a sua aprovação.',
-      abas: { agenda: '🗓️ Agenda da semana', escritorio: 'Escritório', tarefas: 'Tarefas', padroes: 'Padrões dos pedidos', como: 'Como funciona' }, aba,
+      abas: { agenda: '🗓️ Agenda da semana', escritorio: '🏢 FuncIonArios', tarefas: 'Tarefas', padroes: 'Padrões dos pedidos', como: 'Como funciona' }, aba,
       aoTrocar: (a) => { aba = a; desenhar(); },
     });
     ({ agenda, escritorio, tarefas, padroes, como })[aba](caixa).catch((e) => { console.error(e); caixa.innerHTML = `<div class="perg"><div class="vazio">${esc(e.message)}</div></div>`; });
@@ -60,8 +68,28 @@ export async function mostrar(alvo) {
   membros().catch(() => {});
   desenhar();
 
+  /** Pessoas do Escritório Virtual a partir das tarefas em aberto. */
+  function pessoasDe(abertas) {
+    return funcs.map((f, i) => {
+      const n = (st) => abertas.filter((t) => t.funcionario_id === f.id && t.status === st).length;
+      const trab = n('em_andamento'), fila = n('na_fila'), pr = n('pronta'), er = n('erro');
+      const partes = [trab && 'trabalhando agora', fila && `${fila} na fila`, pr && `${pr} para aprovar`, er && `${er} precisa de ajuda`].filter(Boolean);
+      const primeiro = String(f.nome).split(/\s+/)[0].toLowerCase();
+      const h = [...f.id].reduce((acc, c) => acc + c.charCodeAt(0), 0);
+      return {
+        id: f.id, nome: f.nome, cargo: f.cargo, sala: f.setor,
+        roupa: tom(f.cor || '#5E5850', [0, 0.22, -0.18][i % 3]),
+        estado: trab ? 'trabalhando' : fila || pr || er ? 'ocupado' : 'livre',
+        balao: er ? 'ajuda' : pr ? 'aprovar' : null, fila,
+        descricao: partes.join(', ') || 'livre, sem tarefas',
+        visual: { cabelo: primeiro.endsWith('a') ? (h % 2 ? 'longo' : 'coque') : (h % 3 ? 'curto' : 'raspado'), oculos: h % 5 === 0 },
+      };
+    });
+  }
+
   async function escritorio(caixa) {
-    const abertas = await sb.from('ia_tarefas').select('id, funcionario_id, status, titulo').in('status', ['na_fila', 'em_andamento', 'pronta', 'erro']).then(checar);
+    const buscar = () => sb.from('ia_tarefas').select('id, funcionario_id, status').in('status', ABERTAS).then(checar);
+    const abertas = await buscar();
     const conta = (id, st) => abertas.filter((t) => t.funcionario_id === id && st.includes(t.status)).length;
     const prontas = abertas.filter((t) => t.status === 'pronta').length;
     const porSetor = Object.keys(SETORES).map((s) => [s, funcs.filter((f) => f.setor === s)]).filter(([, l]) => l.length);
@@ -73,6 +101,12 @@ export async function mostrar(alvo) {
         <div class="kpi"><strong class="${prontas ? 'alerta' : ''}">${prontas}</strong><small>prontas para aprovar</small></div>
         <button class="btn principal" data-delegar="gestora">+ DELEGAR TAREFA</button>
       </div>
+      <section aria-label="FuncIonArios, o Escritório Virtual">
+        <div id="fx-escritorio"></div>
+        ${legendaEscritorio()}
+        <p class="aviso" style="margin-top:6px">Clique em alguém para ver as tarefas e delegar. O escritório se atualiza sozinho a cada minuto.</p>
+      </section>
+      <details class="ia-cartoes"><summary><strong>Ver a equipe em cartões</strong></summary>
       ${porSetor.map(([s, lista]) => `
         <section class="ia-andar">
           <h2>${esc(SETORES[s])}</h2>
@@ -91,10 +125,46 @@ export async function mostrar(alvo) {
                 </div>
               </div></article>`;
           }).join('')}</div>
-        </section>`).join('')}`;
+        </section>`).join('')}
+      </details>`;
     caixa.querySelectorAll('[data-delegar]').forEach((b) => (b.onclick = () => delegar(b.dataset.delegar, desenhar)));
     caixa.querySelectorAll('[data-ver-func]').forEach((b) => (b.onclick = () => { aba = 'tarefas'; filtro = 'pronta'; desenhar(); }));
     caixa.querySelectorAll('[data-padrao]').forEach((b) => (b.onclick = () => { aba = 'padroes'; foco = b.dataset.padrao; desenhar(); }));
+
+    const salas = Object.keys(SETORES).reverse().map((id) => ({ id, nome: SETORES[id], ...SALAS[id] }));
+    const alvo = caixa.querySelector('#fx-escritorio');
+    const api = montarEscritorio(alvo, {
+      titulo: 'Func*I*on*A*rios', subtitulo: 'O Escritório Virtual da BK Serviços',
+      salas, pessoas: pessoasDe(abertas), aoClicar: (p) => ficha(p.id),
+    });
+    const relogio = setInterval(async () => {
+      if (!alvo.isConnected) { clearInterval(relogio); api.destruir(); return; }
+      if (document.hidden) return;
+      try { api.atualizar(pessoasDe(await buscar())); } catch (e) { console.error(e); }
+    }, 60000);
+  }
+
+  /** Ficha de um FuncionArIo no Escritório Virtual: tarefas em aberto e atalhos. */
+  async function ficha(id) {
+    const f = func(id);
+    const lista = await sb.from('ia_tarefas').select('*, clientes(nome, status)').eq('funcionario_id', id).in('status', ABERTAS)
+      .order('criado_em', { ascending: false }).then(checar).catch((e) => { aviso(e.message, true); return []; });
+    const { fundo, fechar } = janela({
+      titulo: `${f.nome} · ${f.cargo}`,
+      largura: 640,
+      corpo: `
+        <div class="ia-func-topo">${avatar(f, 52)}<div><h3>${esc(f.nome)}</h3><p class="ia-cargo">${esc(f.cargo)} · ${esc(SETORES[f.setor] || '')}</p></div></div>
+        ${f.bio ? `<p class="aviso">${esc(f.bio)}</p>` : ''}
+        <strong>Tarefas em aberto</strong>
+        ${lista.length ? `<div class="ia-lista">${lista.map((t) => `<button type="button" class="perg moldura ia-tarefa" data-abrir="${t.id}">
+          <span class="ia-tarefa-txt"><strong>${esc(t.titulo)}</strong><small>${t.clientes ? `${esc(t.clientes.nome)} · ` : ''}${quando(t.criado_em)}${t.rodada > 1 ? ` · ${t.rodada}ª rodada` : ''}</small></span>${selo(t.status)}</button>`).join('')}</div>`
+          : '<div class="vazio">Sem tarefas agora. Está livre, andando pelo escritório.</div>'}
+        <div class="ia-acoes"><button type="button" class="btn principal" data-delegar>DELEGAR PARA ${esc(String(f.nome).split(' ')[0].toUpperCase())}</button>
+        ${estado.perfil?.admin_bk ? '<button type="button" class="btn" data-padrao>EDITAR PADRÃO</button>' : ''}</div>`,
+    });
+    fundo.querySelector('[data-delegar]').onclick = () => { fechar(); delegar(id, desenhar); };
+    fundo.querySelector('[data-padrao]')?.addEventListener('click', () => { fechar(); aba = 'padroes'; foco = id; desenhar(); });
+    fundo.querySelectorAll('[data-abrir]').forEach((b) => (b.onclick = () => { fechar(); abrir(lista.find((t) => t.id === b.dataset.abrir), desenhar); }));
   }
 
   async function padroes(caixa) {

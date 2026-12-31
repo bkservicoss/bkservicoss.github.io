@@ -547,3 +547,7 @@ div.campo > label { display: block; }
 .cv-funil li:first-child .cv-barra i { background: var(--grafite); }
 .cv-funil li:last-child .cv-barra i { background: var(--verde); }
 @media (max-width: 600px) { .cv-funil li { grid-template-columns: 1fr auto; gap: 4px 8px; } .cv-funil .cv-barra { grid-column: 1 / -1; grid-row: 2; } }
+/* FuncIonArios · Escritório Virtual (o motor traz o próprio estilo em equipe/funcionarios/escritorio.js) */
+.ia-cartoes > summary { cursor: pointer; padding: 10px 0; color: var(--laranja-prof); }
+.ia-cartoes[open] > summary { margin-bottom: 14px; }
+.ia-cartoes .ia-andar + .ia-andar { margin-top: 22px; }
